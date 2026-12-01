@@ -6,6 +6,7 @@ import '../../domain/ride_stats.dart';
 import 'outline_dao.dart';
 import 'ride_dao.dart';
 import 'ride_with_trackpoints.dart';
+import 'saved_route_dao.dart';
 import 'tables.dart';
 import 'trackpoint_dao.dart';
 
@@ -15,8 +16,8 @@ part 'app_database.g.dart';
 /// the original Room 3→4→5 migrations don't apply (no data migration), so
 /// `is_favorite` / `favorited_at` exist from the start.
 @DriftDatabase(
-  tables: [Rides, Trackpoints, RideOutlines],
-  daos: [RideDao, TrackpointDao, OutlineDao],
+  tables: [Rides, Trackpoints, RideOutlines, SavedRoutes],
+  daos: [RideDao, TrackpointDao, OutlineDao, SavedRouteDao],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
@@ -25,7 +26,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.memory() : super(NativeDatabase.memory());
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -85,6 +86,10 @@ class AppDatabase extends _$AppDatabase {
         // v9: a ride with one point now has an outline (#136). Rides that were
         // marked as having none are filled again by OutlineRepository.
         await customStatement("DELETE FROM ride_outlines WHERE polyline = ''");
+      }
+      if (from < 10) {
+        // v10: routes other riders shared and this rider saved (#169).
+        await m.createTable(savedRoutes);
       }
     },
     beforeOpen: (details) async {

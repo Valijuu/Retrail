@@ -15,6 +15,8 @@ Owns:
   ./ride_with_trackpoints.dart
   ./outline_dao.dart
   ./outline_dao.g.dart
+  ./saved_route_dao.dart
+  ./saved_route_dao.g.dart
   ./followed_route.dart
   /test/data/rides_dao_test.dart
   /test/data/trackpoints_dao_test.dart
@@ -24,10 +26,12 @@ Owns:
   /test/data/elevation_schema_test.dart
   /test/data/migration_chain_test.dart
   /test/data/ride_outlines_dao_test.dart
+  /test/data/saved_routes_test.dart
 
 References:
   /docs/specs/history/03-data-layer.md
   /docs/specs/history/20-followed-rides.md
+  /docs/decisions/0003-share-routes-as-gpx.md
   /docs/decisions/0002-elevation-from-gps.md
   /docs/decisions/0001-ride-outlines.md
 
@@ -46,7 +50,11 @@ Must:
   @OutlineDao.watchOutlineRevisions emits ride id → revision of every outline row and never reads the polyline.
   @OutlineDao.watchHasRidesWithoutOutline emits whether a ride with a route still has no outline row.
   @OutlineDao.rideIdsWithoutOutline lists the rides with a route and no outline row, oldest first.
-  The schema version is `9`; every older version upgrades in place without losing rides. Version 9 drops the empty outline markers, so rides with one point are filled again (#136).
+  `saved_routes` holds the routes a rider saved from a shared file (#169): title, activity id, the points as bytes
+    (@RoutePointsCodec), point count, distance, a unique fingerprint and the save time. It is not related to `rides`.
+  @SavedRouteDao.insertIfNew stores a route only when its fingerprint is new; check and write share one transaction.
+    @SavedRouteDao.watchSummaries lists newest first and never reads the points.
+  The schema version is `10`; every older version upgrades in place without losing rides. Version 9 drops the empty outline markers, so rides with one point are filled again (#136). Version 10 adds `saved_routes` (#169).
   Every schema change raises the version and adds an upgrade step.
   An upgrade step reads and writes only the columns that exist at its version (fixed SQL, not the DAOs), and
     `/test/data/migration_chain_test.dart` walks the chain from v1 and from v3 to the current version (#139).

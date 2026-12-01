@@ -1,0 +1,26 @@
+Spec: Route points codec
+
+Purpose:
+  How a saved route's points are stored: plain bytes, exact (#169).
+
+Owns:
+  ./route_points_codec.dart
+  /test/domain/route_points_codec_test.dart
+
+References:
+  /docs/decisions/0003-share-routes-as-gpx.md
+  /lib/domain/shared_route.sdd
+
+Must:
+  @RoutePointsCodec.encode writes `16` bytes a point: latitude then longitude, each a little-endian `64`-bit float.
+  @RoutePointsCodec.decode returns exactly the points that were encoded, bit for bit, in order.
+  @RoutePointsCodec.decode returns `null` for bytes whose length is not a multiple of `16`; empty bytes give no points.
+
+Must not:
+  Read the database, files or the clock, or round a coordinate.
+
+Example:
+  no points: `0` bytes, decoded as an empty list
+  `3` points: `48` bytes, decoded to the same `3` points
+  `(lat: 48.123456789012, lng: -11.000000000001)`: decoded unchanged
+  `17` bytes: `null`

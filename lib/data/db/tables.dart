@@ -96,3 +96,21 @@ class RideOutlines extends Table {
   @override
   Set<Column> get primaryKey => {rideId};
 }
+
+/// A route someone shared and the rider saved (#169, ADR 0003): not a ride, so
+/// it never counts in History, the stats or the map. The points are the bytes
+/// of `RoutePointsCodec`; the fingerprint spots the same route saved twice.
+@DataClassName('SavedRouteRow')
+class SavedRoutes extends Table {
+  IntColumn get savedRouteId =>
+      integer().named('saved_route_id').autoIncrement()();
+  TextColumn get title => text()();
+
+  /// The stored id of an `ActivityType`.
+  TextColumn get typ => text()();
+  BlobColumn get points => blob()();
+  IntColumn get pointCount => integer().named('point_count')();
+  RealColumn get distanceM => real().named('distance_m')();
+  TextColumn get fingerprint => text().unique()();
+  IntColumn get savedAt => integer().named('saved_at')();
+}

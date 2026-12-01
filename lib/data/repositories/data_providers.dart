@@ -4,10 +4,12 @@ import '../db/app_database.dart';
 import '../db/database_connection.dart';
 import '../db/outline_dao.dart';
 import '../db/ride_dao.dart';
+import '../db/saved_route_dao.dart';
 import '../db/trackpoint_dao.dart';
 import 'outline_repository.dart';
 import 'preferences_repository.dart';
 import 'ride_repository.dart';
+import 'saved_route_repository.dart';
 import 'trackpoint_repository.dart';
 
 /// Singleton Drift database for the app's lifetime.
@@ -27,6 +29,14 @@ final trackpointDaoProvider = Provider<TrackpointDao>(
 
 final outlineDaoProvider = Provider<OutlineDao>(
   (ref) => OutlineDao(ref.watch(appDatabaseProvider)),
+);
+
+final savedRouteDaoProvider = Provider<SavedRouteDao>(
+  (ref) => SavedRouteDao(ref.watch(appDatabaseProvider)),
+);
+
+final savedRouteRepositoryProvider = Provider<SavedRouteRepository>(
+  (ref) => SavedRouteRepository(ref.watch(savedRouteDaoProvider)),
 );
 
 final outlineRepositoryProvider = Provider<OutlineRepository>(

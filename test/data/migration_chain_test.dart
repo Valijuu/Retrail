@@ -102,5 +102,8 @@ void main() {
         .customSelect('SELECT revision FROM ride_outlines')
         .get();
     expect(outlines, isEmpty);
+    // v10: the saved routes table exists.
+    final saved = await db.customSelect('SELECT * FROM saved_routes').get();
+    expect(saved, isEmpty);
   });
 }

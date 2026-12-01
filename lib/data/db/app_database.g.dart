@@ -2008,12 +2008,529 @@ class RideOutlinesCompanion extends UpdateCompanion<RideOutlineRow> {
   }
 }
 
+class $SavedRoutesTable extends SavedRoutes
+    with TableInfo<$SavedRoutesTable, SavedRouteRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SavedRoutesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _savedRouteIdMeta = const VerificationMeta(
+    'savedRouteId',
+  );
+  @override
+  late final GeneratedColumn<int> savedRouteId = GeneratedColumn<int>(
+    'saved_route_id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _typMeta = const VerificationMeta('typ');
+  @override
+  late final GeneratedColumn<String> typ = GeneratedColumn<String>(
+    'typ',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _pointsMeta = const VerificationMeta('points');
+  @override
+  late final GeneratedColumn<Uint8List> points = GeneratedColumn<Uint8List>(
+    'points',
+    aliasedName,
+    false,
+    type: DriftSqlType.blob,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _pointCountMeta = const VerificationMeta(
+    'pointCount',
+  );
+  @override
+  late final GeneratedColumn<int> pointCount = GeneratedColumn<int>(
+    'point_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _distanceMMeta = const VerificationMeta(
+    'distanceM',
+  );
+  @override
+  late final GeneratedColumn<double> distanceM = GeneratedColumn<double>(
+    'distance_m',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fingerprintMeta = const VerificationMeta(
+    'fingerprint',
+  );
+  @override
+  late final GeneratedColumn<String> fingerprint = GeneratedColumn<String>(
+    'fingerprint',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _savedAtMeta = const VerificationMeta(
+    'savedAt',
+  );
+  @override
+  late final GeneratedColumn<int> savedAt = GeneratedColumn<int>(
+    'saved_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    savedRouteId,
+    title,
+    typ,
+    points,
+    pointCount,
+    distanceM,
+    fingerprint,
+    savedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'saved_routes';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SavedRouteRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('saved_route_id')) {
+      context.handle(
+        _savedRouteIdMeta,
+        savedRouteId.isAcceptableOrUnknown(
+          data['saved_route_id']!,
+          _savedRouteIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('typ')) {
+      context.handle(
+        _typMeta,
+        typ.isAcceptableOrUnknown(data['typ']!, _typMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_typMeta);
+    }
+    if (data.containsKey('points')) {
+      context.handle(
+        _pointsMeta,
+        points.isAcceptableOrUnknown(data['points']!, _pointsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_pointsMeta);
+    }
+    if (data.containsKey('point_count')) {
+      context.handle(
+        _pointCountMeta,
+        pointCount.isAcceptableOrUnknown(data['point_count']!, _pointCountMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_pointCountMeta);
+    }
+    if (data.containsKey('distance_m')) {
+      context.handle(
+        _distanceMMeta,
+        distanceM.isAcceptableOrUnknown(data['distance_m']!, _distanceMMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_distanceMMeta);
+    }
+    if (data.containsKey('fingerprint')) {
+      context.handle(
+        _fingerprintMeta,
+        fingerprint.isAcceptableOrUnknown(
+          data['fingerprint']!,
+          _fingerprintMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_fingerprintMeta);
+    }
+    if (data.containsKey('saved_at')) {
+      context.handle(
+        _savedAtMeta,
+        savedAt.isAcceptableOrUnknown(data['saved_at']!, _savedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_savedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {savedRouteId};
+  @override
+  SavedRouteRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SavedRouteRow(
+      savedRouteId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}saved_route_id'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      typ: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}typ'],
+      )!,
+      points: attachedDatabase.typeMapping.read(
+        DriftSqlType.blob,
+        data['${effectivePrefix}points'],
+      )!,
+      pointCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}point_count'],
+      )!,
+      distanceM: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}distance_m'],
+      )!,
+      fingerprint: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}fingerprint'],
+      )!,
+      savedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}saved_at'],
+      )!,
+    );
+  }
+
+  @override
+  $SavedRoutesTable createAlias(String alias) {
+    return $SavedRoutesTable(attachedDatabase, alias);
+  }
+}
+
+class SavedRouteRow extends DataClass implements Insertable<SavedRouteRow> {
+  final int savedRouteId;
+  final String title;
+
+  /// The stored id of an `ActivityType`.
+  final String typ;
+  final Uint8List points;
+  final int pointCount;
+  final double distanceM;
+  final String fingerprint;
+  final int savedAt;
+  const SavedRouteRow({
+    required this.savedRouteId,
+    required this.title,
+    required this.typ,
+    required this.points,
+    required this.pointCount,
+    required this.distanceM,
+    required this.fingerprint,
+    required this.savedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['saved_route_id'] = Variable<int>(savedRouteId);
+    map['title'] = Variable<String>(title);
+    map['typ'] = Variable<String>(typ);
+    map['points'] = Variable<Uint8List>(points);
+    map['point_count'] = Variable<int>(pointCount);
+    map['distance_m'] = Variable<double>(distanceM);
+    map['fingerprint'] = Variable<String>(fingerprint);
+    map['saved_at'] = Variable<int>(savedAt);
+    return map;
+  }
+
+  SavedRoutesCompanion toCompanion(bool nullToAbsent) {
+    return SavedRoutesCompanion(
+      savedRouteId: Value(savedRouteId),
+      title: Value(title),
+      typ: Value(typ),
+      points: Value(points),
+      pointCount: Value(pointCount),
+      distanceM: Value(distanceM),
+      fingerprint: Value(fingerprint),
+      savedAt: Value(savedAt),
+    );
+  }
+
+  factory SavedRouteRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SavedRouteRow(
+      savedRouteId: serializer.fromJson<int>(json['savedRouteId']),
+      title: serializer.fromJson<String>(json['title']),
+      typ: serializer.fromJson<String>(json['typ']),
+      points: serializer.fromJson<Uint8List>(json['points']),
+      pointCount: serializer.fromJson<int>(json['pointCount']),
+      distanceM: serializer.fromJson<double>(json['distanceM']),
+      fingerprint: serializer.fromJson<String>(json['fingerprint']),
+      savedAt: serializer.fromJson<int>(json['savedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'savedRouteId': serializer.toJson<int>(savedRouteId),
+      'title': serializer.toJson<String>(title),
+      'typ': serializer.toJson<String>(typ),
+      'points': serializer.toJson<Uint8List>(points),
+      'pointCount': serializer.toJson<int>(pointCount),
+      'distanceM': serializer.toJson<double>(distanceM),
+      'fingerprint': serializer.toJson<String>(fingerprint),
+      'savedAt': serializer.toJson<int>(savedAt),
+    };
+  }
+
+  SavedRouteRow copyWith({
+    int? savedRouteId,
+    String? title,
+    String? typ,
+    Uint8List? points,
+    int? pointCount,
+    double? distanceM,
+    String? fingerprint,
+    int? savedAt,
+  }) => SavedRouteRow(
+    savedRouteId: savedRouteId ?? this.savedRouteId,
+    title: title ?? this.title,
+    typ: typ ?? this.typ,
+    points: points ?? this.points,
+    pointCount: pointCount ?? this.pointCount,
+    distanceM: distanceM ?? this.distanceM,
+    fingerprint: fingerprint ?? this.fingerprint,
+    savedAt: savedAt ?? this.savedAt,
+  );
+  SavedRouteRow copyWithCompanion(SavedRoutesCompanion data) {
+    return SavedRouteRow(
+      savedRouteId: data.savedRouteId.present
+          ? data.savedRouteId.value
+          : this.savedRouteId,
+      title: data.title.present ? data.title.value : this.title,
+      typ: data.typ.present ? data.typ.value : this.typ,
+      points: data.points.present ? data.points.value : this.points,
+      pointCount: data.pointCount.present
+          ? data.pointCount.value
+          : this.pointCount,
+      distanceM: data.distanceM.present ? data.distanceM.value : this.distanceM,
+      fingerprint: data.fingerprint.present
+          ? data.fingerprint.value
+          : this.fingerprint,
+      savedAt: data.savedAt.present ? data.savedAt.value : this.savedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SavedRouteRow(')
+          ..write('savedRouteId: $savedRouteId, ')
+          ..write('title: $title, ')
+          ..write('typ: $typ, ')
+          ..write('points: $points, ')
+          ..write('pointCount: $pointCount, ')
+          ..write('distanceM: $distanceM, ')
+          ..write('fingerprint: $fingerprint, ')
+          ..write('savedAt: $savedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    savedRouteId,
+    title,
+    typ,
+    $driftBlobEquality.hash(points),
+    pointCount,
+    distanceM,
+    fingerprint,
+    savedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SavedRouteRow &&
+          other.savedRouteId == this.savedRouteId &&
+          other.title == this.title &&
+          other.typ == this.typ &&
+          $driftBlobEquality.equals(other.points, this.points) &&
+          other.pointCount == this.pointCount &&
+          other.distanceM == this.distanceM &&
+          other.fingerprint == this.fingerprint &&
+          other.savedAt == this.savedAt);
+}
+
+class SavedRoutesCompanion extends UpdateCompanion<SavedRouteRow> {
+  final Value<int> savedRouteId;
+  final Value<String> title;
+  final Value<String> typ;
+  final Value<Uint8List> points;
+  final Value<int> pointCount;
+  final Value<double> distanceM;
+  final Value<String> fingerprint;
+  final Value<int> savedAt;
+  const SavedRoutesCompanion({
+    this.savedRouteId = const Value.absent(),
+    this.title = const Value.absent(),
+    this.typ = const Value.absent(),
+    this.points = const Value.absent(),
+    this.pointCount = const Value.absent(),
+    this.distanceM = const Value.absent(),
+    this.fingerprint = const Value.absent(),
+    this.savedAt = const Value.absent(),
+  });
+  SavedRoutesCompanion.insert({
+    this.savedRouteId = const Value.absent(),
+    required String title,
+    required String typ,
+    required Uint8List points,
+    required int pointCount,
+    required double distanceM,
+    required String fingerprint,
+    required int savedAt,
+  }) : title = Value(title),
+       typ = Value(typ),
+       points = Value(points),
+       pointCount = Value(pointCount),
+       distanceM = Value(distanceM),
+       fingerprint = Value(fingerprint),
+       savedAt = Value(savedAt);
+  static Insertable<SavedRouteRow> custom({
+    Expression<int>? savedRouteId,
+    Expression<String>? title,
+    Expression<String>? typ,
+    Expression<Uint8List>? points,
+    Expression<int>? pointCount,
+    Expression<double>? distanceM,
+    Expression<String>? fingerprint,
+    Expression<int>? savedAt,
+  }) {
+    return RawValuesInsertable({
+      if (savedRouteId != null) 'saved_route_id': savedRouteId,
+      if (title != null) 'title': title,
+      if (typ != null) 'typ': typ,
+      if (points != null) 'points': points,
+      if (pointCount != null) 'point_count': pointCount,
+      if (distanceM != null) 'distance_m': distanceM,
+      if (fingerprint != null) 'fingerprint': fingerprint,
+      if (savedAt != null) 'saved_at': savedAt,
+    });
+  }
+
+  SavedRoutesCompanion copyWith({
+    Value<int>? savedRouteId,
+    Value<String>? title,
+    Value<String>? typ,
+    Value<Uint8List>? points,
+    Value<int>? pointCount,
+    Value<double>? distanceM,
+    Value<String>? fingerprint,
+    Value<int>? savedAt,
+  }) {
+    return SavedRoutesCompanion(
+      savedRouteId: savedRouteId ?? this.savedRouteId,
+      title: title ?? this.title,
+      typ: typ ?? this.typ,
+      points: points ?? this.points,
+      pointCount: pointCount ?? this.pointCount,
+      distanceM: distanceM ?? this.distanceM,
+      fingerprint: fingerprint ?? this.fingerprint,
+      savedAt: savedAt ?? this.savedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (savedRouteId.present) {
+      map['saved_route_id'] = Variable<int>(savedRouteId.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (typ.present) {
+      map['typ'] = Variable<String>(typ.value);
+    }
+    if (points.present) {
+      map['points'] = Variable<Uint8List>(points.value);
+    }
+    if (pointCount.present) {
+      map['point_count'] = Variable<int>(pointCount.value);
+    }
+    if (distanceM.present) {
+      map['distance_m'] = Variable<double>(distanceM.value);
+    }
+    if (fingerprint.present) {
+      map['fingerprint'] = Variable<String>(fingerprint.value);
+    }
+    if (savedAt.present) {
+      map['saved_at'] = Variable<int>(savedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SavedRoutesCompanion(')
+          ..write('savedRouteId: $savedRouteId, ')
+          ..write('title: $title, ')
+          ..write('typ: $typ, ')
+          ..write('points: $points, ')
+          ..write('pointCount: $pointCount, ')
+          ..write('distanceM: $distanceM, ')
+          ..write('fingerprint: $fingerprint, ')
+          ..write('savedAt: $savedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $RidesTable rides = $RidesTable(this);
   late final $TrackpointsTable trackpoints = $TrackpointsTable(this);
   late final $RideOutlinesTable rideOutlines = $RideOutlinesTable(this);
+  late final $SavedRoutesTable savedRoutes = $SavedRoutesTable(this);
   late final Index trackpointsRideId = Index(
     'trackpoints_ride_id',
     'CREATE INDEX trackpoints_ride_id ON trackpoints (ride_id)',
@@ -2021,6 +2538,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final RideDao rideDao = RideDao(this as AppDatabase);
   late final TrackpointDao trackpointDao = TrackpointDao(this as AppDatabase);
   late final OutlineDao outlineDao = OutlineDao(this as AppDatabase);
+  late final SavedRouteDao savedRouteDao = SavedRouteDao(this as AppDatabase);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2029,6 +2547,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     rides,
     trackpoints,
     rideOutlines,
+    savedRoutes,
     trackpointsRideId,
   ];
   @override
@@ -3544,6 +4063,263 @@ typedef $$RideOutlinesTableProcessedTableManager =
       RideOutlineRow,
       PrefetchHooks Function({bool rideId})
     >;
+typedef $$SavedRoutesTableCreateCompanionBuilder =
+    SavedRoutesCompanion Function({
+      Value<int> savedRouteId,
+      required String title,
+      required String typ,
+      required Uint8List points,
+      required int pointCount,
+      required double distanceM,
+      required String fingerprint,
+      required int savedAt,
+    });
+typedef $$SavedRoutesTableUpdateCompanionBuilder =
+    SavedRoutesCompanion Function({
+      Value<int> savedRouteId,
+      Value<String> title,
+      Value<String> typ,
+      Value<Uint8List> points,
+      Value<int> pointCount,
+      Value<double> distanceM,
+      Value<String> fingerprint,
+      Value<int> savedAt,
+    });
+
+class $$SavedRoutesTableFilterComposer
+    extends Composer<_$AppDatabase, $SavedRoutesTable> {
+  $$SavedRoutesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get savedRouteId => $composableBuilder(
+    column: $table.savedRouteId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get typ => $composableBuilder(
+    column: $table.typ,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<Uint8List> get points => $composableBuilder(
+    column: $table.points,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get pointCount => $composableBuilder(
+    column: $table.pointCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get distanceM => $composableBuilder(
+    column: $table.distanceM,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fingerprint => $composableBuilder(
+    column: $table.fingerprint,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get savedAt => $composableBuilder(
+    column: $table.savedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SavedRoutesTableOrderingComposer
+    extends Composer<_$AppDatabase, $SavedRoutesTable> {
+  $$SavedRoutesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get savedRouteId => $composableBuilder(
+    column: $table.savedRouteId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get typ => $composableBuilder(
+    column: $table.typ,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<Uint8List> get points => $composableBuilder(
+    column: $table.points,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get pointCount => $composableBuilder(
+    column: $table.pointCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get distanceM => $composableBuilder(
+    column: $table.distanceM,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fingerprint => $composableBuilder(
+    column: $table.fingerprint,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get savedAt => $composableBuilder(
+    column: $table.savedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SavedRoutesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SavedRoutesTable> {
+  $$SavedRoutesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get savedRouteId => $composableBuilder(
+    column: $table.savedRouteId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get typ =>
+      $composableBuilder(column: $table.typ, builder: (column) => column);
+
+  GeneratedColumn<Uint8List> get points =>
+      $composableBuilder(column: $table.points, builder: (column) => column);
+
+  GeneratedColumn<int> get pointCount => $composableBuilder(
+    column: $table.pointCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get distanceM =>
+      $composableBuilder(column: $table.distanceM, builder: (column) => column);
+
+  GeneratedColumn<String> get fingerprint => $composableBuilder(
+    column: $table.fingerprint,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get savedAt =>
+      $composableBuilder(column: $table.savedAt, builder: (column) => column);
+}
+
+class $$SavedRoutesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SavedRoutesTable,
+          SavedRouteRow,
+          $$SavedRoutesTableFilterComposer,
+          $$SavedRoutesTableOrderingComposer,
+          $$SavedRoutesTableAnnotationComposer,
+          $$SavedRoutesTableCreateCompanionBuilder,
+          $$SavedRoutesTableUpdateCompanionBuilder,
+          (
+            SavedRouteRow,
+            BaseReferences<_$AppDatabase, $SavedRoutesTable, SavedRouteRow>,
+          ),
+          SavedRouteRow,
+          PrefetchHooks Function()
+        > {
+  $$SavedRoutesTableTableManager(_$AppDatabase db, $SavedRoutesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SavedRoutesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SavedRoutesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SavedRoutesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> savedRouteId = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String> typ = const Value.absent(),
+                Value<Uint8List> points = const Value.absent(),
+                Value<int> pointCount = const Value.absent(),
+                Value<double> distanceM = const Value.absent(),
+                Value<String> fingerprint = const Value.absent(),
+                Value<int> savedAt = const Value.absent(),
+              }) => SavedRoutesCompanion(
+                savedRouteId: savedRouteId,
+                title: title,
+                typ: typ,
+                points: points,
+                pointCount: pointCount,
+                distanceM: distanceM,
+                fingerprint: fingerprint,
+                savedAt: savedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> savedRouteId = const Value.absent(),
+                required String title,
+                required String typ,
+                required Uint8List points,
+                required int pointCount,
+                required double distanceM,
+                required String fingerprint,
+                required int savedAt,
+              }) => SavedRoutesCompanion.insert(
+                savedRouteId: savedRouteId,
+                title: title,
+                typ: typ,
+                points: points,
+                pointCount: pointCount,
+                distanceM: distanceM,
+                fingerprint: fingerprint,
+                savedAt: savedAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SavedRoutesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SavedRoutesTable,
+      SavedRouteRow,
+      $$SavedRoutesTableFilterComposer,
+      $$SavedRoutesTableOrderingComposer,
+      $$SavedRoutesTableAnnotationComposer,
+      $$SavedRoutesTableCreateCompanionBuilder,
+      $$SavedRoutesTableUpdateCompanionBuilder,
+      (
+        SavedRouteRow,
+        BaseReferences<_$AppDatabase, $SavedRoutesTable, SavedRouteRow>,
+      ),
+      SavedRouteRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -3554,4 +4330,6 @@ class $AppDatabaseManager {
       $$TrackpointsTableTableManager(_db, _db.trackpoints);
   $$RideOutlinesTableTableManager get rideOutlines =>
       $$RideOutlinesTableTableManager(_db, _db.rideOutlines);
+  $$SavedRoutesTableTableManager get savedRoutes =>
+      $$SavedRoutesTableTableManager(_db, _db.savedRoutes);
 }
