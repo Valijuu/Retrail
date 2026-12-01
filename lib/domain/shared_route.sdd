@@ -1,0 +1,60 @@
+Spec: Shared route
+
+Purpose:
+  The route one rider shares and another follows: its line, title and activity, the limits and checks every
+    imported route passes, and the fingerprint that spots a route already saved (#169).
+
+Owns:
+  ./shared_route.dart
+  /test/domain/shared_route_test.dart
+
+References:
+  /docs/decisions/0003-share-routes-as-gpx.md
+  /lib/domain/activity_type.sdd
+  /lib/domain/ride_outline.sdd
+  /lib/data/gpx/gpx.sdd
+
+Must:
+  @SharedRoute holds a sanitized title (may be empty), an activity type (`null` when a foreign file names none)
+    and the line as points. Its distance is derived from the points with @DistanceCalculator and never stored.
+  @SharedRoute.validate accepts a line only when it has at least `2` points, at most `200000` points, a
+    distance above `0` and every point is a finite latitude from `-90` to `90` and longitude from `-180` to
+    `180`. One bad point rejects the whole line. A rejection names its reason: too few points, too many points,
+    invalid coordinate or no length.
+  A line with more than `20000` points is simplified at a tolerance of `1` m before it is used. The shape
+    stays; the first and last point stay. A line at or below that count is never changed.
+  @SharedRoute.sanitizeTitle removes control and bidirectional-override characters, turns every run of
+    whitespace into one space, trims, and cuts the result to `100` characters without splitting a surrogate pair.
+    A title that is blank afterwards is empty.
+  @SharedRoute.fingerprint is a stable hex text over the title and the points rounded to `6` decimals. The same
+    route gives the same text on every run and device; a different title or a point moved by more than `1e-6`
+    degrees gives another.
+  Thresholds are named constants.
+
+Must not:
+  Read files, XML, the database, the clock or the network.
+  Trust a title or a coordinate from a file before it passed @SharedRoute.validate and @SharedRoute.sanitizeTitle.
+
+Scenario: a valid line
+  Given a line of `3` points with valid coordinates and a length above `0`
+  When it is validated
+  Then it is accepted unchanged
+
+Scenario: one bad coordinate
+  Given a line of `1000` points where one latitude is `NaN`
+  When it is validated
+  Then it is rejected as an invalid coordinate
+
+Scenario: a very long line
+  Given a line of `30000` points along one road
+  When it is validated
+  Then it is accepted, has fewer points, keeps its first and last point and stays within `1` m of the original
+
+Example:
+  `1` point or `0` points: rejected, too few points
+  `2` identical points: rejected, no length
+  `200001` points: rejected, too many points
+  latitude `90.0001` or longitude `-180.5`: rejected, invalid coordinate
+  title `"  Night\u0000 ‮ride\n\n loop "`: `Night ride loop`
+  a title of `150` characters: cut to `100`
+  a title of only spaces: empty

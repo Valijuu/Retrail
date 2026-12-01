@@ -1,0 +1,74 @@
+Spec: GPX files
+
+Purpose:
+  Writing a shared route as a GPX file and reading a GPX file safely, whatever app made it (#169).
+
+Owns:
+  ./*.dart
+  /test/data/gpx
+
+References:
+  /docs/decisions/0003-share-routes-as-gpx.md
+  /lib/domain/shared_route.sdd
+
+Must:
+  The writer produces one GPX `1.1` document with `creator="Retrail"`, one `trk` with a `name`, a `type` (the
+    activity id such as `LONGBOARD`) and one `trkseg` of `trkpt` elements.
+  A `trkpt` has only `lat` and `lon`, written with `.` and `6` decimals whatever the device locale. No time,
+    elevation, speed or extension is written.
+  Text is escaped; a title holding `<`, `&` or quotes round-trips unchanged.
+  Writing is never limited or simplified. A line that was valid stays whole.
+  The reader takes the bytes of one file and returns a @SharedRoute or a named failure; it never throws and
+    never leaves the app waiting on a huge file.
+  Bytes are read as a stream and the read stops with the failure too large at `20` MB, before anything is parsed.
+  A document must be well-formed XML with the root `gpx`. The file extension and MIME type decide nothing.
+  A document with a DOCTYPE or any entity declaration is rejected as not a GPX file. Nothing external is ever
+    fetched or resolved.
+  The reader walks XML events, never a full tree. Nesting deeper than `16` levels stops the read; so does the
+    `200001`st point, before the rest is read.
+  Only `trk`, its `name`, its `type`, its `trkseg` and their `trkpt` are read. The first `trk` is the route; all
+    its segments join in file order. `metadata/name` serves when the `trk` has no name. A `wpt`, `rte`,
+    extension, link, description or any other element is skipped and never opened or followed.
+  The title goes through @SharedRoute.sanitizeTitle. A `type` that matches an activity id becomes that type; any
+    other text becomes `null`.
+  A `trkpt` without `lat` or `lon`, or with a value that is not a plain number, makes the file invalid.
+  Failures are: not a GPX file, too large, nested too deep, too few points, too many points, invalid
+    coordinate, no length.
+  Reading and then writing a route and reading it again gives the same title, activity type and points
+    (to `6` decimals).
+
+Must not:
+  Resolve entities or DTDs, read the network or other files, or keep the original file name.
+  Run code, open links or trust any text from the file.
+
+Scenario: a file from another app
+  Given a GPX file with a `trk`, two `trkseg` of `100` points each and `ele` and `time` on every point
+  When it is read
+  Then the route has `200` points in file order, no activity type, and the elevation and time are ignored
+
+Scenario: an XML bomb
+  Given a file that declares nested entities and uses the last one
+  When it is read
+  Then it is rejected as not a GPX file and no entity is expanded
+
+Scenario: an external entity
+  Given a file whose DOCTYPE points an entity at a local file or a URL
+  When it is read
+  Then it is rejected as not a GPX file and nothing is read or fetched
+
+Scenario: not a GPX file
+  Given a JSON text, a ZIP file or an HTML page with the extension `.gpx`
+  When it is read
+  Then it is rejected as not a GPX file
+
+Scenario: a file that is too large
+  Given a stream of more than `20` MB
+  When it is read
+  Then it is rejected as too large and the read stops
+
+Example:
+  a `trkpt` with `lat="abc"`: invalid coordinate
+  `lat="NaN"` or `lon="Infinity"`: invalid coordinate
+  a `rte` and no `trk`: too few points
+  a title `"<b>Hi</b> & co"`: written as `&lt;b&gt;Hi&lt;/b&gt; &amp; co`, read back as `<b>Hi</b> & co`
+  a title `"<script>"`: kept as text; the UI shows text only

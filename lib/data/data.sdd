@@ -5,6 +5,7 @@ Purpose:
 
 Structure:
   ./db: Drift tables, database, DAOs and result types
+  ./gpx: Writing and safely reading GPX route files
   ./repositories: Repositories, preferences and their providers
 
 References:

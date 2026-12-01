@@ -15,6 +15,7 @@ Structure:
   ./settings: Settings tab
   ./profile: Profile name and photos
   ./follow: Following a saved route
+  ./share_route: Sharing a ride as a GPX file and receiving a shared route
 
 Must:
   A feature reaches data only through repositories and providers.
