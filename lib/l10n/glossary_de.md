@@ -49,7 +49,7 @@ English is the default and should read naturally (not a literal back-translation
 | Shared route (preview title) | Geteilte Strecke |
 | Shared route can't be opened / reasons | Strecke kann nicht geöffnet werden / keine GPX-Streckendatei / zu groß / keine brauchbare Strecke |
 | Import GPX file (button) | GPX-Datei importieren |
-| Saved routes intro | Strecken, die andere Fahrer mit dir geteilt haben und die du gespeichert hast. … |
+| Saved routes intro | Strecken anderer Fahrer, die du gespeichert hast. Importiere eine GPX-Datei oder öffne sie mit Retrail. / Noch keine Strecken gespeichert. |
 | Save shared route / saved / already saved | Strecke speichern / Strecke gespeichert / Schon in deinen Strecken gespeichert |
 | Delete saved route | Strecke löschen / Gespeicherte Strecke löschen? |
 | History switch: routes | Strecken |

@@ -109,7 +109,7 @@ void main() {
   viewTest('no saved route: a hint says how to get one', (tester) async {
     await pump(tester);
     await settle(tester);
-    expect(find.textContaining('No saved routes yet'), findsOneWidget);
+    expect(find.text('No saved routes yet.'), findsOneWidget);
   });
 
   viewTest('a short text says what this view holds, with and without routes', (
@@ -118,13 +118,13 @@ void main() {
     await pump(tester);
     await settle(tester);
     expect(
-      find.textContaining('Routes that other riders shared'),
+      find.textContaining('Routes shared by other riders'),
       findsOneWidget,
     );
     await tester.runAsync(() => repo.save(_route('Loop'), ActivityType.ski));
     await settle(tester);
     expect(
-      find.textContaining('Routes that other riders shared'),
+      find.textContaining('Routes shared by other riders'),
       findsOneWidget,
     );
     expect(find.text('Loop'), findsOneWidget);
@@ -188,7 +188,7 @@ void main() {
     expect(find.text('Delete saved route?'), findsOneWidget);
     await tester.tap(find.text('Delete'));
     await settle(tester);
-    expect(find.textContaining('No saved routes yet'), findsOneWidget);
+    expect(find.text('No saved routes yet.'), findsOneWidget);
   });
 
   viewTest('Cancel in the delete question keeps the route', (tester) async {

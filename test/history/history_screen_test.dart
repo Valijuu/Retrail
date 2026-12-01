@@ -950,7 +950,7 @@ void main() {
       view: HistoryView.routes,
     );
     await tester.pump();
-    expect(find.textContaining('No saved routes yet'), findsOneWidget);
+    expect(find.text('No saved routes yet.'), findsOneWidget);
     container.read(historyTargetRideProvider.notifier).set(1);
     await tester.pump();
     verify(() => mapController.setView(HistoryView.list)).called(1);
