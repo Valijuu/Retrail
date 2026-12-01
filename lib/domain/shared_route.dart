@@ -94,7 +94,8 @@ class SharedRoute {
     r'\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]',
   );
 
-  static final RegExp _whitespaceRun = RegExp(r'\s+');
+  /// Whitespace, including the next-line character (U+0085) that `\s` misses.
+  static final RegExp _whitespaceRun = RegExp(r'[\s\u0085]+');
 
   /// The length of the line in metres, from its points.
   double get distanceM {

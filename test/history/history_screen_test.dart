@@ -22,6 +22,7 @@ import 'package:retrail/domain/activity_type.dart';
 import 'package:retrail/features/onboarding/activity_type_ui.dart';
 import 'package:retrail/domain/ride_stats.dart';
 import 'package:retrail/features/active_ride/active_ride_providers.dart';
+import 'package:retrail/features/share_route/saved_routes_providers.dart';
 import 'package:retrail/features/history/history_controller.dart';
 import 'package:retrail/features/history/edit_ride_sheet.dart';
 import 'package:retrail/features/history/filter_sheet.dart';
@@ -226,6 +227,7 @@ void main() {
     bool anyRide = true,
     TrackpointRepository? trackpointRepository,
     HistoryMapController? mapController,
+    HistoryView? view,
   }) async {
     tester.view.physicalSize = const Size(400, 900);
     tester.view.devicePixelRatio = 1.0;
@@ -246,6 +248,9 @@ void main() {
         historyControllerProvider.overrideWithValue(controller),
         if (mapController != null)
           historyMapControllerProvider.overrideWithValue(mapController),
+        if (view != null)
+          historyViewProvider.overrideWith((ref) => Stream.value(view)),
+        savedRoutesProvider.overrideWith((ref) => Stream.value(const [])),
         if (previewCache != null)
           routePreviewCacheProvider.overrideWithValue(previewCache),
         if (navLauncher != null)
@@ -929,6 +934,26 @@ void main() {
 
     expect(identical(before, highlighted), isTrue);
     expect(identical(highlighted, after), isTrue);
+  });
+
+  // #169: a jump from Home leaves the saved routes for the list, as from the map.
+  testWidgets('a jump target switches from the saved routes to the list', (
+    tester,
+  ) async {
+    final mapController = _MockMapController();
+    registerFallbackValue(HistoryView.list);
+    when(() => mapController.setView(any())).thenAnswer((_) async {});
+    await pump(
+      tester,
+      [_entry(1, desc: 'A')],
+      mapController: mapController,
+      view: HistoryView.routes,
+    );
+    await tester.pump();
+    expect(find.textContaining('No saved routes yet'), findsOneWidget);
+    container.read(historyTargetRideProvider.notifier).set(1);
+    await tester.pump();
+    verify(() => mapController.setView(HistoryView.list)).called(1);
   });
 
   testWidgets('honours a jump target parked before the screen mounts', (

@@ -85,6 +85,13 @@ void main() {
       expect(SharedRoute.sanitizeTitle('a \t\n  b\u00A0\u00A0c'), 'a b c');
     });
 
+    test('a next-line character inside the title becomes a space', () {
+      expect(
+        SharedRoute.sanitizeTitle('a${String.fromCharCode(0x85)}b'),
+        'a b',
+      );
+    });
+
     test('the result is trimmed', () {
       expect(SharedRoute.sanitizeTitle('  Loop  '), 'Loop');
     });

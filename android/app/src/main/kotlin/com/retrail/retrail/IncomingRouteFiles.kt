@@ -38,6 +38,9 @@ class IncomingRouteFiles(private val activity: Activity) {
     private var listening = false
 
     fun attach(messenger: BinaryMessenger) {
+        // A new engine (or a restarted Dart side) listens anew: until then,
+        // files wait here instead of going to a channel nobody reads.
+        listening = false
         channel = MethodChannel(messenger, CHANNEL).apply {
             setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -83,7 +86,10 @@ class IncomingRouteFiles(private val activity: Activity) {
                 file.outputStream().use { output -> copyAtMost(input, output, MAX_BYTES + 1) }
             } ?: file.writeBytes(ByteArray(0))
         } catch (e: Exception) {
-            file.writeBytes(ByteArray(0))
+            // An unreadable file becomes an empty one, which Dart reports as
+            // not a GPX file. If even that fails, Dart finds no file and says
+            // the same.
+            runCatching { file.writeBytes(ByteArray(0)) }
         }
         return file
     }

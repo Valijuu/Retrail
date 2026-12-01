@@ -128,7 +128,9 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
     if (target == null) return;
     // The jump lands in the list, whichever view was stored (#96).
     // The jump waits for the list: it resumes when the view has changed.
-    if (ref.read(historyViewProvider).value == HistoryView.map) {
+    // From the map and from the saved routes alike (#169).
+    final view = ref.read(historyViewProvider).value ?? HistoryView.list;
+    if (view != HistoryView.list) {
       ref.read(historyMapControllerProvider).setView(HistoryView.list);
       return;
     }

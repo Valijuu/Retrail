@@ -28,14 +28,15 @@ class _IncomingRouteListenerState extends ConsumerState<IncomingRouteListener> {
   final Queue<IncomingRouteFile> _waiting = Queue();
   StreamSubscription<IncomingRouteFile>? _subscription;
   var _busy = false;
+  late final IncomingFileSource _source;
 
   @override
   void initState() {
     super.initState();
-    final source = ref.read(incomingFileSourceProvider);
-    _subscription = source.files.listen((file) {
+    _source = ref.read(incomingFileSourceProvider);
+    _subscription = _source.files.listen((file) {
       _waiting.add(file);
-      unawaited(_drain(source));
+      unawaited(_drain(_source));
     });
   }
 
@@ -47,6 +48,8 @@ class _IncomingRouteListenerState extends ConsumerState<IncomingRouteListener> {
       unawaited(deleteCopy(file));
     }
     _waiting.clear();
+    // iOS: no file is shown any more, so its access ends here too.
+    unawaited(_release(_source));
     super.dispose();
   }
 

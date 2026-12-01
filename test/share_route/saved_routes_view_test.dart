@@ -29,7 +29,11 @@ void main() {
   setUpAll(() => initializeDateFormatting('en'));
   setUp(() {
     db = AppDatabase.memory();
-    repo = SavedRouteRepository(db.savedRouteDao, nowMs: () => 1767225600000);
+    // Noon, local time: the same calendar day in every time zone of the host.
+    repo = SavedRouteRepository(
+      db.savedRouteDao,
+      nowMs: () => DateTime(2026, 1, 1, 12).millisecondsSinceEpoch,
+    );
   });
   tearDown(() => db.close());
 

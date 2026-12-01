@@ -105,6 +105,7 @@ Tasks:
   [x] #169 Slice 3: saved routes table, list and duplicate check by fingerprint.
   [!] #169 Slice 1 device check: Share route on an Android and an iOS device, the file opens in another app.
   [x] #169 Slice 2 Android device check (Pixel 7, debug app, 2026-12-01): cold start and warm start with a GPX from a content address show the preview, a second file waits behind it, a file that is no route shows the message, one task and one activity stay, the cache copy is gone.
+  [ ] #171 iOS: a file that is not opened in place is copied by the plugin without a size limit before the Dart cap.
   [!] #169 Device check again after the review fixes: own bounded Android copy, two files named `route.gpx`, a file over `20` MB, `taskAffinity=""` back with `singleTask`.
   [!] #169 Slice 2 still on a device: a recording that keeps running while a file is opened, tapping the recording notification, and the share sheet with a real ride (not tried, it would record or share a real route).
   [!] #169 iOS: the Swift change and the `com.topografix.gpx` type are only verified by the iOS workflow going green and a TestFlight check (Files app, Mail, a messenger).
