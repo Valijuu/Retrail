@@ -33,6 +33,8 @@ Must:
   Known limit (#99): one pass is quadratic in the worst case, a zigzag track of very many points is slow to save.
     Real tracks are fast. Above `500` points the tolerance doubles (10, 20, 40 m); the 30 m line match of
     @RouteMatch can then fail for two long rides on one route (#124).
+  @RideOutline.simplifyWithin does the same at a tolerance the caller names and returns `null` when it needs more
+    point-to-line measurements than the caller allows, so a line nobody here recorded cannot keep the app busy (#169).
 
 Must not:
   Read trackpoints, the database or the clock.

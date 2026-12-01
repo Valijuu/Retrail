@@ -45,6 +45,7 @@ English is the default and should read naturally (not a literal back-translation
 | Best time | Bestzeit |
 | Off-route hint (comparison row) | +2,4 km abseits der Strecke |
 | Followed from (detail) | Nachgefahren von „Titel“ · Datum |
+| Share route (detail button) / failed | Strecke teilen / Die Strecke konnte nicht geteilt werden. |
 | Followed routes filter / all / count | Nachgefahrene Strecken / Alle Strecken / n Strecken |
 | Route picker search / no match | Strecke suchen / Keine Strecke gefunden |
 | Route picker rides | n Fahrten · Datum |

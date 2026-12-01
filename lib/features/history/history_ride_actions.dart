@@ -7,6 +7,7 @@ import '../../data/db/ride_with_trackpoints.dart';
 import '../../data/repositories/data_providers.dart';
 import '../../domain/ride_stats.dart';
 import '../follow/follow_route_launcher.dart';
+import '../share_route/share_ride_route.dart';
 import 'history_items.dart';
 import 'history_providers.dart';
 import 'history_screen.dart';
@@ -48,6 +49,7 @@ mixin HistoryRideActions on ConsumerState<HistoryScreen> {
           Navigator.of(context).pop();
           followRoute(entry.ride, tps);
         },
+        onShareRoute: (origin) => shareRoute(entry.ride, tps, origin),
         followedFrom: original,
         onOpenOriginal: original == null
             ? null
@@ -79,6 +81,21 @@ mixin HistoryRideActions on ConsumerState<HistoryScreen> {
       rootId: entry.ride.routeRootId,
       highlightRideId: entry.ride.rideId,
       onOpenRide: openDetail,
+    );
+  }
+
+  /// Shares [ride]'s whole route as a GPX file (#169).
+  Future<void> shareRoute(
+    Ride ride,
+    List<Trackpoint> trackpoints,
+    Rect? origin,
+  ) {
+    return shareRideRoute(
+      context,
+      ref,
+      ride: ride,
+      trackpoints: trackpoints,
+      origin: origin,
     );
   }
 

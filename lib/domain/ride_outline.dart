@@ -57,7 +57,7 @@ class RideOutline {
     if (points.length < _minPointsForLine) {
       return RideOutline([points.first, points.first]);
     }
-    final importance = _splitImportance(points, distance);
+    final importance = _splitImportance(points, distance)!;
     var tolerance = toleranceM;
     while (true) {
       final kept = [
@@ -69,6 +69,32 @@ class RideOutline {
       if (kept.length <= maxPoints) return RideOutline(kept);
       tolerance *= _toleranceGrowthFactor;
     }
+  }
+
+  /// [points] reduced to what lies beyond [toleranceM] of the line between its
+  /// kept neighbours (first and last stay), or `null` when finding that takes
+  /// more than [maxWork] point-to-line measurements. The budget bounds the
+  /// worst case of Douglas-Peucker, which is quadratic (#99), for lines from
+  /// files nobody here recorded (#169).
+  static List<LatLng>? simplifyWithin(
+    List<LatLng> points, {
+    required double toleranceM,
+    required int maxWork,
+    DistanceCalculator distance = const HaversineDistanceCalculator(),
+  }) {
+    if (points.length < _minPointsForLine + 1) return List.of(points);
+    final importance = _splitImportance(
+      points,
+      distance,
+      thresholdM: toleranceM,
+      maxWork: maxWork,
+    );
+    if (importance == null) return null;
+    return [
+      for (var i = 0; i < points.length; i++)
+        if (i == 0 || i == points.length - 1 || importance[i] > toleranceM)
+          points[i],
+    ];
   }
 
   /// The standard encoded polyline of [points] with 5 decimal places.
@@ -142,17 +168,24 @@ class RideOutline {
   /// under, since a range is only split while its parent was. Endpoints get
   /// none: [simplify] keeps them anyway. One pass at [toleranceM]; the explicit stack keeps the
   /// call-stack depth constant (the stack itself may hold many pending ranges).
-  static List<double> _splitImportance(
+  static List<double>? _splitImportance(
     List<LatLng> points,
-    DistanceCalculator distance,
-  ) {
+    DistanceCalculator distance, {
+    double thresholdM = toleranceM,
+    int? maxWork,
+  }) {
+    var workLeft = maxWork;
     final importance = List<double>.filled(points.length, 0);
     final ranges = <_SplitRange>[
       (first: 0, last: points.length - 1, cap: double.infinity),
     ];
     while (ranges.isNotEmpty) {
       final (:first, :last, :cap) = ranges.removeLast();
-      final split = _farthestPoint(points, first, last, distance);
+      if (workLeft != null) {
+        workLeft -= last - first - 1;
+        if (workLeft < 0) return null;
+      }
+      final split = _farthestPoint(points, first, last, distance, thresholdM);
       if (split == null) continue;
       final (:index, distanceM: farthestM) = split;
       final own = math.min(farthestM, cap);
@@ -165,16 +198,17 @@ class RideOutline {
   }
 
   /// The point strictly between [first] and [last] farthest from the line
-  /// between them, if it lies beyond [toleranceM]. On equal distances the
+  /// between them, if it lies beyond [thresholdM]. On equal distances the
   /// first one wins.
   static _Split? _farthestPoint(
     List<LatLng> points,
     int first,
     int last,
     DistanceCalculator distance,
+    double thresholdM,
   ) {
     _Split? farthest;
-    var farthestM = toleranceM;
+    var farthestM = thresholdM;
     for (var i = first + 1; i < last; i++) {
       final d = segmentDistanceM(
         points[i],

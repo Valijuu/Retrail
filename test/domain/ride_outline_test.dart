@@ -238,6 +238,54 @@ void main() {
     });
   });
 
+  group('RideOutline.simplifyWithin', () {
+    test('drops points within the tolerance and keeps the ends', () {
+      final points = [_at(0, 0), _at(0.5, 10), _at(0, 20), _at(0, 30)];
+      final kept = RideOutline.simplifyWithin(
+        points,
+        toleranceM: 1,
+        maxWork: 1000,
+      );
+      expect(kept, [points.first, points.last]);
+    });
+
+    test('keeps a point beyond the tolerance', () {
+      final points = [_at(0, 0), _at(3, 10), _at(0, 20)];
+      final kept = RideOutline.simplifyWithin(
+        points,
+        toleranceM: 1,
+        maxWork: 1000,
+      );
+      expect(kept, points);
+    });
+
+    test('a point 3 m off is kept at 1 m and dropped at 5 m', () {
+      final points = [_at(0, 0), _at(3, 10), _at(0, 20)];
+      expect(RideOutline.simplifyWithin(points, toleranceM: 5, maxWork: 1000), [
+        points.first,
+        points.last,
+      ]);
+    });
+
+    test('returns null when the work exceeds the limit', () {
+      final points = [
+        for (var i = 0; i < 1000; i++) _at(i.isEven ? 0 : 5, i * 1.0),
+      ];
+      expect(
+        RideOutline.simplifyWithin(points, toleranceM: 1, maxWork: 100),
+        isNull,
+      );
+    });
+
+    test('fewer than 3 points come back unchanged', () {
+      final points = [_at(0, 0), _at(0, 5)];
+      expect(
+        RideOutline.simplifyWithin(points, toleranceM: 1, maxWork: 0),
+        points,
+      );
+    });
+  });
+
   group('RideOutline encode and decode', () {
     test('encode then decode: each point within 1 m', () {
       const points = <LatLng>[

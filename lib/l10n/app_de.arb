@@ -80,6 +80,8 @@
   "mapAttributionOsm": "© OpenStreetMap",
   "rideLocationOffBanner": "Standort ist aus — deine Strecke wird nicht aufgezeichnet. Tippen zum Einschalten.",
   "followRouteAction": "Strecke nachfahren",
+  "shareRouteAction": "Strecke teilen",
+  "shareRouteFailed": "Die Strecke konnte nicht geteilt werden.",
   "followRouteRecordTitle": "Fahrt aufzeichnen?",
   "followRouteRecordBody": "Die Strecke wird in beiden Fällen auf der Karte angezeigt. Zeichne sie auf, um die Fahrt im Verlauf zu speichern.",
   "followRouteRecordConfirm": "Aufzeichnen",

@@ -81,6 +81,8 @@
   "mapAttributionOsm": "© OpenStreetMap",
   "rideLocationOffBanner": "Location is off — your route isn't being recorded. Tap to turn it on.",
   "followRouteAction": "Follow route",
+  "shareRouteAction": "Share route",
+  "shareRouteFailed": "The route could not be shared.",
   "followRouteRecordTitle": "Record this ride?",
   "followRouteRecordBody": "The route is shown on the map either way. Record it to save this ride to your history.",
   "followRouteRecordConfirm": "Record",

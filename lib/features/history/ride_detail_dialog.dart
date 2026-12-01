@@ -26,6 +26,7 @@ class RideDetailDialog extends StatefulWidget {
     required this.stats,
     required this.onDismiss,
     this.onFollowRoute,
+    this.onShareRoute,
     this.followedFrom,
     this.followCount = 0,
     this.onOpenOriginal,
@@ -38,6 +39,10 @@ class RideDetailDialog extends StatefulWidget {
 
   /// Starts "Follow route" (Spec 17). Null hides the button.
   final VoidCallback? onFollowRoute;
+
+  /// Shares the route as a GPX file (#169). Null hides the button; [Rect] is
+  /// the button's place, which anchors the share popover on an iPad.
+  final ValueChanged<Rect?>? onShareRoute;
 
   /// The original this ride followed, linked via [onOpenOriginal] (Spec 20).
   final Ride? followedFrom;
@@ -134,6 +139,7 @@ class _RideDetailDialogState extends State<RideDetailDialog> {
     final ride = widget.rwt.ride;
     final points = _points;
     final showFollow = widget.onFollowRoute != null && points.isNotEmpty;
+    final showShare = widget.onShareRoute != null && points.length >= 2;
     final activity = ActivityType.fromId(ride.typ);
     final title = (ride.description?.trim().isNotEmpty ?? false)
         ? ride.description!
@@ -331,6 +337,15 @@ class _RideDetailDialogState extends State<RideDetailDialog> {
                         icon: const Icon(Icons.route),
                         label: Text(l10n.followRouteAction),
                       ),
+                    if (showShare)
+                      Builder(
+                        builder: (buttonContext) => TextButton.icon(
+                          onPressed: () =>
+                              widget.onShareRoute!(_originOf(buttonContext)),
+                          icon: const Icon(Icons.ios_share),
+                          label: Text(l10n.shareRouteAction),
+                        ),
+                      ),
                     TextButton(
                       onPressed: widget.onDismiss,
                       child: Text(
@@ -420,4 +435,11 @@ class _MapCredit extends StatelessWidget {
     bottom: kMapAttributionInset,
     child: Center(child: MapAttribution(onOpen: openMapCopyright)),
   );
+}
+
+/// The screen rectangle of the widget at [context], for an iPad share popover.
+Rect? _originOf(BuildContext context) {
+  final box = context.findRenderObject();
+  if (box is! RenderBox || !box.hasSize) return null;
+  return box.localToGlobal(Offset.zero) & box.size;
 }

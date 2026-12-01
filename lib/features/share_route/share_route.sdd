@@ -18,9 +18,9 @@ References:
 Must:
   A ride with a route of at least two points offers Share route in the ride detail dialog. A ride without
     a route does not offer it.
-  Share route writes the whole recorded route with its title and activity type to a GPX file in the cache
-    folder and opens the system share sheet. Nothing leaves the device unless the rider picks a target.
-  The file name is made by the app from the ride date, never from the title.
+  Share route writes the whole recorded route with its title and activity type to a GPX file in the
+    temporary folder and opens the system share sheet. Nothing leaves the device unless the rider picks a target.
+  The file name is made by the app from the ride date and time (`retrail-yyyyMMdd-HHmm.gpx`), never from the title.
   The shared route is the full, real line: no trimming of start or end, no hint, no switch (#169).
   The share sheet needs no account and the app sends nothing to a server.
 
@@ -34,9 +34,10 @@ Scenario: sharing a ride
   Then a GPX file with the whole line is handed to the share sheet
 
 Tasks:
-  [ ] #169 Slice 1: GPX writer and reader, `SharedRoute`, share button and share sheet.
+  [x] #169 Slice 1: GPX writer and reader, `SharedRoute`, share button and share sheet.
   [ ] #169 Slice 2: file handlers (Android intent filter, iOS document type), preview, Follow.
   [ ] #169 Slice 3: saved routes table, list and duplicate check by fingerprint.
+  [!] #169 Slice 1 device check: Share route on an Android and an iOS device, the file opens in another app.
   [!] #169 Device checks: open a GPX from a messenger on Android and iOS; follow a shared route.
   [ ] #169 Privacy policy and store data-safety answers: file sharing is rider-initiated, nothing sent to us.
 

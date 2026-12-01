@@ -23,6 +23,9 @@ Must:
     invalid coordinate or no length.
   A line with more than `20000` points is simplified at a tolerance of `1` m before it is used. The shape
     stays; the first and last point stay. A line at or below that count is never changed.
+  The simplification has a work limit of `5000000` point-to-line measurements, so a hostile line cannot keep
+    the app busy. A line that exceeds it is thinned evenly to at most `20000` points instead, first and last
+    point kept.
   @SharedRoute.sanitizeTitle removes control and bidirectional-override characters, turns every run of
     whitespace into one space, trims, and cuts the result to `100` characters without splitting a surrogate pair.
     A title that is blank afterwards is empty.
@@ -58,3 +61,5 @@ Example:
   title `"  Night\u0000 ‮ride\n\n loop "`: `Night ride loop`
   a title of `150` characters: cut to `100`
   a title of only spaces: empty
+  a zig-zag line of `200000` points that needs more than the work limit: thinned to at most `20000` points,
+    in a bounded time
