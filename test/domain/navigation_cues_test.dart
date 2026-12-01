@@ -12,6 +12,7 @@ BestSplits _bestRide(double lengthM) {
       (alongM: m, atMs: (m * 100).round()),
   ];
   return bestSplitsFor(
+    isLoop: false,
     direction: FollowDirection.forward,
     routeLengthM: lengthM,
     candidates: [
@@ -30,6 +31,7 @@ BestSplits _bestRide(double lengthM) {
 
 /// A best ride that ends after 800 m: it has no split further on.
 BestSplits _shortBestRide() => bestSplitsFor(
+  isLoop: false,
   direction: FollowDirection.forward,
   routeLengthM: 6000,
   candidates: [
@@ -43,11 +45,16 @@ BestSplits _shortBestRide() => bestSplitsFor(
 
 /// A planner plus a rider who is at 10 m/s unless told otherwise.
 class _Rig {
-  _Rig(this.lengthM, {bool best = false, BestSplits? bestSplits})
-    : planner = NavigationCuePlanner(
-        routeLengthM: lengthM,
-        best: bestSplits ?? (best ? _bestRide(lengthM) : null),
-      );
+  _Rig(
+    this.lengthM, {
+    bool best = false,
+    BestSplits? bestSplits,
+    bool isLoop = false,
+  }) : planner = NavigationCuePlanner(
+         routeLengthM: lengthM,
+         isLoop: isLoop,
+         best: bestSplits ?? (best ? _bestRide(lengthM) : null),
+       );
 
   final double lengthM;
   final NavigationCuePlanner planner;
@@ -367,7 +374,7 @@ void main() {
       for (var m = 1450.0; m < 2000; m += 50) {
         rig.at(m, atMs: 150000 + ((m - 1400) * 100).round());
       }
-      expect(rig.at(2000, atMs: 210000, routeTimeMs: 212000), ['behind_10']);
+      expect(rig.at(2000, atMs: 210000, routeTimeMs: 222000), ['behind_10']);
     });
 
     test('a jump faster than 50 m/s — time is off to the finish', () {
@@ -422,9 +429,85 @@ void main() {
     });
   });
 
+  group('second review', () {
+    test('a slow shortcut (8 s off, 250 m on) — time comparison off', () {
+      final rig = _Rig(6000, best: true)..at(1000, atMs: 100000);
+      rig.at(1000, atMs: 101000, off: true);
+      rig.at(1250, atMs: 109000);
+      for (var m = 1300.0; m < 2000; m += 50) {
+        rig.at(m, atMs: 109000 + ((m - 1250) * 100).round());
+      }
+
+      expect(rig.at(2000, atMs: 184000), isEmpty);
+    });
+
+    test('turning around — no time comparison, a fresh baseline', () {
+      final rig = _Rig(6000, best: true)..at(950);
+      rig.at(1000);
+
+      expect(
+        rig.at(
+          4950,
+          atMs: 105000,
+          direction: FollowDirection.reverse,
+          remainingM: 5000 + 50,
+        ),
+        isEmpty,
+      );
+      expect(
+        rig.at(
+          5000,
+          atMs: 110000,
+          direction: FollowDirection.reverse,
+          remainingM: 5000,
+        ),
+        ['remaining_5000'],
+      );
+    });
+
+    test('the rider joins before the best ride\'s first sample', () {
+      final late = bestSplitsFor(
+        isLoop: false,
+        direction: FollowDirection.forward,
+        routeLengthM: 6000,
+        candidates: [
+          BestCandidate(
+            ride: const RouteGroupRide(
+              rideId: 1,
+              timestampMs: 0,
+              durationMs: 600000,
+            ),
+            isOriginal: true,
+            samples: [
+              for (var m = 20.0; m <= 6000; m += 500)
+                (alongM: m, atMs: ((m - 20) * 100).round()),
+            ],
+          ),
+        ],
+      );
+      final rig = _Rig(6000, bestSplits: late)..at(0);
+      for (var m = 50.0; m < 1000; m += 50) {
+        rig.at(m);
+      }
+
+      expect(rig.at(1000), ['remaining_5000', 'level']);
+    });
+
+    test('two fixes with the same time — a jump, time stays on', () {
+      final rig = _Rig(6000, best: true)..at(950);
+
+      expect(rig.at(1000, atMs: 95000), isEmpty);
+      for (var m = 1050.0; m < 2000; m += 50) {
+        rig.at(m, atMs: 95000 + ((m - 1000) * 100).round());
+      }
+      expect(rig.at(2000, atMs: 195000), ['level']);
+    });
+  });
+
   group('loops', () {
     test('joined mid-way — marks from the remaining distance', () {
-      final rig = _Rig(3000)..at(1000, remainingM: 3000, atMs: 100000);
+      final rig = _Rig(3000, isLoop: true)
+        ..at(1000, remainingM: 3000, atMs: 100000);
       for (var m = 1050.0; m < 2000; m += 50) {
         rig.at(m, remainingM: 4000 - m, atMs: (m * 100).round());
       }
@@ -432,8 +515,8 @@ void main() {
       expect(rig.at(2000, remainingM: 2000, atMs: 200000), ['remaining_2000']);
     });
 
-    test('joined mid-way with a best ride — no time comparison', () {
-      final rig = _Rig(3000, best: true)
+    test('a loop with a best ride — no time comparison', () {
+      final rig = _Rig(3000, best: true, isLoop: true)
         ..at(1000, remainingM: 3000, atMs: 100000);
       for (var m = 1050.0; m < 2000; m += 50) {
         rig.at(m, remainingM: 4000 - m, atMs: (m * 100).round());

@@ -29,6 +29,8 @@ loops, pauses), and a wrong spoken value is worse than none.
 - **Best ride** is the one the History map already calls the best (original or complete follow, coverage
   `0.9` or more, fastest), but in the follow's own direction; its direction is read from its trackpoints. Its splits come from its own trackpoints,
   computed once when the follow starts.
+- **Loops get distance cues only.** Where a ride joined a loop and where it wrapped around is not sure
+  enough to compare times; a turnaround during a ride also ends the time comparison.
 - **Only with recording.** The announcements run in the process the recording foreground service keeps
   alive. "Just follow" has no such service, so it gets no announcements.
 - **Own switch, default off,** under the countdown switch. On Android it needs the notification

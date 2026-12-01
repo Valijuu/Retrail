@@ -25,8 +25,11 @@ Must:
   With a best ride, the time comparison is due at every full kilometre along the route (every `500` m when
     the route is shorter than `3` km) and at the finish. Without one, a route longer than `10` km gets
     "kilometres left" every `5` km, from `50` km left down to `10` km left.
-  The gap is the rider's route time since the first usable fix minus the best ride's elapsed time over the same
-    stretch; a loop joined away from its start gets no time comparison. Under `5` s (unrounded) it is "level";
+  The gap is the rider's route time since the origin minus the best ride's elapsed time over the same stretch;
+    the origin is the first point reached in a normal step at which the best ride has a split. A loop gets no
+    time comparison.
+  Turning around (the follow's direction changes) turns the time comparison off until the finish and starts a
+    fresh baseline for the distance marks. Under `5` s (unrounded) it is "level";
     from `5` up to `60` s it is "ahead" or "behind" by the gap rounded to `5` s; above `60` s (unrounded) it is
     "ahead" or "behind" by more than a minute.
   Silence while the direction is undecided, before the route is joined, while the fix is older than `10` s or
@@ -39,8 +42,9 @@ Must:
   Marks passed in a jump of progress (after a gap in the fixes, or by a shortcut) are not announced later.
   A step is a jump after more than `10` s since the last on-route fix, at the rejoin after an off-route stretch,
     after a pause, and whenever progress since the last on-route fix is faster than `50` m/s. A faster-than-`50`
-    m/s step, and every rejoin after "route left" was announced, turns the time comparison off until the
-    finish; a slower jump keeps it. The distance marks go on.
+    m/s step, a rejoin more than `60` m further on than the last on-route fix (a shortcut), and every rejoin
+    after "route left" was announced, turn the time comparison off until the finish; a slower jump keeps it.
+    Two fixes with the same time are a jump that keeps it. The distance marks go on.
   A mark counts only once progress passes the furthest point reached; going back never repeats a mark.
   The best ride is compared only in the follow's own direction; without one only distance cues exist.
   The finish cue comes once, when @RouteProgress says finished, and replaces any mark of that step; with a best

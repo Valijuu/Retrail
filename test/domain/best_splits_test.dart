@@ -34,6 +34,7 @@ BestSplits? _best(
   List<BestCandidate> candidates, {
   FollowDirection direction = FollowDirection.forward,
 }) => bestSplitsFor(
+  isLoop: false,
   direction: direction,
   routeLengthM: _routeLengthM,
   candidates: candidates,
@@ -175,6 +176,31 @@ void main() {
       ]);
 
       expect(splits.timeAtM(450), 45000);
+    });
+
+    test('a spike ahead of the ride (40 m) is replaced', () {
+      final splits = _splitsOf(const [
+        (alongM: 0, atMs: 0),
+        (alongM: 100, atMs: 10000),
+        (alongM: 160, atMs: 11000),
+        (alongM: 120, atMs: 12000),
+        (alongM: 300, atMs: 30000),
+      ]);
+
+      expect(splits.timeAtM(110), 11000);
+      expect(splits.timeAtM(150), 15000);
+    });
+
+    test('a loop gives no splits', () {
+      expect(
+        bestSplitsFor(
+          isLoop: true,
+          direction: FollowDirection.forward,
+          routeLengthM: _routeLengthM,
+          candidates: [_ride(1, _straight)],
+        ),
+        isNull,
+      );
     });
 
     const loopInReverse = <AlongSample>[

@@ -45,6 +45,10 @@ const double cueFixMaxAccuracyM = 30;
 /// Off or on the route for longer than this, "route left" / "route back" is due.
 const int cueRouteChangeMs = 10000;
 
+/// Further on than this at a rejoin after an off-route stretch is a shortcut:
+/// twice the off-route threshold, so a parallel drift beside the route is not.
+const double rejoinMaxAdvanceM = 2 * followOffRouteThresholdM;
+
 /// Longer than this between two usable fixes is a gap, and a jump.
 const int cueFixGapMs = 10000;
 
@@ -140,7 +144,11 @@ class _RouteChangeTracker {
 /// time comparison is relative to the first usable fix: the rider's time since
 /// then against the best ride's time over the same stretch.
 class NavigationCuePlanner {
-  NavigationCuePlanner({required this.routeLengthM, this.best});
+  NavigationCuePlanner({
+    required this.routeLengthM,
+    required bool isLoop,
+    this.best,
+  }) : _timeOff = isLoop;
 
   final double routeLengthM;
   final BestSplits? best;
@@ -149,13 +157,15 @@ class NavigationCuePlanner {
 
   /// Furthest point reached; a mark counts only when this passes it.
   double? _furthestM;
+  int? _furthestRouteTimeMs;
   double? _lastOnM;
   int? _lastOnAtMs;
   ({double doneM, int routeTimeMs})? _origin;
   bool _wasOff = false;
   bool _resumed = false;
-  bool _timeOff = false;
+  bool _timeOff;
   bool _finished = false;
+  FollowDirection? _direction;
 
   /// The ride resumed after a pause: the next fix is a jump without the speed
   /// check, so a mark reached during the pause is not announced.
@@ -170,14 +180,15 @@ class NavigationCuePlanner {
       if (_routeChange.backDue(frame.atMs)) _routeBackCue,
     ];
     final doneM = routeLengthM - progress.remainingM;
+    if (_direction != null && frame.direction != _direction) _flipped();
+    _direction = frame.direction;
     final furthestM = _furthestM;
-    if (furthestM == null) {
-      _start(frame, doneM);
-    } else {
+    if (furthestM != null) {
       final jumped = _jumped(frame, doneM);
+      if (!jumped) _origin ??= _originAt(furthestM, _furthestRouteTimeMs);
       if (progress.isFinished) {
         _finished = true;
-        cues.add(_finish(frame));
+        cues.add(_finish(frame, doneM));
       } else if (!jumped && doneM > furthestM) {
         cues.addAll([
           ?_distanceMark(furthestM, doneM),
@@ -185,7 +196,10 @@ class NavigationCuePlanner {
         ]);
       }
     }
-    _furthestM = furthestM == null || doneM > furthestM ? doneM : furthestM;
+    if (furthestM == null || doneM > furthestM) {
+      _furthestM = doneM;
+      _furthestRouteTimeMs = frame.routeTimeMs;
+    }
     _lastOnM = doneM;
     _lastOnAtMs = frame.atMs;
     _wasOff = false;
@@ -206,11 +220,21 @@ class NavigationCuePlanner {
       frame.fixAgeMs <= cueFixMaxAgeMs &&
       frame.accuracyM <= cueFixMaxAccuracyM;
 
-  /// The first usable fix: a baseline, and the origin of the time comparison.
-  /// A loop joined away from its start has no comparable best-ride stretch.
-  void _start(NavigationFrame frame, double doneM) {
-    _origin = (doneM: doneM, routeTimeMs: frame.routeTimeMs);
-    if (frame.progress.alongM - doneM > followFinishRadiusM) _timeOff = true;
+  /// The origin of the time comparison: the furthest point at which the best
+  /// ride has a split, so a rider who joined before the best ride's first
+  /// sample is still compared from there on.
+  ({double doneM, int routeTimeMs})? _originAt(double doneM, int? routeTimeMs) {
+    if (routeTimeMs == null || best?.timeAtM(doneM) == null) return null;
+    return (doneM: doneM, routeTimeMs: routeTimeMs);
+  }
+
+  /// The rider turned around: the best ride of the old direction no longer
+  /// applies, and the new direction starts from a fresh baseline.
+  void _flipped() {
+    _timeOff = true;
+    _furthestM = null;
+    _lastOnM = null;
+    _lastOnAtMs = null;
   }
 
   List<NavigationCue> _whileOff(NavigationFrame frame) {
@@ -226,7 +250,11 @@ class NavigationCuePlanner {
     if (_resumed) return true;
     final fromM = _lastOnM!, fromMs = _lastOnAtMs!;
     final seconds = (frame.atMs - fromMs) / msPerSecond;
-    if (doneM - fromM > plausibleSpeedMaxMps * seconds) {
+    if (seconds <= 0) return true;
+    final advanceM = doneM - fromM;
+    final tooFast = advanceM > plausibleSpeedMaxMps * seconds;
+    final cutShort = _wasOff && advanceM > rejoinMaxAdvanceM;
+    if (tooFast || cutShort) {
       _timeOff = true;
       return true;
     }
@@ -265,8 +293,8 @@ class NavigationCuePlanner {
         : NavigationCue(NavigationCueKind.time, [gapClip(gap)]);
   }
 
-  NavigationCue _finish(NavigationFrame frame) {
-    final gap = _gapAt(routeLengthM, frame);
+  NavigationCue _finish(NavigationFrame frame, double doneM) {
+    final gap = _gapAt(doneM, frame);
     return NavigationCue(NavigationCueKind.distance, [
       finishClip,
       if (gap != null) gapClip(gap),

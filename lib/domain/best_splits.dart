@@ -13,6 +13,10 @@ const int splitGapMaxMs = 60000;
 /// Progress faster than this between two fixes cannot be real riding.
 const double plausibleSpeedMaxMps = 50;
 
+/// A kept sample further than this ahead of the next one is a spike, not
+/// GPS jitter.
+const double spikeMinM = followFinishRadiusM;
+
 /// Fewest samples from which a direction and a distance-to-time mapping exist.
 const int minSamplesForSplits = 2;
 
@@ -91,8 +95,9 @@ BestSplits? bestSplitsFor({
   required FollowDirection direction,
   required double routeLengthM,
   required List<BestCandidate> candidates,
+  required bool isLoop,
 }) {
-  if (direction == FollowDirection.undecided) return null;
+  if (isLoop || direction == FollowDirection.undecided) return null;
   final ranked = [...candidates.where(_competes)]
     ..sort((a, b) => fastestFirst(a.ride, b.ride));
   for (final candidate in ranked) {
@@ -131,10 +136,22 @@ double _coveredM(List<AlongSample> chain) => chain.length < minSamplesForSplits
     ? 0
     : chain.last.alongM - chain.first.alongM;
 
+/// True when [next] lies between the last two kept samples at a plausible
+/// speed: the last one was a spike ahead of the ride.
+bool _afterSpike(List<AlongSample> out, AlongSample next) {
+  final before = out[out.length - 2];
+  if (out.last.alongM - next.alongM <= spikeMinM) return false;
+  if (next.alongM <= before.alongM) return false;
+  final seconds = (next.atMs - before.atMs) / _msPerSecond;
+  return next.alongM - before.alongM <= plausibleSpeedMaxMps * seconds;
+}
+
 /// [raw] in one direction as a chain of strictly rising distance at a
 /// plausible speed, time counted from its first sample. A sample that does not
 /// get ahead, or gets ahead too fast, is dropped; a first sample that the next
-/// one lies behind is replaced by it (an outlier at the start).
+/// one lies behind is replaced by it (an outlier at the start), and so is a
+/// kept sample that the next one lies behind while still ahead of the one
+/// before it (a spike).
 List<AlongSample> _chain(
   List<AlongSample> raw, {
   required bool reverse,
@@ -150,7 +167,11 @@ List<AlongSample> _chain(
     }
     final last = out.last;
     if (alongM <= last.alongM) {
-      if (out.length == 1) out[0] = next;
+      if (out.length == 1) {
+        out[0] = next;
+      } else if (_afterSpike(out, next)) {
+        out[out.length - 1] = next;
+      }
       continue;
     }
     final seconds = (sample.atMs - last.atMs) / _msPerSecond;
