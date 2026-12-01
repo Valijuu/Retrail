@@ -32,6 +32,9 @@ Must:
     share sheet (`application/gpx+xml`); on iOS as a viewer of the type `com.topografix.gpx`, opened in place.
   A file that opens or is sent to the app is read once with @readGpxStream. An Android copy in the app cache is
     deleted after the read; an iOS file opened in place is never deleted and its access is released after the read.
+  Flutter's own deep-link handling is switched off on both platforms (`flutter_deeplinking_enabled`,
+    `FlutterDeepLinkingEnabled`), so the address of an opened file never becomes a router location ("Page Not Found"
+    on a Pixel 7, 2026-12-01). On iOS only file URLs go to the file handler; `retrail://ride` stays with the Live Activity.
   The read runs off the main isolate, so a large file does not freeze the screen.
   Files that arrive before the app is ready wait (cold start) and are handled one after the other. Nothing is
     handled during onboarding: the shell takes the files.
@@ -73,7 +76,8 @@ Tasks:
   [x] #169 Slice 2: file handlers (Android intent filter, iOS document type), preview, Follow. (An import without an activity type is only asked for it in slice 3, where it is saved.)
   [ ] #169 Slice 3: saved routes table, list and duplicate check by fingerprint.
   [!] #169 Slice 1 device check: Share route on an Android and an iOS device, the file opens in another app.
-  [!] #169 Slice 2 device check: the Android launch mode is now `singleTask` (was `singleTop`, no task affinity). Check that tapping the recording notification, a cold start, and opening a GPX from a messenger while the app runs and while it is closed all land on the right screen and a recording keeps running.
+  [x] #169 Slice 2 Android device check (Pixel 7, debug app, 2026-12-01): cold start and warm start with a GPX from a content address show the preview, a second file waits behind it, a file that is no route shows the message, one task and one activity stay, the cache copy is gone.
+  [!] #169 Slice 2 still on a device: a recording that keeps running while a file is opened, tapping the recording notification, and the share sheet with a real ride (not tried, it would record or share a real route).
   [!] #169 iOS: the Swift change and the `com.topografix.gpx` type are only verified by the iOS workflow going green and a TestFlight check (Files app, Mail, a messenger).
   [!] #169 Device checks: open a GPX from a messenger on Android and iOS; follow a shared route.
   [ ] #169 Privacy policy and store data-safety answers: file sharing is rider-initiated, nothing sent to us.
