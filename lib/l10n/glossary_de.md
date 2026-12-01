@@ -46,6 +46,8 @@ English is the default and should read naturally (not a literal back-translation
 | Off-route hint (comparison row) | +2,4 km abseits der Strecke |
 | Followed from (detail) | Nachgefahren von „Titel“ · Datum |
 | Share route (detail button) / failed | Strecke teilen / Die Strecke konnte nicht geteilt werden. |
+| Shared route (preview title) | Geteilte Strecke |
+| Shared route can't be opened / reasons | Strecke kann nicht geöffnet werden / keine GPX-Streckendatei / zu groß / keine brauchbare Strecke |
 | Followed routes filter / all / count | Nachgefahrene Strecken / Alle Strecken / n Strecken |
 | Route picker search / no match | Strecke suchen / Keine Strecke gefunden |
 | Route picker rides | n Fahrten · Datum |

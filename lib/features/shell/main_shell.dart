@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_colors.dart';
 import '../../l10n/app_localizations.dart';
 import '../history/history_screen.dart';
+import '../share_route/incoming_route_listener.dart';
 import '../home/home_screen.dart';
 import '../profile/profile_edit_sheet.dart';
 import '../settings/settings_screen.dart';
@@ -139,36 +140,38 @@ class _MainShellState extends ConsumerState<MainShell> {
       backgroundColor: colors.surface,
       // Shell-level, so the "Ride saved" hint (#75) shows on whichever tab
       // the rider lands on after a notification stop.
-      body: RideSavedNotice(
-        child: NotificationListener<ScrollEndNotification>(
-          onNotification: (n) {
-            if (n.depth == 0) _onPageSettled();
-            return false;
-          },
-          child: PageView(
-            controller: _controller,
-            // Tabs change through the navigation bar only: a sideways swipe
-            // got in the way of panning and pinching the maps.
-            physics: const NeverScrollableScrollPhysics(),
-            onPageChanged: _onPageChanged,
-            children: [
-              ValueListenableBuilder<int>(
-                valueListenable: _greetingIndex,
-                builder: (_, greetingIndex, _) => HomeScreen(
-                  greetingIndex: greetingIndex,
-                  onOpenRide: (rideId) {
-                    ref.read(historyTargetRideProvider.notifier).set(rideId);
-                    _goToTab(1);
-                  },
-                  onAvatarTap: () => showAppBottomSheet<void>(
-                    context: context,
-                    builder: (_) => const ProfileEditSheet(),
+      body: IncomingRouteListener(
+        child: RideSavedNotice(
+          child: NotificationListener<ScrollEndNotification>(
+            onNotification: (n) {
+              if (n.depth == 0) _onPageSettled();
+              return false;
+            },
+            child: PageView(
+              controller: _controller,
+              // Tabs change through the navigation bar only: a sideways swipe
+              // got in the way of panning and pinching the maps.
+              physics: const NeverScrollableScrollPhysics(),
+              onPageChanged: _onPageChanged,
+              children: [
+                ValueListenableBuilder<int>(
+                  valueListenable: _greetingIndex,
+                  builder: (_, greetingIndex, _) => HomeScreen(
+                    greetingIndex: greetingIndex,
+                    onOpenRide: (rideId) {
+                      ref.read(historyTargetRideProvider.notifier).set(rideId);
+                      _goToTab(1);
+                    },
+                    onAvatarTap: () => showAppBottomSheet<void>(
+                      context: context,
+                      builder: (_) => const ProfileEditSheet(),
+                    ),
                   ),
                 ),
-              ),
-              HistoryScreen(onRegisterBackHandler: (h) => _historyBack = h),
-              const SettingsScreen(),
-            ],
+                HistoryScreen(onRegisterBackHandler: (h) => _historyBack = h),
+                const SettingsScreen(),
+              ],
+            ),
           ),
         ),
       ),

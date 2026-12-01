@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:xml/xml.dart' show XmlException;
@@ -50,7 +51,9 @@ const _utf8Bom = [0xef, 0xbb, 0xbf];
 /// A plain decimal number: no `NaN`, `Infinity`, hex or other spelling.
 final _plainNumber = RegExp(r'^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$');
 
-/// Reads a GPX file from [chunks], stopping at [maxGpxBytes] (#169).
+/// Reads a GPX file from [chunks], stopping at [maxGpxBytes] (#169). The XML
+/// is parsed in another isolate, so a large or hostile file never freezes the
+/// screen.
 Future<GpxRead> readGpxStream(Stream<List<int>> chunks) async {
   final bytes = BytesBuilder(copy: false);
   await for (final chunk in chunks) {
@@ -59,7 +62,8 @@ Future<GpxRead> readGpxStream(Stream<List<int>> chunks) async {
       return const GpxRejected(GpxFailure.tooLarge);
     }
   }
-  return readGpxBytes(bytes.takeBytes());
+  final data = bytes.takeBytes();
+  return Isolate.run(() => readGpxBytes(data));
 }
 
 /// Reads the bytes of one GPX file. Never throws.

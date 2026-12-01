@@ -940,6 +940,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "9.5.0"
+  open_file_handler:
+    dependency: "direct main"
+    description:
+      name: open_file_handler
+      sha256: "14ccbaaa2e3441f76021fc7088b1b8d456ec0e2249772c1a191ae5ba7c4b0815"
+      url: "https://pub.dev"
+    source: hosted
+    version: "3.0.1"
   package_config:
     dependency: transitive
     description:

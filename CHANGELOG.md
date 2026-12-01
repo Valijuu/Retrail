@@ -11,6 +11,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions as in
 
 ### Added
 - History: "Share route" in a ride's detail sends the whole route as a GPX file through the share sheet (#169).
+- Routes: a GPX file opened with Retrail from a messenger or file manager shows a preview of the route, and you can follow it (#169).
 
 ## 1.6.0+18 — 2026-11-26
 
