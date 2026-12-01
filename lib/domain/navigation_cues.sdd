@@ -44,7 +44,7 @@ Must:
   Marks passed in a jump of progress (after a gap in the fixes, or by a shortcut) are not announced later.
   A step is a jump after more than `10` s since the last on-route fix, at the rejoin after an off-route stretch,
     after a pause, and whenever progress since the last on-route fix is faster than `50` m/s. A faster-than-`50`
-    m/s step, a rejoin more than `60` m plus the rider's average pace times over the elapsed time further on than the last on-route fix (a shortcut), and every rejoin
+    m/s step (not within `3` min after a gap in the fixes, while the tracker catches up), a rejoin more than `60` m plus `1.5` times the rider's average pace over the elapsed time further on than the last on-route fix (a shortcut), and every rejoin
     after "route left" was announced, turn the time comparison off until the finish; a slower jump keeps it.
     Two fixes with the same time are a jump that keeps it. The distance marks go on.
   A mark counts only once progress passes the furthest point reached; going back never repeats a mark.

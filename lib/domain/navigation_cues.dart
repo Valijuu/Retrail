@@ -56,7 +56,11 @@ const double rejoinMaxAdvanceM = 2 * followOffRouteThresholdM;
 
 /// A rejoin may be further on than [rejoinMaxAdvanceM] by this many times the
 /// rider's own average pace over the time since the last on-route fix.
-const double rejoinPaceFactor = 1.0;
+const double rejoinPaceFactor = 1.5;
+
+/// After a gap in the fixes the follow tracker's progress catches up in steps;
+/// a fast step within this is not taken for a shortcut.
+const int cueCatchUpMs = 180000;
 
 /// Longer than this between two usable fixes is a gap, and a jump.
 const int cueFixGapMs = 10000;
@@ -180,6 +184,7 @@ class NavigationCuePlanner {
   double? _firstM;
   int? _firstAtMs;
   ({double doneM, int routeTimeMs})? _origin;
+  int? _lastGapAtMs;
   bool _wasOff = false;
   bool _resumed = false;
   final bool isLoop;
@@ -313,7 +318,10 @@ class NavigationCuePlanner {
     final seconds = (frame.atMs - fromMs) / msPerSecond;
     if (seconds <= 0) return true;
     final advanceM = doneM - fromM;
-    final tooFast = advanceM > plausibleSpeedMaxMps * seconds;
+    if (frame.atMs - fromMs > cueFixGapMs) _lastGapAtMs = frame.atMs;
+    final inCatchUp =
+        _lastGapAtMs != null && frame.atMs - _lastGapAtMs! <= cueCatchUpMs;
+    final tooFast = advanceM > plausibleSpeedMaxMps * seconds && !inCatchUp;
     final cutShort =
         _wasOff &&
         advanceM > rejoinMaxAdvanceM + _paceFactor * _paceMps * seconds;

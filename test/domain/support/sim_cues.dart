@@ -327,7 +327,10 @@ CueRun runCues({
               !route.isLoop &&
               (shortcutAtMs != null || turnAtMs != null || routeLeftSpoken);
           if (timeOffSpoken > 1 || !allowed) {
-            run.fail(CueFailure.badTimeOff, where);
+            run.fail(
+              CueFailure.badTimeOff,
+              '$where, reason ${plan.timeOffReason}',
+            );
           }
         } else if (clip != routeBackClip) {
           if (cue.kind == NavigationCueKind.time) run.timeCuesSpoken++;

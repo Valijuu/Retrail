@@ -251,31 +251,32 @@ final _scenarios = <CueScenario>[
       );
     },
   ),
-  CueScenario(
-    '6 km zigzag · 40 s tunnel',
-    route: _long,
-    direction: _fwd,
-    build: (r) {
-      final v = _u(r, 3, 5);
-      final best = _bestRide(_long, _fwd, v, r);
-      final rider = cueFixesOf(
-        _long,
-        Plan(_u(r, 2, 20))
-          ..ride(_long.lengthM)
-          ..stand(3),
-        v * _riderFactor(r),
-        r,
-      );
-      final fromMs = (_u(r, 0.3, 0.6) * rider.last.atMs).round();
-      return (
-        rider: withTunnel(rider, fromMs, fromMs + 40000),
-        best: best,
-        shortcutAtMs: null,
-        turnAtMs: null,
-        smallShortcut: false,
-      );
-    },
-  ),
+  for (final lostS in [10, 40, 120, 600])
+    CueScenario(
+      '6 km zigzag · $lostS s without GPS',
+      route: _long,
+      direction: _fwd,
+      build: (r) {
+        final v = _u(r, 3, 5);
+        final best = _bestRide(_long, _fwd, v, r);
+        final rider = cueFixesOf(
+          _long,
+          Plan(_u(r, 2, 20))
+            ..ride(_long.lengthM)
+            ..stand(3),
+          v * _riderFactor(r),
+          r,
+        );
+        final fromMs = (_u(r, 0.2, 0.6) * rider.last.atMs).round();
+        return (
+          rider: withTunnel(rider, fromMs, fromMs + lostS * 1000),
+          best: best,
+          shortcutAtMs: null,
+          turnAtMs: null,
+          smallShortcut: false,
+        );
+      },
+    ),
   // A cut that saves 60 m is not worth a hint, and the gap stays true by
   // position; the larger ones must end the comparison.
   for (final cut in [200.0, 600.0, 1000.0])

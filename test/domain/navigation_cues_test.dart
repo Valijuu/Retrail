@@ -378,11 +378,13 @@ void main() {
     });
 
     test('a jump faster than 50 m/s — time is off to the finish', () {
-      final rig = _Rig(6000, best: true)..at(100, atMs: 10000);
+      final rig = _Rig(6000, best: true)..at(2900, atMs: 290000);
 
-      expect(rig.at(3000, atMs: 40000), ['time_off']);
-      rig.at(3950, atMs: 45000);
-      expect(rig.at(4000, atMs: 50000, routeTimeMs: 60000), ['remaining_2000']);
+      expect(rig.at(3400, atMs: 295000), ['time_off']);
+      rig.at(3950, atMs: 300000);
+      expect(rig.at(4000, atMs: 305000, routeTimeMs: 60000), [
+        'remaining_2000',
+      ]);
     });
 
     test('a pass jump without a gap (1 s, 400 m) — marks silent, time off', () {
@@ -531,11 +533,11 @@ void main() {
     });
 
     test('a shortcut at more than 50 m/s — told once', () {
-      final rig = _Rig(6000, best: true)..at(100, atMs: 10000);
+      final rig = _Rig(6000, best: true)..at(2900, atMs: 290000);
 
-      expect(rig.at(3000, atMs: 40000), ['time_off']);
+      expect(rig.at(3400, atMs: 295000), ['time_off']);
       expect(rig.planner.timeOffReason, TimeOffReason.shortcut);
-      expect(rig.at(3050, atMs: 45000), isEmpty);
+      expect(rig.at(3450, atMs: 300000), isEmpty);
     });
 
     test('a slow shortcut after a short off-route stretch — told', () {
