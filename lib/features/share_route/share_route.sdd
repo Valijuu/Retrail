@@ -56,7 +56,8 @@ Must:
   Saved routes are not rides: they are their own list and never reach the History list, the stats, the map, the
     filters or a ride count. Saving keeps the whole line exactly.
   The History tab has a third view, Routes, next to List and Map. It lists the saved routes newest first with
-    activity, distance and save date, or says how to get one when there is none. The ride filters, the search and
+    activity, distance and save date, under a short text that says these are routes shared by other riders and saved
+    here, or says how to get one when there is none. The ride filters, the search and
     the selection do not apply to it. A tap opens the same preview with Follow route and Delete route (not Save);
     Delete asks first. While a ride is recording, the preview has no Follow route button. A route whose stored
     points cannot be read says so instead of opening.

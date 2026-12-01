@@ -95,6 +95,24 @@ void main() {
     expect(find.textContaining('No saved routes yet'), findsOneWidget);
   });
 
+  viewTest('a short text says what this view holds, with and without routes', (
+    tester,
+  ) async {
+    await pump(tester);
+    await settle(tester);
+    expect(
+      find.textContaining('Routes that other riders shared'),
+      findsOneWidget,
+    );
+    await tester.runAsync(() => repo.save(_route('Loop'), ActivityType.ski));
+    await settle(tester);
+    expect(
+      find.textContaining('Routes that other riders shared'),
+      findsOneWidget,
+    );
+    expect(find.text('Loop'), findsOneWidget);
+  });
+
   viewTest('saved routes list newest first with type, distance and date', (
     tester,
   ) async {
