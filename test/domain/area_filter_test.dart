@@ -38,6 +38,15 @@ void main() {
       expect(AreaFilter(pin: _km(0, 0)).copyWith(radiusKm: 3.2).radiusKm, 3);
     });
 
+    test('copyWith(pin:) keeps the radius, as when the pin is dragged', () {
+      final moved = AreaFilter(
+        pin: _km(0, 0),
+        radiusKm: 7,
+      ).copyWith(pin: _km(3, 4));
+      expect(moved.radiusKm, 7);
+      expect(moved.pin, _km(3, 4));
+    });
+
     test('two filters with the same pin and radius are equal', () {
       final a = AreaFilter(pin: _km(1, 2), radiusKm: 7);
       final b = AreaFilter(pin: _km(1, 2), radiusKm: 7);
