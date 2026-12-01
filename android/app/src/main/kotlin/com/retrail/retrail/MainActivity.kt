@@ -3,35 +3,31 @@ package com.retrail.retrail
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import com.fluttercavalry.open_file_handler.OpenFileHandlerPlugin
 import android.media.AudioManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
+    private val incomingRoutes = IncomingRouteFiles(this)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        handleOpenedFile(intent)
+        // A file is taken once: not again when Android recreates the activity
+        // or the task is reopened from Recents with its old intent.
+        val fromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (savedInstanceState == null && !fromHistory) incomingRoutes.accept(intent)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        handleOpenedFile(intent)
-    }
-
-    /// A GPX file opened with, or shared to, Retrail (#169). It is copied into
-    /// the app cache; Dart reads it with a size limit and deletes the copy.
-    private fun handleOpenedFile(intent: Intent) {
-        if (intent.action != Intent.ACTION_VIEW && intent.action != Intent.ACTION_SEND) return
-        @Suppress("DEPRECATION")
-        val uri = intent.data ?: intent.getParcelableExtra(Intent.EXTRA_STREAM)
-        if (uri != null) OpenFileHandlerPlugin.handleOpenURI(uri, alwaysCopy = true)
+        incomingRoutes.accept(intent)
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        incomingRoutes.attach(flutterEngine.dartExecutor.binaryMessenger)
         // The countdown cue speaks only while the ringer is on (#81): silent
         // and vibrate mode get the vibration alone.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "retrail/audio")

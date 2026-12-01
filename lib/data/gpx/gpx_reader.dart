@@ -159,11 +159,13 @@ class _GpxWalker {
     if (_path.isEmpty || _path.last != event.localName) {
       return GpxFailure.notGpx;
     }
-    if (_atPath(const ['gpx', 'trk', 'name'])) {
+    // Name and type belong to the first track only, like its points.
+    final inFirstTrack = _trackCount == 1;
+    if (inFirstTrack && _atPath(const ['gpx', 'trk', 'name'])) {
       _trackName ??= _text.toString();
     } else if (_atPath(const ['gpx', 'metadata', 'name'])) {
       _metadataName ??= _text.toString();
-    } else if (_atPath(const ['gpx', 'trk', 'type'])) {
+    } else if (inFirstTrack && _atPath(const ['gpx', 'trk', 'type'])) {
       _type ??= _text.toString();
     }
     _path.removeLast();

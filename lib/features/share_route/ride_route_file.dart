@@ -9,9 +9,6 @@ import '../../domain/activity_type.dart';
 import '../../domain/ride_title.dart';
 import '../../domain/shared_route.dart';
 
-/// A ride can be shared when its route has at least this many points.
-const int minSharePoints = SharedRoute.minPoints;
-
 /// The route of [ride] as a shared route: the whole recorded line, never
 /// trimmed (#169).
 SharedRoute sharedRouteOf(

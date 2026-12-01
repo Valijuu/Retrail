@@ -211,6 +211,19 @@ void main() {
       expect(route.points, hasLength(3));
     });
 
+    test('name and type of a second track are not used', () {
+      final text = _gpx(
+        '<metadata><name>Meta</name></metadata>'
+        '<trk><trkseg>${_trkpts(3)}</trkseg></trk>'
+        '<trk><name>Other</name><type>SKI</type>'
+        '<trkseg>${_trkpts(7)}</trkseg></trk>',
+      );
+      final route = _ok(_read(text));
+      expect(route.title, 'Meta');
+      expect(route.activityType, isNull);
+      expect(route.points, hasLength(3));
+    });
+
     test('metadata name serves when the track has none', () {
       final text = _gpx(
         '<metadata><name>Meta</name></metadata>'

@@ -1,0 +1,110 @@
+package com.retrail.retrail
+
+import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import io.flutter.plugin.common.BinaryMessenger
+import io.flutter.plugin.common.MethodChannel
+import java.io.File
+import java.io.InputStream
+import java.io.OutputStream
+import java.util.UUID
+import java.util.concurrent.Executors
+
+/**
+ * GPX files opened with, or shared to, Retrail (#169). Each file is copied into
+ * its own uniquely named file in the app cache, at most [MAX_BYTES] + 1 bytes,
+ * so neither a huge file nor two files with the same name can harm the app.
+ * Dart reads the copy with the same limit, says what is wrong when it is too
+ * large or unreadable, and deletes it. Only `content` addresses are taken.
+ */
+class IncomingRouteFiles(private val activity: Activity) {
+    companion object {
+        const val CHANNEL = "retrail/incoming_route_files"
+
+        /** The Dart reader's limit; one byte more marks a file as too large. */
+        const val MAX_BYTES = 20L * 1024 * 1024
+        private const val BUFFER_BYTES = 64 * 1024
+        private const val FOLDER = "incoming_routes"
+    }
+
+    private val pending = ArrayDeque<String>()
+    private val executor = Executors.newSingleThreadExecutor()
+    private val main = Handler(Looper.getMainLooper())
+    private var channel: MethodChannel? = null
+    private var listening = false
+
+    fun attach(messenger: BinaryMessenger) {
+        channel = MethodChannel(messenger, CHANNEL).apply {
+            setMethodCallHandler { call, result ->
+                when (call.method) {
+                    // Dart listens: hand over what arrived before (cold start).
+                    "takePending" -> {
+                        listening = true
+                        result.success(pending.toList())
+                        pending.clear()
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+        }
+    }
+
+    fun accept(intent: Intent) {
+        val uri = when (intent.action) {
+            Intent.ACTION_VIEW -> intent.data
+            Intent.ACTION_SEND -> streamOf(intent)
+            else -> null
+        } ?: return
+        if (uri.scheme != "content") return
+        executor.execute {
+            val file = copyBounded(uri)
+            main.post { deliver(file.path) }
+        }
+    }
+
+    private fun streamOf(intent: Intent): Uri? =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+        } else {
+            @Suppress("DEPRECATION")
+            intent.getParcelableExtra<android.os.Parcelable>(Intent.EXTRA_STREAM) as? Uri
+        }
+
+    /** A copy that ends after MAX_BYTES + 1 bytes; empty when unreadable. */
+    private fun copyBounded(uri: Uri): File {
+        val dir = File(activity.cacheDir, FOLDER).apply { mkdirs() }
+        val file = File(dir, "${UUID.randomUUID()}.gpx")
+        try {
+            activity.contentResolver.openInputStream(uri)?.use { input ->
+                file.outputStream().use { output -> copyAtMost(input, output, MAX_BYTES + 1) }
+            } ?: file.writeBytes(ByteArray(0))
+        } catch (e: Exception) {
+            file.writeBytes(ByteArray(0))
+        }
+        return file
+    }
+
+    private fun copyAtMost(input: InputStream, output: OutputStream, limit: Long) {
+        val buffer = ByteArray(BUFFER_BYTES)
+        var left = limit
+        while (left > 0) {
+            val read = input.read(buffer, 0, minOf(buffer.size.toLong(), left).toInt())
+            if (read < 0) break
+            output.write(buffer, 0, read)
+            left -= read
+        }
+    }
+
+    private fun deliver(path: String) {
+        val channel = channel
+        if (listening && channel != null) {
+            channel.invokeMethod("fileArrived", path)
+        } else {
+            pending.add(path)
+        }
+    }
+}

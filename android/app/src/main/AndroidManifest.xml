@@ -33,6 +33,7 @@
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTask"
+            android:taskAffinity=""
             android:theme="@style/LaunchTheme"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
             android:hardwareAccelerated="true"
@@ -65,10 +66,13 @@
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
-                <data android:scheme="content" android:mimeType="application/octet-stream"
-                      android:host="*" android:pathPattern=".*\\.gpx"/>
-                <data android:scheme="file" android:mimeType="application/octet-stream"
-                      android:host="*" android:pathPattern=".*\\.gpx"/>
+                <!-- pathPattern does not backtrack: one entry per number of dots
+                     before ".gpx" (morning.gpx, morning.ride.gpx, ...). -->
+                <data android:scheme="content" android:mimeType="application/octet-stream" android:host="*"/>
+                <data android:pathPattern=".*\\.gpx"/>
+                <data android:pathPattern=".*\\..*\\.gpx"/>
+                <data android:pathPattern=".*\\..*\\..*\\.gpx"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.gpx"/>
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.SEND"/>

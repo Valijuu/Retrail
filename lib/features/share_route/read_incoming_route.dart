@@ -1,28 +1,28 @@
 import 'dart:io';
 
 import '../../data/gpx/gpx_reader.dart';
-import 'incoming_route_file.dart';
+import 'incoming_route_file.dart' show IncomingRouteFile;
 
-/// Reads the route in [file], then cleans up: a copy in the cache is deleted
-/// and [source] is told the file is done. An unreadable file reads as not a
-/// GPX file. Never throws (#169).
-Future<GpxRead> readIncomingRoute(
-  IncomingRouteFile file,
-  IncomingFileSource source,
-) async {
+/// Reads the route in [file], then deletes it when it is a copy in the cache.
+/// An unreadable file reads as not a GPX file. Never throws (#169).
+Future<GpxRead> readIncomingRoute(IncomingRouteFile file) async {
   final io = File(file.path);
   try {
     return await readGpxStream(io.openRead());
   } on FileSystemException {
     return const GpxRejected(GpxFailure.notGpx);
   } finally {
-    if (file.isLocalCopy) {
-      try {
-        await io.delete();
-      } on FileSystemException {
-        // The cache is cleaned by the system anyway.
-      }
-    }
-    await source.release();
+    await deleteCopy(file);
+  }
+}
+
+/// Deletes [file] when it is a copy in the cache; a file opened in place is
+/// never touched.
+Future<void> deleteCopy(IncomingRouteFile file) async {
+  if (!file.isLocalCopy) return;
+  try {
+    await File(file.path).delete();
+  } on FileSystemException {
+    // Already gone, or the system cleans the cache anyway.
   }
 }

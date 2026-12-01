@@ -43,38 +43,27 @@ void main() {
       File('${dir.path}/$name')..writeAsBytesSync(bytes);
 
   group('readIncomingRoute', () {
-    test(
-      'reads a route, deletes its cache copy and releases the file',
-      () async {
-        final source = _FakeSource();
-        final file = write('a.gpx', utf8.encode(_gpx(5)));
-        final read = await readIncomingRoute(
-          IncomingRouteFile(path: file.path, isLocalCopy: true),
-          source,
-        );
-        expect(read, isA<GpxRoute>());
-        expect(file.existsSync(), isFalse);
-        expect(source.released, 1);
-      },
-    );
+    test('reads a route and deletes its cache copy', () async {
+      final file = write('a.gpx', utf8.encode(_gpx(5)));
+      final read = await readIncomingRoute(
+        IncomingRouteFile(path: file.path, isLocalCopy: true),
+      );
+      expect(read, isA<GpxRoute>());
+      expect(file.existsSync(), isFalse);
+    });
 
     test('a file opened in place is never deleted', () async {
-      final source = _FakeSource();
       final file = write('b.gpx', utf8.encode(_gpx(5)));
       await readIncomingRoute(
         IncomingRouteFile(path: file.path, isLocalCopy: false),
-        source,
       );
       expect(file.existsSync(), isTrue);
-      expect(source.released, 1);
     });
 
     test('a file that is not GPX is rejected and still cleaned up', () async {
-      final source = _FakeSource();
       final file = write('c.gpx', [0x25, 0x50, 0x44, 0x46, 0xff, 0x00]);
       final read = await readIncomingRoute(
         IncomingRouteFile(path: file.path, isLocalCopy: true),
-        source,
       );
       expect((read as GpxRejected).failure, GpxFailure.notGpx);
       expect(file.existsSync(), isFalse);
@@ -83,7 +72,6 @@ void main() {
     test('a missing file reads as not a GPX file', () async {
       final read = await readIncomingRoute(
         IncomingRouteFile(path: '${dir.path}/none.gpx', isLocalCopy: true),
-        _FakeSource(),
       );
       expect((read as GpxRejected).failure, GpxFailure.notGpx);
     });
@@ -97,7 +85,6 @@ void main() {
         );
         final read = await readIncomingRoute(
           IncomingRouteFile(path: file.path, isLocalCopy: false),
-          _FakeSource(),
         );
         expect((read as GpxRoute).route.title, '../../x');
       },
@@ -267,6 +254,33 @@ void main() {
       expect(find.text('Already saved in your routes'), findsOneWidget);
       expect(find.text('Save route'), findsNothing);
       expect(find.text('Follow route'), findsOneWidget);
+    });
+
+    testWidgets('the files are released once, after the queue is empty', (
+      tester,
+    ) async {
+      final source = await pump(tester);
+      source.controller
+        ..add(
+          IncomingRouteFile(
+            path: write('p.gpx', utf8.encode(_gpx(30, name: 'P'))).path,
+            isLocalCopy: true,
+          ),
+        )
+        ..add(
+          IncomingRouteFile(
+            path: write('q.gpx', utf8.encode(_gpx(30, name: 'Q'))).path,
+            isLocalCopy: true,
+          ),
+        );
+      await settle(tester);
+      expect(source.released, 0);
+      await tester.tap(find.text('Close'));
+      await settle(tester);
+      expect(source.released, 0);
+      await tester.tap(find.text('Close'));
+      await settle(tester);
+      expect(source.released, 1);
     });
 
     testWidgets('two files are shown one after the other', (tester) async {

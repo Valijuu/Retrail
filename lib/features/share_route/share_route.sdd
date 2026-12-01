@@ -30,10 +30,16 @@ Must:
   The shared route is the full, real line: no trimming of start or end, no hint, no switch (#169).
   The share sheet needs no account and the app sends nothing to a server.
 
-  Retrail offers itself for GPX files: on Android for opening (`application/gpx+xml`, and `.gpx` paths) and for the
+  Retrail offers itself for GPX files: on Android for opening (`application/gpx+xml`, and `.gpx` paths of `content` addresses, also with more dots in the name) and for the
     share sheet (`application/gpx+xml`); on iOS as a viewer of the type `com.topografix.gpx`, opened in place.
-  A file that opens or is sent to the app is read once with @readGpxStream. An Android copy in the app cache is
-    deleted after the read; an iOS file opened in place is never deleted and its access is released after the read.
+  A file that opens or is sent to the app is read once with @readGpxStream. On Android the app copies it itself
+    (`IncomingRouteFiles.kt`), only from `content` addresses, into a new uniquely named cache file of at most
+    `20` MB + `1` byte, so a huge file never fills the cache and two files with the same name never meet; an
+    unreadable one becomes an empty copy that reads as not a GPX file. The copy is deleted after the read, and copies
+    still waiting are deleted when the shell goes away. On iOS a file opened in place is never deleted, and the
+    access to the files is released only when no file waits any more.
+  An Android file is taken once: not again when the activity is recreated or the task reopened from Recents.
+  A file that fails to show (a database error) does not stop the files behind it.
   Flutter's own deep-link handling is switched off on both platforms (`flutter_deeplinking_enabled`,
     `FlutterDeepLinkingEnabled`), so the address of an opened file never becomes a router location ("Page Not Found"
     on a Pixel 7, 2026-12-01). On iOS only file URLs go to the file handler; `retrail://ride` stays with the Live Activity.
@@ -99,6 +105,7 @@ Tasks:
   [x] #169 Slice 3: saved routes table, list and duplicate check by fingerprint.
   [!] #169 Slice 1 device check: Share route on an Android and an iOS device, the file opens in another app.
   [x] #169 Slice 2 Android device check (Pixel 7, debug app, 2026-12-01): cold start and warm start with a GPX from a content address show the preview, a second file waits behind it, a file that is no route shows the message, one task and one activity stay, the cache copy is gone.
+  [!] #169 Device check again after the review fixes: own bounded Android copy, two files named `route.gpx`, a file over `20` MB, `taskAffinity=""` back with `singleTask`.
   [!] #169 Slice 2 still on a device: a recording that keeps running while a file is opened, tapping the recording notification, and the share sheet with a real ride (not tried, it would record or share a real route).
   [!] #169 iOS: the Swift change and the `com.topografix.gpx` type are only verified by the iOS workflow going green and a TestFlight check (Files app, Mail, a messenger).
   [!] #169 Device checks: open a GPX from a messenger on Android and iOS; follow a shared route.

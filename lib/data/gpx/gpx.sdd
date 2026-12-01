@@ -27,7 +27,8 @@ Must:
   The reader walks XML events, never a full tree. Nesting deeper than `16` levels stops the read; so does the
     `200001`st point, before the rest is read.
   Only `trk`, its `name`, its `type`, its `trkseg` and their `trkpt` are read. The first `trk` is the route; all
-    its segments join in file order. `metadata/name` serves when the `trk` has no name. A `wpt`, `rte`,
+    its segments join in file order, and only its name and type are read. `metadata/name` serves when the first
+    `trk` has no name. A `wpt`, `rte`,
     extension, link, description or any other element is skipped and never opened or followed.
   The title goes through @SharedRoute.sanitizeTitle. A `type` that matches an activity id becomes that type; any
     other text becomes `null`.

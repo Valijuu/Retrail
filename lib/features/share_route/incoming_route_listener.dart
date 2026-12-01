@@ -42,6 +42,11 @@ class _IncomingRouteListenerState extends ConsumerState<IncomingRouteListener> {
   @override
   void dispose() {
     _subscription?.cancel();
+    // Files that never got their turn: their cache copies go too.
+    for (final file in _waiting) {
+      unawaited(deleteCopy(file));
+    }
+    _waiting.clear();
     super.dispose();
   }
 
@@ -49,13 +54,34 @@ class _IncomingRouteListenerState extends ConsumerState<IncomingRouteListener> {
     if (_busy) return;
     _busy = true;
     try {
-      while (_waiting.isNotEmpty && mounted) {
-        final read = await readIncomingRoute(_waiting.removeFirst(), source);
+      while (mounted) {
+        if (_waiting.isEmpty) {
+          // Only when nothing waits: on iOS this ends the access to every
+          // file handed over so far.
+          await _release(source);
+          if (_waiting.isEmpty) break;
+          continue;
+        }
+        final read = await readIncomingRoute(_waiting.removeFirst());
         if (!mounted) return;
-        await _show(read);
+        try {
+          await _show(read);
+        } on Object catch (error) {
+          // One file that fails (a database error, say) must not stop the
+          // ones behind it.
+          debugPrint('Shared route not shown: $error');
+        }
       }
     } finally {
       _busy = false;
+    }
+  }
+
+  Future<void> _release(IncomingFileSource source) async {
+    try {
+      await source.release();
+    } on Object catch (error) {
+      debugPrint('Shared route files not released: $error');
     }
   }
 
