@@ -30,6 +30,9 @@ const cueMarkSlackSameRoadM = 70.0;
 /// reported separately (its 95 % bound is asserted).
 const cueGapSlackS = 1.5 * gapStepMs / 1000;
 
+/// The rider presses flip this long after a turnaround.
+const cueFlipDelayMs = 3000;
+
 /// After a turnaround the follow tracker needs a moment to notice; a time cue
 /// in this window is still fair.
 const cueTurnGraceMs = 10000;
@@ -53,6 +56,13 @@ enum CueFailure {
 
   /// A time gap after a shortcut, a turnaround or on a loop.
   unfairGap,
+
+  /// "Time comparison ended" twice, or without a best ride, on a loop, or
+  /// when nothing ended it.
+  badTimeOff,
+
+  /// A shortcut or turnaround that never said the comparison ended.
+  missingTimeOff,
 }
 
 /// One true fix of a ride: local position, unwrapped route metres, and the
@@ -141,6 +151,9 @@ class CueRun {
   /// Measured gap minus true gap, seconds, for every time cue checked.
   final gapErrorsS = <double>[];
 
+  /// Spoken mark minus true remaining distance, metres, per route kind.
+  final markErrorsM = <String, List<double>>{};
+
   void fail(CueFailure f, String why) {
     failures.add(f);
     log.add('${f.name}: $why');
@@ -162,6 +175,7 @@ CueRun runCues({
   bool fair = true,
   int? shortcutAtMs,
   int? turnAtMs,
+  bool smallShortcut = false,
 }) {
   final run = CueRun();
   final lengthM = route.lengthM;
@@ -205,12 +219,24 @@ CueRun runCues({
   NavigationCuePlanner? planner;
   int? joinAt;
   final spoken = <String>{};
+  var timeOffSpoken = 0;
+  var routeLeftSpoken = false;
+  var flipped = false;
   var timeFair = fair && !route.isLoop;
   for (var i = 0; i < rider.length; i++) {
     final f = rider[i];
     if (f.missing) continue;
     final m = measured(f.pos);
     tracker = tracker.next(_latLng(m));
+    // The rider flips the follow after a turnaround, as the follow suite
+    // scripts it, once the direction shown is wrong.
+    if (turnAtMs != null &&
+        !flipped &&
+        f.atMs >= turnAtMs + cueFlipDelayMs &&
+        tracker.direction != expected) {
+      tracker = tracker.flip();
+      flipped = true;
+    }
     final p = tracker.progress;
     if (p == null) continue;
     if (p.hasJoined) joinAt ??= i;
@@ -239,7 +265,11 @@ CueRun runCues({
         accuracyM: 5,
       ),
     );
-    if (shortcutAtMs != null && f.atMs >= shortcutAtMs) timeFair = false;
+    if (shortcutAtMs != null &&
+        f.atMs >= shortcutAtMs + cueTurnGraceMs &&
+        !smallShortcut) {
+      timeFair = false;
+    }
     final turned = turnAtMs != null && f.atMs >= turnAtMs;
     if (turnAtMs != null && f.atMs >= turnAtMs + cueTurnGraceMs) {
       timeFair = false;
@@ -262,6 +292,13 @@ CueRun runCues({
         final markM = _markOf(clip);
         if (markM != null) {
           if (!spoken.add(clip)) run.fail(CueFailure.repeatedMark, where);
+          (run.markErrorsM[route.isSameRoad
+                      ? 'out-and-back'
+                      : route.isLoop
+                      ? 'loop'
+                      : 'open'] ??=
+                  [])
+              .add(markM - trueRemaining);
           final slackM = route.isSameRoad
               ? cueMarkSlackSameRoadM
               : cueMarkSlackM;
@@ -281,7 +318,18 @@ CueRun runCues({
           if (trueRemaining > reachM && !near) {
             run.fail(CueFailure.earlyFinish, where);
           }
-        } else if (clip != routeLeftClip && clip != routeBackClip) {
+        } else if (clip == routeLeftClip) {
+          routeLeftSpoken = true;
+        } else if (clip == timeOffClip) {
+          timeOffSpoken++;
+          final allowed =
+              best != null &&
+              !route.isLoop &&
+              (shortcutAtMs != null || turnAtMs != null || routeLeftSpoken);
+          if (timeOffSpoken > 1 || !allowed) {
+            run.fail(CueFailure.badTimeOff, where);
+          }
+        } else if (clip != routeBackClip) {
           if (cue.kind == NavigationCueKind.time) run.timeCuesSpoken++;
           if (!timeFair || best == null) {
             run.fail(CueFailure.unfairGap, where);
@@ -311,6 +359,12 @@ CueRun runCues({
         }
       }
     }
+  }
+  final mustEnd =
+      ((shortcutAtMs != null && !smallShortcut) || turnAtMs != null) &&
+      best != null;
+  if (mustEnd && timeOffSpoken == 0 && !route.isLoop) {
+    run.fail(CueFailure.missingTimeOff, 'the comparison never ended');
   }
   return run;
 }

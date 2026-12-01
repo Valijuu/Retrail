@@ -88,6 +88,7 @@ typedef CueSetup = ({
   List<CueFix>? best,
   int? shortcutAtMs,
   int? turnAtMs,
+  bool smallShortcut,
 });
 
 class CueScenario {
@@ -150,7 +151,13 @@ CueScenario _whole(SimRoute route, FollowDirection d, {bool withBest = true}) {
         v * _riderFactor(r),
         r,
       );
-      return (rider: rider, best: best, shortcutAtMs: null, turnAtMs: null);
+      return (
+        rider: rider,
+        best: best,
+        shortcutAtMs: null,
+        turnAtMs: null,
+        smallShortcut: false,
+      );
     },
   );
 }
@@ -176,7 +183,13 @@ CueScenario _mid(SimRoute route, FollowDirection d) => CueScenario(
       v * _riderFactor(r),
       r,
     );
-    return (rider: rider, best: best, shortcutAtMs: null, turnAtMs: null);
+    return (
+      rider: rider,
+      best: best,
+      shortcutAtMs: null,
+      turnAtMs: null,
+      smallShortcut: false,
+    );
   },
 );
 
@@ -202,7 +215,13 @@ final _scenarios = <CueScenario>[
         v * _riderFactor(r),
         r,
       );
-      return (rider: rider, best: best, shortcutAtMs: null, turnAtMs: null);
+      return (
+        rider: rider,
+        best: best,
+        shortcutAtMs: null,
+        turnAtMs: null,
+        smallShortcut: false,
+      );
     },
   ),
   CueScenario(
@@ -223,7 +242,13 @@ final _scenarios = <CueScenario>[
         v * _riderFactor(r),
         r,
       );
-      return (rider: rider, best: best, shortcutAtMs: null, turnAtMs: null);
+      return (
+        rider: rider,
+        best: best,
+        shortcutAtMs: null,
+        turnAtMs: null,
+        smallShortcut: false,
+      );
     },
   ),
   CueScenario(
@@ -247,10 +272,13 @@ final _scenarios = <CueScenario>[
         best: best,
         shortcutAtMs: null,
         turnAtMs: null,
+        smallShortcut: false,
       );
     },
   ),
-  for (final cut in [200.0, 600.0])
+  // A cut that saves 60 m is not worth a hint, and the gap stays true by
+  // position; the larger ones must end the comparison.
+  for (final cut in [200.0, 600.0, 1000.0])
     CueScenario(
       '6 km zigzag · shortcut across the corner at 1.5 km '
       '(${cut.round()} m of route)',
@@ -269,7 +297,13 @@ final _scenarios = <CueScenario>[
           r: r,
         );
         final at = rider.firstWhere((f) => f.s >= 1500 - cut / 2).atMs;
-        return (rider: rider, best: best, shortcutAtMs: at, turnAtMs: null);
+        return (
+          rider: rider,
+          best: best,
+          shortcutAtMs: at,
+          turnAtMs: null,
+          smallShortcut: cut < 500,
+        );
       },
     ),
   CueScenario(
@@ -290,7 +324,13 @@ final _scenarios = <CueScenario>[
         r,
       );
       final turn = rider.firstWhere((f) => f.s >= s1).atMs;
-      return (rider: rider, best: best, shortcutAtMs: null, turnAtMs: turn);
+      return (
+        rider: rider,
+        best: best,
+        shortcutAtMs: null,
+        turnAtMs: turn,
+        smallShortcut: false,
+      );
     },
   ),
   for (final loop in [_square, _loop2k, _outAndBack1k]) ...[
@@ -313,6 +353,7 @@ CueRun _runOnce(CueScenario sc, NoiseModel noise, int seed) {
     fair: sc.fair,
     shortcutAtMs: setup.shortcutAtMs,
     turnAtMs: setup.turnAtMs,
+    smallShortcut: setup.smallShortcut,
   );
 }
 
@@ -335,6 +376,7 @@ void main() {
   group('cue simulation', () {
     var due = 0, spoken = 0;
     final errors = <String, List<double>>{};
+    final markErrors = <String, List<double>>{};
     final wrongByModel = <String, Map<CueFailure, int>>{};
     for (final sc in _scenarios) {
       for (final noise in noiseModels) {
@@ -350,6 +392,9 @@ void main() {
               spoken += run.timeCuesSpoken;
             }
             (errors[noise.name] ??= []).addAll(run.gapErrorsS);
+            for (final e in run.markErrorsM.entries) {
+              (markErrors['${e.key} · ${noise.name}'] ??= []).addAll(e.value);
+            }
             final byModel = wrongByModel[noise.name] ??= {};
             for (final f in run.failures) {
               byModel[f] = (byModel[f] ?? 0) + 1;
@@ -396,6 +441,14 @@ void main() {
           'gap error $name: n ${abs.length}, p50 ${q(0.5).toStringAsFixed(1)} s, '
           'p90 ${q(0.9).toStringAsFixed(1)} s, p95 ${q(0.95).toStringAsFixed(1)} s, '
           'max ${q(1).toStringAsFixed(1)} s; failed runs by kind ${wrongByModel[name]}',
+        );
+      }
+      for (final MapEntry(key: name, value: e) in markErrors.entries) {
+        final abs = [for (final x in e) x.abs()]..sort();
+        double q(double p) => abs[((abs.length - 1) * p).round()];
+        // ignore: avoid_print
+        print(
+          'mark error $name: n ${abs.length}, p50 ${q(0.5).toStringAsFixed(0)} m, p95 ${q(0.95).toStringAsFixed(0)} m, p99 ${q(0.99).toStringAsFixed(0)} m, max ${q(1).toStringAsFixed(0)} m',
         );
       }
       // ignore: avoid_print

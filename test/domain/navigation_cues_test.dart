@@ -380,7 +380,7 @@ void main() {
     test('a jump faster than 50 m/s — time is off to the finish', () {
       final rig = _Rig(6000, best: true)..at(100, atMs: 10000);
 
-      expect(rig.at(3000, atMs: 40000), isEmpty);
+      expect(rig.at(3000, atMs: 40000), ['time_off']);
       rig.at(3950, atMs: 45000);
       expect(rig.at(4000, atMs: 50000, routeTimeMs: 60000), ['remaining_2000']);
     });
@@ -389,7 +389,7 @@ void main() {
       final rig = _Rig(6000, best: true)..at(1600, atMs: 160000);
       rig.at(1650, atMs: 165000);
 
-      expect(rig.at(2100, atMs: 166000), isEmpty);
+      expect(rig.at(2100, atMs: 166000), ['time_off']);
       rig.at(2950, atMs: 251000);
       expect(rig.at(3000, atMs: 256000), isEmpty);
     });
@@ -452,7 +452,7 @@ void main() {
           direction: FollowDirection.reverse,
           remainingM: 5000 + 50,
         ),
-        isEmpty,
+        ['time_off'],
       );
       expect(
         rig.at(
@@ -501,6 +501,88 @@ void main() {
         rig.at(m, atMs: 95000 + ((m - 1000) * 100).round());
       }
       expect(rig.at(2000, atMs: 195000), ['level']);
+    });
+  });
+
+  group('time comparison ended', () {
+    test('it runs while a best ride is there', () {
+      final rig = _Rig(6000, best: true)..at(950);
+
+      expect(rig.planner.timeComparison, TimeComparison.running);
+      expect(rig.planner.timeOffReason, isNull);
+    });
+
+    test('route left with a best ride — told once, with the reason', () {
+      final rig = _Rig(6000, best: true)..at(900, atMs: 0);
+      rig.at(900, atMs: 1000, off: true);
+
+      expect(rig.at(900, atMs: 12000, off: true), ['route_left', 'time_off']);
+      expect(rig.planner.timeComparison, TimeComparison.off);
+      expect(rig.planner.timeOffReason, TimeOffReason.leftRoute);
+      expect(rig.at(900, atMs: 20000, off: true), isEmpty);
+    });
+
+    test('route left without a best ride — no time hint', () {
+      final rig = _Rig(6000)..at(900, atMs: 0);
+      rig.at(900, atMs: 1000, off: true);
+
+      expect(rig.at(900, atMs: 12000, off: true), ['route_left']);
+      expect(rig.planner.timeComparison, TimeComparison.unavailable);
+    });
+
+    test('a shortcut at more than 50 m/s — told once', () {
+      final rig = _Rig(6000, best: true)..at(100, atMs: 10000);
+
+      expect(rig.at(3000, atMs: 40000), ['time_off']);
+      expect(rig.planner.timeOffReason, TimeOffReason.shortcut);
+      expect(rig.at(3050, atMs: 45000), isEmpty);
+    });
+
+    test('a slow shortcut after a short off-route stretch — told', () {
+      final rig = _Rig(6000, best: true)..at(1000, atMs: 100000);
+      rig.at(1000, atMs: 101000, off: true);
+
+      expect(rig.at(1250, atMs: 109000), ['time_off']);
+      expect(rig.planner.timeOffReason, TimeOffReason.shortcut);
+    });
+
+    test('turning around — told with its reason', () {
+      final rig = _Rig(6000, best: true)..at(950);
+      rig.at(1000);
+      rig.at(
+        4950,
+        atMs: 105000,
+        direction: FollowDirection.reverse,
+        remainingM: 5050,
+      );
+
+      expect(rig.planner.timeOffReason, TimeOffReason.turnaround);
+    });
+
+    test('already ended — a second reason says nothing more', () {
+      final rig = _Rig(6000, best: true)..at(900, atMs: 0);
+      rig.at(900, atMs: 1000, off: true);
+      rig.at(900, atMs: 12000, off: true);
+      rig.at(1500, atMs: 13000);
+
+      expect(rig.at(3950, atMs: 19000), isEmpty);
+      expect(rig.planner.timeOffReason, TimeOffReason.leftRoute);
+    });
+
+    test('a loop — unavailable from the start, never a hint', () {
+      final rig = _Rig(3000, best: true, isLoop: true)
+        ..at(1000, remainingM: 3000, atMs: 100000);
+
+      expect(rig.planner.timeComparison, TimeComparison.unavailable);
+      expect(rig.at(1100, remainingM: 2900, atMs: 110000), isEmpty);
+      expect(rig.at(3500, remainingM: 500, atMs: 112000), isEmpty);
+    });
+
+    test('a pause or a gap that keeps the comparison — no hint', () {
+      final rig = _Rig(6000, best: true)..at(900, atMs: 90000);
+
+      expect(rig.at(1400, atMs: 150000), isEmpty);
+      expect(rig.planner.timeComparison, TimeComparison.running);
     });
   });
 

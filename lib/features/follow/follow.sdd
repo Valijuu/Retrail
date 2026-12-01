@@ -33,5 +33,9 @@ Must:
   Spoken navigation cues for a recorded follow come from @navigationAnnouncerProvider; this feature only exposes
     the progress, the direction and the route time it reads.
 
+  While announcements run, the follow screen shows a chip "time comparison off" (with its reason) once the
+    comparison ended, or "distance only" when there is none (a loop, no best ride), and a snack bar once when
+    it ends; with the announcements off it shows neither.
+
 Must not:
   Change @RideTracker or the recorded track.

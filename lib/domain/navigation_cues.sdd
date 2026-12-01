@@ -44,13 +44,17 @@ Must:
   Marks passed in a jump of progress (after a gap in the fixes, or by a shortcut) are not announced later.
   A step is a jump after more than `10` s since the last on-route fix, at the rejoin after an off-route stretch,
     after a pause, and whenever progress since the last on-route fix is faster than `50` m/s. A faster-than-`50`
-    m/s step, a rejoin more than `60` m further on than the last on-route fix (a shortcut), and every rejoin
+    m/s step, a rejoin more than `60` m plus the rider's average pace times over the elapsed time further on than the last on-route fix (a shortcut), and every rejoin
     after "route left" was announced, turn the time comparison off until the finish; a slower jump keeps it.
     Two fixes with the same time are a jump that keeps it. The distance marks go on.
   A mark counts only once progress passes the furthest point reached; going back never repeats a mark.
   The best ride is compared only in the follow's own direction; without one only distance cues exist.
   The finish cue comes once, when @RouteProgress says finished, and replaces any mark of that step; with a best
     ride it carries the gap, without one only the finish. Nothing is announced after it.
+  When the time comparison ends in the middle of a ride (route left, a shortcut, a turnaround), the rider is
+    told once: the clip `time_off`, appended to "route left" when that is the reason. It is not told when there
+    was no comparison to end (a loop, no best ride) or when it had already ended. The planner exposes the state
+    (`running`, `off` with its reason, `unavailable`) for the screen.
   A pause adds no cue; the route time is the recorded time without pauses, and the caller reports the resume
     (@NavigationCuePlanner `resumed`), so a mark reached during the pause is not announced afterwards.
 

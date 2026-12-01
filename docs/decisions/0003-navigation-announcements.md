@@ -31,6 +31,8 @@ loops, pauses), and a wrong spoken value is worse than none.
   computed once when the follow starts.
 - **Loops get distance cues only.** Where a ride joined a loop and where it wrapped around is not sure
   enough to compare times; a turnaround during a ride also ends the time comparison.
+- **The rider is told when the time comparison ends** (route left, shortcut, turnaround): one clip, a snack
+  bar with the reason and a chip on the follow screen, so the silence is never unexplained.
 - **Only with recording.** The announcements run in the process the recording foreground service keeps
   alive. "Just follow" has no such service, so it gets no announcements.
 - **Own switch, default off,** under the countdown switch. On Android it needs the notification

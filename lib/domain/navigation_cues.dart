@@ -54,6 +54,10 @@ const int cueRouteChangeMs = 10000;
 /// twice the off-route threshold, so a parallel drift beside the route is not.
 const double rejoinMaxAdvanceM = 2 * followOffRouteThresholdM;
 
+/// A rejoin may be further on than [rejoinMaxAdvanceM] by this many times the
+/// rider's own average pace over the time since the last on-route fix.
+const double rejoinPaceFactor = 1.0;
+
 /// Longer than this between two usable fixes is a gap, and a jump.
 const int cueFixGapMs = 10000;
 
@@ -102,6 +106,14 @@ const String kmLeftClipPrefix = 'km_left_';
 const String finishClip = 'finish';
 const String routeLeftClip = 'route_left';
 const String routeBackClip = 'route_back';
+const String timeOffClip = 'time_off';
+
+/// Why the time comparison ended in the middle of a ride.
+enum TimeOffReason { leftRoute, shortcut, turnaround }
+
+/// Whether the time comparison runs: [running]; [off] after [TimeOffReason]
+/// until the finish; [unavailable] from the start (a loop, or no best ride).
+enum TimeComparison { running, off, unavailable }
 
 /// The clip for the gap of [gapMs] (route time minus the best ride's time).
 String gapClip(int gapMs) {
@@ -151,9 +163,9 @@ class _RouteChangeTracker {
 class NavigationCuePlanner {
   NavigationCuePlanner({
     required this.routeLengthM,
-    required bool isLoop,
+    required this.isLoop,
     this.best,
-  }) : _timeOff = isLoop;
+  });
 
   final double routeLengthM;
   final BestSplits? best;
@@ -165,10 +177,14 @@ class NavigationCuePlanner {
   int? _furthestRouteTimeMs;
   double? _lastOnM;
   int? _lastOnAtMs;
+  double? _firstM;
+  int? _firstAtMs;
   ({double doneM, int routeTimeMs})? _origin;
   bool _wasOff = false;
   bool _resumed = false;
-  bool _timeOff;
+  final bool isLoop;
+  TimeOffReason? _offReason;
+  bool _endedNow = false;
   bool _finished = false;
   FollowDirection? _direction;
 
@@ -176,6 +192,16 @@ class NavigationCuePlanner {
   /// cue simulation, which checks each spoken gap against the truth.
   @visibleForTesting
   double? get comparedFromM => _origin?.doneM;
+
+  /// The state of the time comparison, for the chip on the follow screen.
+  TimeComparison get timeComparison => best == null || isLoop
+      ? TimeComparison.unavailable
+      : _offReason == null
+      ? TimeComparison.running
+      : TimeComparison.off;
+
+  /// Why the time comparison ended; null while it runs or was never there.
+  TimeOffReason? get timeOffReason => _offReason;
 
   /// The ride resumed after a pause: the next fix is a jump without the speed
   /// check, so a mark reached during the pause is not announced.
@@ -185,6 +211,7 @@ class NavigationCuePlanner {
   List<NavigationCue> update(NavigationFrame frame) {
     if (_finished || !_usable(frame)) return const [];
     final progress = frame.progress;
+    _endedNow = false;
     if (progress.isOffRoute) return _whileOff(frame);
     final cues = <NavigationCue>[
       if (_routeChange.backDue(frame.atMs)) _routeBackCue,
@@ -212,13 +239,23 @@ class NavigationCuePlanner {
     }
     _lastOnM = doneM;
     _lastOnAtMs = frame.atMs;
+    _firstM ??= doneM;
+    _firstAtMs ??= frame.atMs;
     _wasOff = false;
     _resumed = false;
+    if (_endedNow) cues.add(_timeOffCue);
     return cues;
   }
 
   static const _routeLeftCue = NavigationCue(NavigationCueKind.route, [
     routeLeftClip,
+  ]);
+  static const _timeOffCue = NavigationCue(NavigationCueKind.route, [
+    timeOffClip,
+  ]);
+  static const _routeLeftTimeOffCue = NavigationCue(NavigationCueKind.route, [
+    routeLeftClip,
+    timeOffClip,
   ]);
   static const _routeBackCue = NavigationCue(NavigationCueKind.route, [
     routeBackClip,
@@ -241,7 +278,7 @@ class NavigationCuePlanner {
   /// The rider turned around: the best ride of the old direction no longer
   /// applies, and the new direction starts from a fresh baseline.
   void _flipped() {
-    _timeOff = true;
+    _endTime(TimeOffReason.turnaround);
     _furthestM = null;
     _lastOnM = null;
     _lastOnAtMs = null;
@@ -250,9 +287,23 @@ class NavigationCuePlanner {
   List<NavigationCue> _whileOff(NavigationFrame frame) {
     _wasOff = true;
     if (!_routeChange.leftDue(frame.atMs)) return const [];
-    _timeOff = true;
-    return const [_routeLeftCue];
+    return [
+      _endTime(TimeOffReason.leftRoute) ? _routeLeftTimeOffCue : _routeLeftCue,
+    ];
   }
+
+  /// The rider's average pace so far, metres per second; zero at the start.
+  double get _paceMps {
+    final fromM = _firstM, fromMs = _firstAtMs;
+    final toM = _lastOnM, toMs = _lastOnAtMs;
+    if (fromM == null || fromMs == null || toM == null || toMs == null) {
+      return 0;
+    }
+    final seconds = (toMs - fromMs) / msPerSecond;
+    return seconds <= 0 ? 0 : (toM - fromM) / seconds;
+  }
+
+  double get _paceFactor => rejoinPaceFactor;
 
   /// Whether the step since the last on-route fix is a jump. Progress faster
   /// than anyone rides also turns the time comparison off.
@@ -263,12 +314,23 @@ class NavigationCuePlanner {
     if (seconds <= 0) return true;
     final advanceM = doneM - fromM;
     final tooFast = advanceM > plausibleSpeedMaxMps * seconds;
-    final cutShort = _wasOff && advanceM > rejoinMaxAdvanceM;
+    final cutShort =
+        _wasOff &&
+        advanceM > rejoinMaxAdvanceM + _paceFactor * _paceMps * seconds;
     if (tooFast || cutShort) {
-      _timeOff = true;
+      _endTime(TimeOffReason.shortcut);
       return true;
     }
     return _wasOff || frame.atMs - fromMs > cueFixGapMs;
+  }
+
+  /// Ends the time comparison; true when it had been running, so the rider is
+  /// told once.
+  bool _endTime(TimeOffReason reason) {
+    if (timeComparison != TimeComparison.running) return false;
+    _offReason = reason;
+    _endedNow = true;
+    return true;
   }
 
   NavigationCue? _distanceMark(double fromM, double toM) {
@@ -314,8 +376,9 @@ class NavigationCuePlanner {
   /// The rider's time since the origin minus the best ride's over the same
   /// stretch, or null when there is nothing fair to compare.
   int? _gapAt(double doneM, NavigationFrame frame) {
+    if (timeComparison != TimeComparison.running) return null;
     final reference = best, origin = _origin;
-    if (reference == null || origin == null || _timeOff) return null;
+    if (reference == null || origin == null) return null;
     final bestMs = reference.elapsedMs(origin.doneM, doneM);
     if (bestMs == null) return null;
     return frame.routeTimeMs - origin.routeTimeMs - bestMs;

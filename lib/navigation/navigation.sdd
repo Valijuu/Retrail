@@ -48,6 +48,12 @@ Must not:
   Read the database or the preferences directly; it goes through repositories and providers.
   Play a clip for a cue that was computed before a pause, a stop or a jump.
 
+Scenario: the comparison ends
+  Given a recorded follow with a best ride and the rider cuts a bend far enough to end the comparison
+  When the planner reports that the time comparison ended
+  Then the clip is spoken once and the follow screen shows a snack bar with the reason and a chip "time
+    comparison off" until the finish
+
 Scenario: two cues at once
   Given a distance cue and a time cue are due in the same second
   When the queue plays
@@ -69,6 +75,8 @@ Scenario: refused notifications on Android
   Then no cue is spoken and the ride records as usual
 
 Tasks:
+  [ ] #166 Follow screen: a chip while the time comparison is off (with the reason) or unavailable ("distance
+    only"), and a one-time snack bar when it ends; German and English copy, glossary entry.
   [x] #166 Spec reviewed by the owner.
   [x] #166 Pure cue planner and best splits (EXACT, `/lib/domain`).
   [ ] #166 Announcer: queue, playback, clip lookup, providers.
