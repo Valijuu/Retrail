@@ -54,14 +54,20 @@ String routeFileName(Ride ride) {
   return '${stem.isEmpty ? 'retrail' : stem}-$stamp.gpx';
 }
 
-/// Writes the GPX of [ride] into [directory] and returns the file's path.
+/// Writes the GPX of [ride] into a new folder in [directory] and returns the
+/// file's path.
 Future<String> writeRideRouteFile({
   required Ride ride,
   required List<Trackpoint> trackpoints,
   required Directory directory,
   String? locale,
 }) async {
-  final file = File('${directory.path}/${routeFileName(ride)}');
+  // Its own folder per export: two rides with the same title in the same
+  // minute never share a path while a share target still reads the first.
+  final folder = await Directory(
+    '${directory.path}/route_${DateTime.now().microsecondsSinceEpoch}',
+  ).create(recursive: true);
+  final file = File('${folder.path}/${routeFileName(ride)}');
   await file.writeAsBytes(
     utf8.encode(writeGpx(sharedRouteOf(ride, trackpoints, locale: locale))),
     flush: true,

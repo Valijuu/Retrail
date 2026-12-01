@@ -127,7 +127,8 @@ void main() {
         directory: dir,
         locale: 'en',
       );
-      expect(path, '${dir.path}/Morning-roll-20260616-0830.gpx');
+      expect(path, startsWith(dir.path));
+      expect(path, endsWith('/Morning-roll-20260616-0830.gpx'));
       final read = readGpxBytes(File(path).readAsBytesSync());
       expect(read, isA<GpxRoute>());
       final route = (read as GpxRoute).route;
@@ -136,6 +137,20 @@ void main() {
       expect(route.activityType, ActivityType.longboard);
       expect(route.points.first.lat, closeTo(48, 1e-6));
       expect(route.points.last.lat, closeTo(48 + 499 * 1e-5, 1e-6));
+    });
+
+    test('two exports with the same name never share a path', () async {
+      Future<String> export() => writeRideRouteFile(
+        ride: _ride(),
+        trackpoints: _points(3),
+        directory: dir,
+        locale: 'en',
+      );
+      final first = await export();
+      final second = await export();
+      expect(first, isNot(second));
+      expect(File(first).existsSync(), isTrue);
+      expect(File(second).existsSync(), isTrue);
     });
 
     test('a ride without a description is titled by its date', () async {
@@ -196,7 +211,7 @@ void main() {
       final sharer = _FakeSharer();
       const origin = Rect.fromLTWH(1, 2, 3, 4);
       await pumpShare(tester, sharer, _points(5), origin);
-      expect(sharer.shared, ['${dir.path}/Morning-roll-20260616-0830.gpx']);
+      expect(sharer.shared.single, endsWith('/Morning-roll-20260616-0830.gpx'));
       expect(sharer.origin, origin);
       expect(File(sharer.shared.single).existsSync(), isTrue);
     });
