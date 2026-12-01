@@ -17,14 +17,18 @@ References:
 Must:
   The candidates are the ones @fastestFirst ranks (the original and the complete follows, coverage `0.9` or
     more), so the best ride is the one the History map calls the best; a ride's direction is read from its own
-    trackpoints (progress along the route rising or falling), as it is not stored.
+    trackpoints, as it is not stored: the direction whose plausible chain covers more of the route.
+  A chain keeps only samples that get ahead at no more than `50` m/s; a first sample that the next one lies
+    behind is replaced (an outlier at the start, or the far side of a loop's start).
   The best ride is the first candidate in the follow's own direction whose splits can be computed.
-  Splits are the time on the route, pauses excluded, at which that ride reached each distance along the
-    route, computed from its own trackpoints once when the follow starts, never while riding.
+  Splits are the time at which that ride reached each distance along the route, counted from its first kept
+    sample and computed from its own trackpoints once when the follow's direction is decided, never per fix.
   Time between two trackpoints is interpolated by distance along the route.
-  No split exists past a gap in the trackpoints of more than `60` s; a mark past such a gap has no split.
-  No ride qualifies, or the splits cannot be computed, gives no best ride; the finish has a split only when
-    the ride's route time is known.
+  No split exists inside a gap in the trackpoints of more than `60` s (a pause or lost GPS), and no elapsed time
+    is given across such a gap, since pauses are not stored with the trackpoints.
+  The finish split is the last sample's time when that sample lies within `30` m of the route end; otherwise
+    there is none.
+  No ride qualifies, or the splits cannot be computed, gives no best ride.
 
 Must not:
   Read the database or the clock; the rides and their trackpoints come in as arguments.

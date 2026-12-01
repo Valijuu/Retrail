@@ -1,0 +1,285 @@
+import 'best_splits.dart';
+import 'follow_direction.dart';
+import 'route_progress.dart';
+
+/// What a cue is about; the announcer plays distance cues before time cues.
+enum NavigationCueKind { distance, time, route }
+
+/// One spoken cue: the clips to play one after the other.
+class NavigationCue {
+  const NavigationCue(this.kind, this.clips);
+
+  final NavigationCueKind kind;
+  final List<String> clips;
+}
+
+/// What the planner learns from one fix.
+class NavigationFrame {
+  const NavigationFrame({
+    required this.progress,
+    required this.direction,
+    required this.atMs,
+    required this.routeTimeMs,
+    required this.fixAgeMs,
+    required this.accuracyM,
+  });
+
+  final RouteProgress progress;
+  final FollowDirection direction;
+
+  /// Ride clock in milliseconds, pauses excluded.
+  final int atMs;
+
+  /// Time on the route so far, pauses excluded.
+  final int routeTimeMs;
+  final int fixAgeMs;
+  final double accuracyM;
+}
+
+/// Older than this, a fix is not used.
+const int cueFixMaxAgeMs = 10000;
+
+/// Less accurate than this, a fix is not used.
+const double cueFixMaxAccuracyM = 30;
+
+/// Off or on the route for longer than this, "route left" / "route back" is due.
+const int cueRouteChangeMs = 10000;
+
+/// Longer than this between two usable fixes is a gap, and a jump.
+const int cueFixGapMs = 10000;
+
+/// Remaining distances announced on every route that is long enough.
+const List<int> distanceMarksM = [5000, 2000, 1000, 500, 100, 50];
+
+/// "Kilometres left" marks of a route without a best ride: from 50 km left
+/// down to 10 km left in steps of 5 km.
+const List<int> kmLeftMarksM = [
+  50000,
+  45000,
+  40000,
+  35000,
+  30000,
+  25000,
+  20000,
+  15000,
+  10000,
+];
+
+/// A route this long or shorter gets no "kilometres left" cues.
+const double kmLeftMinRouteM = 10000;
+
+/// The time comparison runs every kilometre, every half on a short route.
+const double timeMarkM = 1000;
+const double shortTimeMarkM = 500;
+const double shortRouteM = 3000;
+
+/// A gap under this is "level"; up to [gapMaxMs] it is spoken in steps of
+/// [gapStepMs]; above it, "more than a minute".
+const int levelBelowMs = 5000;
+const int gapStepMs = 5000;
+const int gapMaxMs = 60000;
+
+/// Milliseconds in a second, metres in a kilometre.
+const int msPerSecond = 1000;
+const int mPerKm = 1000;
+
+/// Clip ids; each one is a file of the announcer's clip set.
+const String levelClip = 'level';
+const String aheadSide = 'ahead';
+const String behindSide = 'behind';
+const String moreThanMinuteSuffix = 'more';
+const String remainingClipPrefix = 'remaining_';
+const String kmLeftClipPrefix = 'km_left_';
+const String finishClip = 'finish';
+const String routeLeftClip = 'route_left';
+const String routeBackClip = 'route_back';
+
+/// The clip for the gap of [gapMs] (route time minus the best ride's time).
+String gapClip(int gapMs) {
+  final size = gapMs.abs();
+  if (size < levelBelowMs) return levelClip;
+  final side = gapMs < 0 ? aheadSide : behindSide;
+  if (size > gapMaxMs) return '${side}_$moreThanMinuteSuffix';
+  final roundedMs = (size / gapStepMs).round() * gapStepMs;
+  return '${side}_${roundedMs ~/ msPerSecond}';
+}
+
+/// Tracks how long the rider has been off or on the route and says when
+/// "route left" or "route back" is due; each is announced once per change.
+class _RouteChangeTracker {
+  int? _offSinceMs;
+  int? _onSinceMs;
+  bool _leftAnnounced = false;
+
+  /// True once, when the rider has been off the route for long enough.
+  bool leftDue(int atMs) {
+    _onSinceMs = null;
+    final since = _offSinceMs ??= atMs;
+    if (_leftAnnounced || atMs - since <= cueRouteChangeMs) return false;
+    _leftAnnounced = true;
+    return true;
+  }
+
+  /// True once, when the rider has been back on the route for long enough
+  /// after "route left" was announced.
+  bool backDue(int atMs) {
+    _offSinceMs = null;
+    if (!_leftAnnounced) return false;
+    final since = _onSinceMs ??= atMs;
+    if (atMs - since <= cueRouteChangeMs) return false;
+    _leftAnnounced = false;
+    _onSinceMs = null;
+    return true;
+  }
+}
+
+/// Decides which cue is due after each fix of a follow (Spec #166).
+///
+/// Distances are measured as the follow sees them: done = route length minus
+/// the remaining distance, so a loop joined mid-way counts from its join. The
+/// time comparison is relative to the first usable fix: the rider's time since
+/// then against the best ride's time over the same stretch.
+class NavigationCuePlanner {
+  NavigationCuePlanner({required this.routeLengthM, this.best});
+
+  final double routeLengthM;
+  final BestSplits? best;
+
+  final _routeChange = _RouteChangeTracker();
+
+  /// Furthest point reached; a mark counts only when this passes it.
+  double? _furthestM;
+  double? _lastOnM;
+  int? _lastOnAtMs;
+  ({double doneM, int routeTimeMs})? _origin;
+  bool _wasOff = false;
+  bool _resumed = false;
+  bool _timeOff = false;
+  bool _finished = false;
+
+  /// The ride resumed after a pause: the next fix is a jump without the speed
+  /// check, so a mark reached during the pause is not announced.
+  void resumed() => _resumed = true;
+
+  /// The cues due after [frame]; empty when nothing is sure or due.
+  List<NavigationCue> update(NavigationFrame frame) {
+    if (_finished || !_usable(frame)) return const [];
+    final progress = frame.progress;
+    if (progress.isOffRoute) return _whileOff(frame);
+    final cues = <NavigationCue>[
+      if (_routeChange.backDue(frame.atMs)) _routeBackCue,
+    ];
+    final doneM = routeLengthM - progress.remainingM;
+    final furthestM = _furthestM;
+    if (furthestM == null) {
+      _start(frame, doneM);
+    } else {
+      final jumped = _jumped(frame, doneM);
+      if (progress.isFinished) {
+        _finished = true;
+        cues.add(_finish(frame));
+      } else if (!jumped && doneM > furthestM) {
+        cues.addAll([
+          ?_distanceMark(furthestM, doneM),
+          ?_timeMark(furthestM, doneM, frame),
+        ]);
+      }
+    }
+    _furthestM = furthestM == null || doneM > furthestM ? doneM : furthestM;
+    _lastOnM = doneM;
+    _lastOnAtMs = frame.atMs;
+    _wasOff = false;
+    _resumed = false;
+    return cues;
+  }
+
+  static const _routeLeftCue = NavigationCue(NavigationCueKind.route, [
+    routeLeftClip,
+  ]);
+  static const _routeBackCue = NavigationCue(NavigationCueKind.route, [
+    routeBackClip,
+  ]);
+
+  bool _usable(NavigationFrame frame) =>
+      frame.direction != FollowDirection.undecided &&
+      frame.progress.hasJoined &&
+      frame.fixAgeMs <= cueFixMaxAgeMs &&
+      frame.accuracyM <= cueFixMaxAccuracyM;
+
+  /// The first usable fix: a baseline, and the origin of the time comparison.
+  /// A loop joined away from its start has no comparable best-ride stretch.
+  void _start(NavigationFrame frame, double doneM) {
+    _origin = (doneM: doneM, routeTimeMs: frame.routeTimeMs);
+    if (frame.progress.alongM - doneM > followFinishRadiusM) _timeOff = true;
+  }
+
+  List<NavigationCue> _whileOff(NavigationFrame frame) {
+    _wasOff = true;
+    if (!_routeChange.leftDue(frame.atMs)) return const [];
+    _timeOff = true;
+    return const [_routeLeftCue];
+  }
+
+  /// Whether the step since the last on-route fix is a jump. Progress faster
+  /// than anyone rides also turns the time comparison off.
+  bool _jumped(NavigationFrame frame, double doneM) {
+    if (_resumed) return true;
+    final fromM = _lastOnM!, fromMs = _lastOnAtMs!;
+    final seconds = (frame.atMs - fromMs) / msPerSecond;
+    if (doneM - fromM > plausibleSpeedMaxMps * seconds) {
+      _timeOff = true;
+      return true;
+    }
+    return _wasOff || frame.atMs - fromMs > cueFixGapMs;
+  }
+
+  NavigationCue? _distanceMark(double fromM, double toM) {
+    final before = routeLengthM - fromM, after = routeLengthM - toM;
+    final marks = [
+      for (final m in distanceMarksM)
+        if (m < routeLengthM) (m, '$remainingClipPrefix$m'),
+      if (best == null && routeLengthM > kmLeftMinRouteM)
+        for (final m in kmLeftMarksM)
+          if (m < routeLengthM) (m, '$kmLeftClipPrefix${m ~/ mPerKm}'),
+    ];
+    String? clip;
+    var clipMarkM = double.infinity;
+    for (final (markM, id) in marks) {
+      if (before > markM && after <= markM && markM < clipMarkM) {
+        clip = id;
+        clipMarkM = markM.toDouble();
+      }
+    }
+    return clip == null
+        ? null
+        : NavigationCue(NavigationCueKind.distance, [clip]);
+  }
+
+  NavigationCue? _timeMark(double fromM, double toM, NavigationFrame frame) {
+    final every = routeLengthM < shortRouteM ? shortTimeMarkM : timeMarkM;
+    final markM = (toM / every).floor() * every;
+    if (markM <= fromM || markM <= 0 || markM >= routeLengthM) return null;
+    final gap = _gapAt(toM, frame);
+    return gap == null
+        ? null
+        : NavigationCue(NavigationCueKind.time, [gapClip(gap)]);
+  }
+
+  NavigationCue _finish(NavigationFrame frame) {
+    final gap = _gapAt(routeLengthM, frame);
+    return NavigationCue(NavigationCueKind.distance, [
+      finishClip,
+      if (gap != null) gapClip(gap),
+    ]);
+  }
+
+  /// The rider's time since the origin minus the best ride's over the same
+  /// stretch, or null when there is nothing fair to compare.
+  int? _gapAt(double doneM, NavigationFrame frame) {
+    final reference = best, origin = _origin;
+    if (reference == null || origin == null || _timeOff) return null;
+    final bestMs = reference.elapsedMs(origin.doneM, doneM);
+    if (bestMs == null) return null;
+    return frame.routeTimeMs - origin.routeTimeMs - bestMs;
+  }
+}

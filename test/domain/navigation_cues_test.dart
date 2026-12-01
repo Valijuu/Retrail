@@ -1,0 +1,445 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:retrail/domain/best_splits.dart';
+import 'package:retrail/domain/follow_direction.dart';
+import 'package:retrail/domain/navigation_cues.dart';
+import 'package:retrail/domain/route_group.dart';
+import 'package:retrail/domain/route_progress.dart';
+
+/// The best ride: 10 m/s along the whole route, a sample every 500 m.
+BestSplits _bestRide(double lengthM) {
+  final samples = [
+    for (var m = 0.0; m <= lengthM; m += 500)
+      (alongM: m, atMs: (m * 100).round()),
+  ];
+  return bestSplitsFor(
+    direction: FollowDirection.forward,
+    routeLengthM: lengthM,
+    candidates: [
+      BestCandidate(
+        ride: RouteGroupRide(
+          rideId: 1,
+          timestampMs: 0,
+          durationMs: (lengthM * 100).round(),
+        ),
+        isOriginal: true,
+        samples: samples,
+      ),
+    ],
+  )!;
+}
+
+/// A best ride that ends after 800 m: it has no split further on.
+BestSplits _shortBestRide() => bestSplitsFor(
+  direction: FollowDirection.forward,
+  routeLengthM: 6000,
+  candidates: [
+    BestCandidate(
+      ride: const RouteGroupRide(rideId: 1, timestampMs: 0, durationMs: 600000),
+      isOriginal: true,
+      samples: const [(alongM: 0, atMs: 0), (alongM: 800, atMs: 80000)],
+    ),
+  ],
+)!;
+
+/// A planner plus a rider who is at 10 m/s unless told otherwise.
+class _Rig {
+  _Rig(this.lengthM, {bool best = false, BestSplits? bestSplits})
+    : planner = NavigationCuePlanner(
+        routeLengthM: lengthM,
+        best: bestSplits ?? (best ? _bestRide(lengthM) : null),
+      );
+
+  final double lengthM;
+  final NavigationCuePlanner planner;
+
+  /// The clip ids that [update] gave, in order.
+  List<String> at(
+    double alongM, {
+    int? atMs,
+    int? routeTimeMs,
+    bool off = false,
+    bool joined = true,
+    FollowDirection direction = FollowDirection.forward,
+    int fixAgeMs = 0,
+    double accuracyM = 5,
+    double? remainingM,
+  }) {
+    final clock = atMs ?? (alongM * 100).round();
+    final progress = RouteProgress(
+      alongM: alongM,
+      remainingM: remainingM ?? lengthM - alongM,
+      offsetM: off ? 80 : 2,
+      isOffRoute: off,
+      isFinished: !off && (remainingM ?? lengthM - alongM) <= 0,
+      hasJoined: joined,
+    );
+    return planner
+        .update(
+          NavigationFrame(
+            progress: progress,
+            direction: direction,
+            atMs: clock,
+            routeTimeMs: routeTimeMs ?? clock,
+            fixAgeMs: fixAgeMs,
+            accuracyM: accuracyM,
+          ),
+        )
+        .expand((cue) => cue.clips)
+        .toList();
+  }
+
+  /// Rides to [toM] in steps of 50 m at 10 m/s and collects every clip.
+  List<String> ride(double fromM, double toM) => [
+    for (var m = fromM + 50; m <= toM; m += 50) ...at(m),
+  ];
+}
+
+void main() {
+  group('distance marks', () {
+    test('the first usable fix is a baseline — nothing is announced', () {
+      expect(_Rig(6000).at(0), isEmpty);
+    });
+
+    test('every mark on a long route, then the finish, once each', () {
+      final rig = _Rig(6000)..at(0);
+
+      expect(rig.ride(0, 6000), [
+        'remaining_5000',
+        'remaining_2000',
+        'remaining_1000',
+        'remaining_500',
+        'remaining_100',
+        'remaining_50',
+        'finish',
+      ]);
+    });
+
+    test('a route of 800 m skips the long marks, keeps 500 m', () {
+      final rig = _Rig(800)..at(0);
+
+      expect(rig.ride(0, 800), [
+        'remaining_500',
+        'remaining_100',
+        'remaining_50',
+        'finish',
+      ]);
+    });
+
+    test('a mark equal to the route length is skipped', () {
+      final rig = _Rig(1000)..at(0);
+
+      expect(rig.ride(0, 1000), [
+        'remaining_500',
+        'remaining_100',
+        'remaining_50',
+        'finish',
+      ]);
+    });
+
+    test('joining mid-route — marks already passed stay silent', () {
+      final rig = _Rig(6000);
+
+      expect(rig.at(5500), isEmpty);
+      expect(rig.ride(5500, 5950), ['remaining_100', 'remaining_50']);
+    });
+
+    test('a step across several marks announces only the last one', () {
+      final rig = _Rig(6000)..at(5480);
+
+      expect(rig.at(5960, atMs: 558000), ['remaining_50']);
+    });
+
+    test('the same frame twice announces nothing the second time', () {
+      final rig = _Rig(6000)..at(950);
+
+      expect(rig.at(1000), ['remaining_5000']);
+      expect(rig.at(1000, atMs: 101000), isEmpty);
+    });
+  });
+
+  group('silence', () {
+    test('direction undecided — nothing', () {
+      final rig = _Rig(6000)..at(950);
+
+      expect(rig.at(1000, direction: FollowDirection.undecided), isEmpty);
+    });
+
+    test('before the route is joined — nothing', () {
+      expect(_Rig(6000).at(1000, joined: false), isEmpty);
+    });
+
+    test('a fix older than 10 s — nothing, exactly 10 s still counts', () {
+      final rig = _Rig(6000)..at(950);
+
+      expect(rig.at(1000, fixAgeMs: 10001), isEmpty);
+      expect(rig.at(1000, atMs: 101000, fixAgeMs: 10000), ['remaining_5000']);
+    });
+
+    test('accuracy worse than 30 m — nothing, exactly 30 m still counts', () {
+      final rig = _Rig(6000)..at(950);
+
+      expect(rig.at(1000, accuracyM: 30.5), isEmpty);
+      expect(rig.at(1000, atMs: 101000, accuracyM: 30), ['remaining_5000']);
+    });
+  });
+
+  group('leaving and rejoining the route', () {
+    test('off route for more than 10 s — "route left" once', () {
+      final rig = _Rig(6000)..at(500, atMs: 0);
+
+      expect(rig.at(500, atMs: 1000, off: true), isEmpty);
+      expect(rig.at(500, atMs: 11000, off: true), isEmpty);
+      expect(rig.at(500, atMs: 11001, off: true), ['route_left']);
+      expect(rig.at(500, atMs: 20000, off: true), isEmpty);
+    });
+
+    test('a break in the off-route stretch restarts the 10 s', () {
+      final rig = _Rig(6000)..at(500, atMs: 0);
+
+      rig.at(500, atMs: 1000, off: true);
+      rig.at(500, atMs: 9000);
+      expect(rig.at(500, atMs: 15000, off: true), isEmpty);
+      expect(rig.at(500, atMs: 25001, off: true), ['route_left']);
+    });
+
+    test('back on route for more than 10 s — "route back" once', () {
+      final rig = _Rig(6000)..at(500, atMs: 0);
+      rig.at(500, atMs: 1000, off: true);
+      rig.at(500, atMs: 12000, off: true);
+
+      expect(rig.at(500, atMs: 13000), isEmpty);
+      expect(rig.at(500, atMs: 23000), isEmpty);
+      expect(rig.at(500, atMs: 23001), ['route_back']);
+      expect(rig.at(500, atMs: 30000), isEmpty);
+    });
+
+    test('off route before the route was ever joined — no "route left"', () {
+      final rig = _Rig(6000);
+
+      expect(rig.at(0, atMs: 0, off: true, joined: false), isEmpty);
+      expect(rig.at(0, atMs: 20000, off: true, joined: false), isEmpty);
+    });
+
+    test('a mark passed while off route is not announced later', () {
+      final rig = _Rig(6000)..at(900, atMs: 0);
+      rig.at(900, atMs: 1000, off: true);
+
+      expect(rig.at(1200, atMs: 12000, off: true), ['route_left']);
+      expect(rig.at(1250, atMs: 13000), isEmpty);
+    });
+  });
+
+  group('time against the best ride', () {
+    test('every kilometre — the gap, with a best ride', () {
+      final rig = _Rig(6000, best: true)..at(900);
+
+      expect(rig.at(1000, atMs: 100000, routeTimeMs: 112000), [
+        'remaining_5000',
+        'behind_10',
+      ]);
+    });
+
+    test('ahead of the best ride', () {
+      final rig = _Rig(6000, best: true)..at(900);
+
+      expect(rig.at(1000, atMs: 100000, routeTimeMs: 90000), [
+        'remaining_5000',
+        'ahead_10',
+      ]);
+    });
+
+    test('gap examples — +3 level, -58 ahead 60, +61 behind more', () {
+      List<String> gap(int routeTimeMs) {
+        final rig = _Rig(6000, best: true)..at(900);
+        return rig
+            .at(1000, atMs: 100000, routeTimeMs: routeTimeMs)
+            .skip(1)
+            .toList();
+      }
+
+      expect(gap(103000), ['level']);
+      expect(gap(42000), ['ahead_60']);
+      expect(gap(161000), ['behind_more']);
+      expect(gap(39000), ['ahead_more']);
+    });
+
+    test('rounding to 5 s — 4.9 level, 5 behind 5, 7.4 → 5, 7.5 → 10', () {
+      List<String> gap(int routeTimeMs) {
+        final rig = _Rig(6000, best: true)..at(900);
+        return rig
+            .at(1000, atMs: 100000, routeTimeMs: routeTimeMs)
+            .skip(1)
+            .toList();
+      }
+
+      expect(gap(104900), ['level']);
+      expect(gap(105000), ['behind_5']);
+      expect(gap(107400), ['behind_5']);
+      expect(gap(107500), ['behind_10']);
+    });
+
+    test('a route under 3 km compares every 500 m', () {
+      final rig = _Rig(2000, best: true)..at(400);
+
+      expect(rig.at(500, atMs: 50000, routeTimeMs: 50000), ['level']);
+    });
+
+    test('a route of 3 km or more compares every km, not every 500 m', () {
+      final rig = _Rig(3000, best: true)..at(400);
+
+      expect(rig.at(500, atMs: 50000, routeTimeMs: 50000), isEmpty);
+    });
+
+    test('without a best ride — no time cues', () {
+      final rig = _Rig(6000)..at(900);
+
+      expect(rig.at(1000, atMs: 100000), ['remaining_5000']);
+    });
+
+    test('no split at the mark — silent', () {
+      final rig = _Rig(6000, bestSplits: _shortBestRide())..at(2900);
+
+      expect(rig.at(3000, atMs: 300000), isEmpty);
+    });
+  });
+
+  group('kilometres left without a best ride', () {
+    test('a route over 10 km — every 5 km from 10 km left', () {
+      final rig = _Rig(12000)..at(1900);
+
+      expect(rig.at(2000, atMs: 200000), ['km_left_10']);
+    });
+
+    test('a route of 60 km starts at 50 km left', () {
+      final rig = _Rig(60000)..at(9900);
+
+      expect(rig.at(10000, atMs: 1000000), ['km_left_50']);
+    });
+
+    test('a route of 10 km or less — none', () {
+      final rig = _Rig(10000)..at(4900);
+
+      expect(rig.at(5000, atMs: 500000), ['remaining_5000']);
+    });
+
+    test('with a best ride — none', () {
+      final rig = _Rig(12000, best: true)..at(1900);
+
+      expect(
+        rig.at(2000, atMs: 200000, routeTimeMs: 200000),
+        isNot(contains('km_left_10')),
+      );
+    });
+  });
+
+  group('the finish', () {
+    test('without a best ride — just the finish', () {
+      final rig = _Rig(6000)..at(5900);
+
+      expect(rig.at(6000), ['finish']);
+    });
+
+    test('with a best ride — the finish and its gap', () {
+      final rig = _Rig(6000, best: true)..at(5900);
+
+      expect(rig.at(6000, routeTimeMs: 612000), ['finish', 'behind_10']);
+    });
+
+    test('nothing after the finish', () {
+      final rig = _Rig(6000)..at(5900);
+      rig.at(6000, atMs: 600000);
+
+      expect(rig.at(6050, atMs: 605000), isEmpty);
+    });
+
+    test('a loop start is not a finish', () {
+      final rig = _Rig(6000);
+
+      expect(rig.at(10, atMs: 1000), isEmpty);
+    });
+  });
+
+  group('jumps', () {
+    test('a gap in the fixes — marks inside are silent, time stays on', () {
+      final rig = _Rig(6000, best: true)..at(100, atMs: 10000);
+
+      expect(rig.at(1400, atMs: 150000), isEmpty);
+      for (var m = 1450.0; m < 2000; m += 50) {
+        rig.at(m, atMs: 150000 + ((m - 1400) * 100).round());
+      }
+      expect(rig.at(2000, atMs: 210000, routeTimeMs: 212000), ['behind_10']);
+    });
+
+    test('a jump faster than 50 m/s — time is off to the finish', () {
+      final rig = _Rig(6000, best: true)..at(100, atMs: 10000);
+
+      expect(rig.at(3000, atMs: 40000), isEmpty);
+      rig.at(3950, atMs: 45000);
+      expect(rig.at(4000, atMs: 50000, routeTimeMs: 60000), ['remaining_2000']);
+    });
+
+    test('a pass jump without a gap (1 s, 400 m) — marks silent, time off', () {
+      final rig = _Rig(6000, best: true)..at(1600, atMs: 160000);
+      rig.at(1650, atMs: 165000);
+
+      expect(rig.at(2100, atMs: 166000), isEmpty);
+      rig.at(2950, atMs: 251000);
+      expect(rig.at(3000, atMs: 256000), isEmpty);
+    });
+
+    test('a short off-route moment — the rejoin keeps the time comparison', () {
+      final rig = _Rig(6000, best: true)..at(950, atMs: 95000);
+      rig.at(950, atMs: 96000, off: true);
+      rig.at(990, atMs: 99000);
+
+      expect(rig.at(1000, atMs: 100000), ['remaining_5000', 'level']);
+    });
+
+    test('rejoining after "route left" — time off, distance marks go on', () {
+      final rig = _Rig(6000, best: true)..at(900, atMs: 0);
+      rig.at(900, atMs: 1000, off: true);
+      rig.at(900, atMs: 12000, off: true);
+      rig.at(1500, atMs: 13000);
+
+      expect(rig.at(3950, atMs: 19000), isEmpty);
+      expect(rig.at(4000, atMs: 22000, routeTimeMs: 99999), ['remaining_2000']);
+    });
+
+    test('after a pause — a mark reached meanwhile stays silent', () {
+      final rig = _Rig(6000)..at(3900);
+      rig.planner.resumed();
+
+      expect(rig.at(4100, atMs: 391000), isEmpty);
+      expect(rig.at(4150, atMs: 396000), isEmpty);
+    });
+
+    test('going back and forward again — no mark twice', () {
+      final rig = _Rig(6000)..at(950);
+      expect(rig.at(1000), ['remaining_5000']);
+      rig.at(900, atMs: 101000);
+
+      expect(rig.at(1000, atMs: 111000), isEmpty);
+    });
+  });
+
+  group('loops', () {
+    test('joined mid-way — marks from the remaining distance', () {
+      final rig = _Rig(3000)..at(1000, remainingM: 3000, atMs: 100000);
+      for (var m = 1050.0; m < 2000; m += 50) {
+        rig.at(m, remainingM: 4000 - m, atMs: (m * 100).round());
+      }
+
+      expect(rig.at(2000, remainingM: 2000, atMs: 200000), ['remaining_2000']);
+    });
+
+    test('joined mid-way with a best ride — no time comparison', () {
+      final rig = _Rig(3000, best: true)
+        ..at(1000, remainingM: 3000, atMs: 100000);
+      for (var m = 1050.0; m < 2000; m += 50) {
+        rig.at(m, remainingM: 4000 - m, atMs: (m * 100).round());
+      }
+
+      expect(rig.at(2000, remainingM: 2000, atMs: 200000), ['remaining_2000']);
+    });
+  });
+}

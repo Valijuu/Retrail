@@ -1,0 +1,163 @@
+import 'follow_direction.dart';
+import 'route_group.dart';
+import 'route_progress.dart' show followFinishRadiusM;
+
+/// A trackpoint of an earlier ride, already projected onto the route: how far
+/// along it was and when (milliseconds).
+typedef AlongSample = ({double alongM, int atMs});
+
+/// Two samples farther apart in time than this leave no split between them:
+/// the best ride paused or lost GPS there.
+const int splitGapMaxMs = 60000;
+
+/// Progress faster than this between two fixes cannot be real riding.
+const double plausibleSpeedMaxMps = 50;
+
+/// Fewest samples from which a direction and a distance-to-time mapping exist.
+const int minSamplesForSplits = 2;
+
+const int _msPerSecond = 1000;
+
+/// An earlier ride that may serve as the best ride (Spec #166).
+class BestCandidate {
+  const BestCandidate({
+    required this.ride,
+    required this.isOriginal,
+    required this.samples,
+  });
+
+  final RouteGroupRide ride;
+  final bool isOriginal;
+  final List<AlongSample> samples;
+}
+
+/// The elapsed time of the best ride at every distance along the route, in the
+/// direction of the follow and counted from the ride's join of the route.
+class BestSplits {
+  BestSplits._(this.rideId, this._samples, this._routeLengthM);
+
+  /// The ride the splits come from.
+  final int rideId;
+
+  /// Strictly rising distance, plausible speed, time since the first sample.
+  final List<AlongSample> _samples;
+  final double _routeLengthM;
+
+  /// Time of the best ride at [alongM] metres, or null where it has none: before
+  /// its join, past its last sample, or inside a gap in its samples. At the
+  /// route end it is the last sample's time when that sample reached the finish.
+  int? timeAtM(double alongM) {
+    if (alongM >= _routeLengthM) {
+      final last = _samples.last;
+      final reachedFinish = last.alongM >= _routeLengthM - followFinishRadiusM;
+      return reachedFinish ? last.atMs : null;
+    }
+    for (var i = 0; i < _samples.length; i++) {
+      final sample = _samples[i];
+      if (sample.alongM == alongM) return sample.atMs;
+      if (sample.alongM < alongM) continue;
+      if (i == 0) return null;
+      return _between(_samples[i - 1], sample, alongM);
+    }
+    return null;
+  }
+
+  /// Time the best ride took from [fromM] to [toM], or null when either has no
+  /// split or a gap in its samples lies between them.
+  int? elapsedMs(double fromM, double toM) {
+    final from = timeAtM(fromM), to = timeAtM(toM);
+    if (from == null || to == null) return null;
+    for (var i = 1; i < _samples.length; i++) {
+      final a = _samples[i - 1], b = _samples[i];
+      final inside = a.atMs >= from && b.atMs <= to;
+      if (inside && b.atMs - a.atMs > splitGapMaxMs) return null;
+    }
+    return to - from;
+  }
+
+  static int? _between(AlongSample from, AlongSample to, double alongM) {
+    if (to.atMs - from.atMs > splitGapMaxMs) return null;
+    final share = (alongM - from.alongM) / (to.alongM - from.alongM);
+    return from.atMs + (share * (to.atMs - from.atMs)).round();
+  }
+}
+
+/// The splits of the best ride for a follow in [direction], or null.
+///
+/// The candidates are the original and the follows that count as complete,
+/// ranked by [fastestFirst]. The first one ridden in the follow's own direction
+/// whose splits can be computed wins.
+BestSplits? bestSplitsFor({
+  required FollowDirection direction,
+  required double routeLengthM,
+  required List<BestCandidate> candidates,
+}) {
+  if (direction == FollowDirection.undecided) return null;
+  final ranked = [...candidates.where(_competes)]
+    ..sort((a, b) => fastestFirst(a.ride, b.ride));
+  for (final candidate in ranked) {
+    final splits = _splitsOf(candidate, direction, routeLengthM);
+    if (splits != null) return splits;
+  }
+  return null;
+}
+
+bool _competes(BestCandidate candidate) {
+  final coverage = candidate.ride.coverage;
+  return candidate.isOriginal ||
+      (coverage != null && coverage >= fullCoverageThreshold);
+}
+
+BestSplits? _splitsOf(
+  BestCandidate candidate,
+  FollowDirection direction,
+  double routeLengthM,
+) {
+  final raw = candidate.samples;
+  if (raw.length < minSamplesForSplits) return null;
+  final forward = _chain(raw, reverse: false, routeLengthM: routeLengthM);
+  final reverse = _chain(raw, reverse: true, routeLengthM: routeLengthM);
+  final forwardM = _coveredM(forward), reverseM = _coveredM(reverse);
+  if (forwardM == reverseM) return null;
+  final ridden = forwardM > reverseM
+      ? FollowDirection.forward
+      : FollowDirection.reverse;
+  if (ridden != direction) return null;
+  final samples = ridden == FollowDirection.forward ? forward : reverse;
+  return BestSplits._(candidate.ride.rideId, samples, routeLengthM);
+}
+
+double _coveredM(List<AlongSample> chain) => chain.length < minSamplesForSplits
+    ? 0
+    : chain.last.alongM - chain.first.alongM;
+
+/// [raw] in one direction as a chain of strictly rising distance at a
+/// plausible speed, time counted from its first sample. A sample that does not
+/// get ahead, or gets ahead too fast, is dropped; a first sample that the next
+/// one lies behind is replaced by it (an outlier at the start).
+List<AlongSample> _chain(
+  List<AlongSample> raw, {
+  required bool reverse,
+  required double routeLengthM,
+}) {
+  final out = <AlongSample>[];
+  for (final sample in raw) {
+    final alongM = reverse ? routeLengthM - sample.alongM : sample.alongM;
+    final next = (alongM: alongM, atMs: sample.atMs);
+    if (out.isEmpty) {
+      out.add(next);
+      continue;
+    }
+    final last = out.last;
+    if (alongM <= last.alongM) {
+      if (out.length == 1) out[0] = next;
+      continue;
+    }
+    final seconds = (sample.atMs - last.atMs) / _msPerSecond;
+    if (alongM - last.alongM > plausibleSpeedMaxMps * seconds) continue;
+    out.add(next);
+  }
+  if (out.isEmpty) return out;
+  final startMs = out.first.atMs;
+  return [for (final s in out) (alongM: s.alongM, atMs: s.atMs - startMs)];
+}
