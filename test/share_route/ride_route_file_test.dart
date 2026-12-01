@@ -61,9 +61,61 @@ void main() {
   tearDown(() => dir.deleteSync(recursive: true));
 
   group('routeFileName', () {
-    test('is made from the ride date and time, never from the title', () {
+    test('a ride with a title: the title, then date and time', () {
+      expect(routeFileName(_ride()), 'Morning-roll-20260616-0830.gpx');
+    });
+
+    test('a ride without a title starts with retrail', () {
+      expect(
+        routeFileName(_ride(description: null)),
+        'retrail-20260616-0830.gpx',
+      );
+    });
+
+    test('a blank title counts as none', () {
+      expect(
+        routeFileName(_ride(description: '  \t ')),
+        'retrail-20260616-0830.gpx',
+      );
+    });
+
+    test('path tricks in the title cannot leave the folder', () {
       final name = routeFileName(_ride(description: '../../etc/passwd'));
-      expect(name, 'retrail-20260616-0830.gpx');
+      expect(name, 'etc-passwd-20260616-0830.gpx');
+      expect(name, isNot(contains('/')));
+      expect(name, isNot(contains('..')));
+    });
+
+    test('separators, colons and wildcards become one dash', () {
+      expect(fileStemOf(r'a/b\c:d*e?f"g<h>i|j'), 'a-b-c-d-e-f-g-h-i-j');
+    });
+
+    test('letters of any script and digits stay', () {
+      expect(fileStemOf('Rüdesheimer Straße 2'), 'Rüdesheimer-Straße-2');
+      expect(fileStemOf('東京 ライド'), '東京-ライド');
+    });
+
+    test('control and bidirectional characters are removed first', () {
+      expect(fileStemOf('a\u0000b\u202Ec'), 'abc');
+    });
+
+    test('a title of only symbols or emoji counts as none', () {
+      expect(fileStemOf('!!! \u{1F6F9} ???'), '');
+      expect(
+        routeFileName(_ride(description: '...')),
+        'retrail-20260616-0830.gpx',
+      );
+    });
+
+    test('a long title is cut to 40 characters without a trailing dash', () {
+      final stem = fileStemOf('${'a' * 39} bbbbbbbbbb');
+      expect(stem, 'a' * 39);
+      expect(fileStemOf('x' * 150), 'x' * 40);
+    });
+
+    test('a leading dot or dash is gone, so the file is never hidden', () {
+      expect(fileStemOf('.hidden'), 'hidden');
+      expect(fileStemOf('-rf'), 'rf');
     });
   });
 
@@ -75,7 +127,7 @@ void main() {
         directory: dir,
         locale: 'en',
       );
-      expect(path, '${dir.path}/retrail-20260616-0830.gpx');
+      expect(path, '${dir.path}/Morning-roll-20260616-0830.gpx');
       final read = readGpxBytes(File(path).readAsBytesSync());
       expect(read, isA<GpxRoute>());
       final route = (read as GpxRoute).route;
@@ -144,7 +196,7 @@ void main() {
       final sharer = _FakeSharer();
       const origin = Rect.fromLTWH(1, 2, 3, 4);
       await pumpShare(tester, sharer, _points(5), origin);
-      expect(sharer.shared, ['${dir.path}/retrail-20260616-0830.gpx']);
+      expect(sharer.shared, ['${dir.path}/Morning-roll-20260616-0830.gpx']);
       expect(sharer.origin, origin);
       expect(File(sharer.shared.single).existsSync(), isTrue);
     });

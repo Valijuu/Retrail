@@ -20,13 +20,22 @@ Must:
     a route does not offer it.
   Share route writes the whole recorded route with its title and activity type to a GPX file in the
     temporary folder and opens the system share sheet. Nothing leaves the device unless the rider picks a target.
-  The file name is made by the app from the ride date and time (`retrail-yyyyMMdd-HHmm.gpx`), never from the title.
+  The file name is the ride's title, when it has one, then its date and time: `Morning-roll-20260616-0830.gpx`.
+    The title is cleaned like any title, then only letters and digits of any script stay, joined by `-`, cut to
+    `40` characters. A ride without a title, or one with nothing usable left, is `retrail-20260616-0830.gpx`.
+    The name never holds a separator, dot, colon or control character, so it cannot leave the folder or be hidden.
   The shared route is the full, real line: no trimming of start or end, no hint, no switch (#169).
   The share sheet needs no account and the app sends nothing to a server.
 
 Must not:
   Send a route, a file or a ride over the network.
   Change the ride or its stats.
+
+Example:
+  title `Morning roll`: `Morning-roll-20260616-0830.gpx`
+  title `../../etc/passwd`: `etc-passwd-20260616-0830.gpx`
+  no title, or title `...`: `retrail-20260616-0830.gpx`
+  title `Rüdesheimer Straße`: `Rüdesheimer-Straße-20260616-0830.gpx`
 
 Scenario: sharing a ride
   Given a ride with `500` recorded points
