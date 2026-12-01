@@ -11,7 +11,7 @@ not deleted), which had no Flutter and pushed with the owner's admin token.
 1. Write the issue yourself. Describe the task fully. Do not paste text from other people, web
    pages or logs into it; paraphrase instead, because owner text is trusted.
 2. Set the label `claude`.
-3. Wait. Every 3 hours (minute 52, UTC) the workflow takes up to 3 issues, oldest first. To start at
+3. Wait. Every 2 hours (minute 52, UTC) the workflow takes up to 3 issues, oldest first. To start at
    once: Actions → "Claude issues" → "Run workflow" on `main`, or `gh workflow run claude-issues.yml`.
 4. Look at the result:
    - a **PR** (draft when a check failed) with a summary, test result and review comment;
@@ -24,7 +24,7 @@ agent lists them in its hand-over; `publish` opens them without the `claude` lab
 a PR comment. Put them on the board yourself.
 
 Answering a question: reply in the issue, then remove `claude-rueckfrage`. The next run picks the
-issue up again. After a failure: read the linked run, delete a left-over branch `claude/issue-<N>`
+issue up again. After a failure: read the linked run, delete a left-over branch `claude/<N>-<short-title>`
 if there is one, remove `claude-fehler`.
 
 ## Labels
@@ -37,6 +37,8 @@ if there is one, remove `claude-fehler`.
 | `claude-rueckfrage` | workflow | question in a comment; `claude` stays |
 | `claude-fehler` | workflow | the run ended without a PR or a question (link in a comment) |
 
+Branch names: `claude/<issue number>-<short title>`, for example `claude/149-refactor-map-split-livemap-and-tidy-the`. The `pick` job builds the name once from the issue title (lower case, umlauts as ae/oe/ue, only a-z, 0-9 and dashes, at most 40 characters) and every later job reads it from there. The publishing jobs refuse a name that does not match `claude/<N>[-slug]`.
+
 Filters: `gh issue list --label claude-rueckfrage`, `gh pr list --search "head:claude/"`.
 
 ## What a run does
@@ -45,7 +47,7 @@ Filters: `gh issue list --label claude-rueckfrage`, `gh pr list --search "head:c
 |---|---|---|---|
 | `pick` | no | issues: write | picks up to 3 issues the owner wrote and labelled, sets `claude-laeuft` (only on `main`) |
 | `implement` | Sonnet (Opus subagent for big tasks) | read-only | works one issue after the other on a local branch, runs format, analyze, test, `specdd lint`, hands over patches, PR title and text, or a question |
-| `publish` | no | contents, PRs, issues: write | checks the hand-over, refuses changes under `.github/`, pushes `claude/issue-<N>`, opens the PR (draft if not green), sets labels or posts the question |
+| `publish` | no | contents, PRs, issues: write | checks the hand-over, refuses changes under `.github/`, pushes `claude/<N>-<short-title>`, opens the PR (draft if not green), sets labels or posts the question |
 | `review` | Opus | read-only | reviews every change that is not docs-only (decided from the changed files, not by the agent) and fixes critical and major findings |
 | `publish-fix` | no | contents, PRs: write | pushes the review commits (fast-forward only), posts the review comment |
 | `finish` | no | issues, actions: write | removes `claude-laeuft`, sets `claude-fehler` where nothing came out, starts `ci.yml` on each open PR branch |

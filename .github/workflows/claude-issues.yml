@@ -16,7 +16,7 @@ name: Claude issues
 
 on:
   schedule:
-    - cron: "52 */3 * * *"
+    - cron: "52 */2 * * *"
   workflow_dispatch:
 
 permissions: {}
@@ -38,6 +38,7 @@ jobs:
       issues: write
     outputs:
       issues: ${{ steps.pick.outputs.issues }}
+      branches: ${{ steps.pick.outputs.branches }}
     steps:
       - id: pick
         env:
@@ -46,6 +47,7 @@ jobs:
         run: |
           set -euo pipefail
           picked=()
+          declare -A names=()
           # Undo the running label if this step dies halfway.
           cleanup() {
             if [ "${done:-0}" != 1 ]; then
@@ -72,11 +74,22 @@ jobs:
             fi
             gh api -X POST "repos/$REPO/issues/$n/labels" -f "labels[]=claude-laeuft" --silent
             picked+=("$n")
+            # Branch name: issue number plus a short slug of the title (owner text,
+            # reduced to a-z, 0-9 and dashes). Computed once here; later jobs only read it.
+            slug=$(gh api "repos/$REPO/issues/$n" --jq .title | tr '[:upper:]' '[:lower:]' \
+              | sed -E 's/[äÄ]/ae/g; s/[öÖ]/oe/g; s/[üÜ]/ue/g; s/ß/ss/g; s/[^a-z0-9]+/-/g; s/^-+//' | cut -c1-40 | sed -E 's/-+$//')
+            names[$n]="claude/$n${slug:+-$slug}"
             if [ "${#picked[@]}" -ge "$MAX_ISSUES" ]; then break; fi
           done
           json=$(printf '%s\n' "${picked[@]}" | jq -R 'select(length > 0) | tonumber' | jq -cs .)
           echo "picked: $json"
           echo "issues=$json" >> "$GITHUB_OUTPUT"
+          map='{}'
+          for n in "${picked[@]}"; do
+            map=$(jq -c --arg n "$n" --arg b "${names[$n]}" '. + {($n): $b}' <<<"$map")
+          done
+          echo "branches: $map"
+          echo "branches=$map" >> "$GITHUB_OUTPUT"
           done=1
 
   implement:
@@ -98,6 +111,7 @@ jobs:
     env:
       REPO: ${{ github.repository }}
       ISSUE: ${{ matrix.issue }}
+      BRANCH: ${{ fromJSON(needs.pick.outputs.branches)[format('{0}', matrix.issue)] }}
       RUN_DIR: .claude-run
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -114,7 +128,7 @@ jobs:
           mkdir -p "$RUN_DIR"
           echo "$RUN_DIR/" >> .git/info/exclude
           state=$(gh api "repos/$REPO/issues/$ISSUE" --jq '[.state] + [.labels[].name] | join(",")')
-          branch="claude/issue-$ISSUE"
+          branch="$BRANCH"
           open_pr=$(gh api -X GET "repos/$REPO/pulls" -f state=open -f "head=$OWNER:$branch" --jq '.[0].number // empty')
           case ",$state," in
             *,closed,*|*,claude-pr,*|*,claude-rueckfrage,*) echo "OUTCOME=skip" > "$RUN_DIR/result" ;;
@@ -175,7 +189,7 @@ jobs:
           claude_args: |
             --model claude-sonnet-5-5
             --max-turns 120
-            --allowedTools "Read,Write,Edit,Glob,Grep,Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git add:*),Bash(git commit:*),Bash(git checkout -b claude/issue-${{ matrix.issue }}),Bash(flutter analyze:*),Bash(flutter test:*),Bash(dart format:*),Bash(specdd:*),Bash(mkdir:*)"
+            --allowedTools "Read,Write,Edit,Glob,Grep,Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git add:*),Bash(git commit:*),Bash(git checkout -b ${{ env.BRANCH }}),Bash(flutter analyze:*),Bash(flutter test:*),Bash(dart format:*),Bash(specdd:*),Bash(mkdir:*)"
             --disallowedTools "WebFetch,WebSearch,Bash(gh:*),Bash(git push:*),Bash(curl:*)"
           prompt: |
             Du bearbeitest Issue #${{ matrix.issue }} im Repo ${{ github.repository }} (GPS-Routen-Tracker, Flutter). Schreibe Texte fuer den Owner auf Deutsch, Commit-Messages auf Englisch (Conventional Commits: type(scope): summary).
@@ -190,7 +204,7 @@ jobs:
             Setze die Aufgabe selbst um, auch wenn sie gross ist: du hast dafuer bis zu 120 Schritte. Delegiere NICHT an Subagenten: ein Subagent im Hintergrund wird nicht abgewartet, und der Lauf endet dann ohne Ergebnis. Ist die Aufgabe unklar, braucht sie eine Entscheidung des Owners oder gibt es nichts zu aendern: schreibe die konkrete Rueckfrage nach .claude-run/question.md, schreibe `OUTCOME=question` nach .claude-run/result und hoere auf.
 
             SCHRITT 3 - Umsetzen
-            `git checkout -b claude/issue-${{ matrix.issue }}`. Test-first wo es passt. Committe in kleinen Commits. Fuehre aus: `dart format --output=none --set-exit-if-changed lib test integration_test tool`, `flutter analyze`, `flutter test`, `specdd lint`. Aendere nichts unter .github/ und keine Signing-, Store- oder Release-Dateien, ausser das Issue verlangt es ausdruecklich (dann im PR-Text nennen). Committe nichts aus .claude-run/.
+            `git checkout -b ${{ env.BRANCH }}`. Test-first wo es passt. Committe in kleinen Commits. Fuehre aus: `dart format --output=none --set-exit-if-changed lib test integration_test tool`, `flutter analyze`, `flutter test`, `specdd lint`. Aendere nichts unter .github/ und keine Signing-, Store- oder Release-Dateien, ausser das Issue verlangt es ausdruecklich (dann im PR-Text nennen). Committe nichts aus .claude-run/.
 
             SCHRITT 4 - Uebergabe
             Schreibe:
@@ -205,8 +219,8 @@ jobs:
           set -euo pipefail
           mkdir -p "$RUN_DIR/patches"
           [ -s "$RUN_DIR/result" ] || echo "OUTCOME=error" > "$RUN_DIR/result"
-          if git rev-parse --verify -q "refs/heads/claude/issue-$ISSUE" >/dev/null; then
-            git format-patch "origin/main..claude/issue-$ISSUE" -o "$RUN_DIR/patches" >/dev/null
+          if git rev-parse --verify -q "refs/heads/$BRANCH" >/dev/null; then
+            git format-patch "origin/main..$BRANCH" -o "$RUN_DIR/patches" >/dev/null
           fi
           rm -f "$RUN_DIR/issue.md"
 
@@ -246,6 +260,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
       ISSUE: ${{ matrix.issue }}
+      BRANCH: ${{ fromJSON(needs.pick.outputs.branches)[format('{0}', matrix.issue)] }}
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         continue-on-error: true
@@ -326,7 +341,8 @@ jobs:
               echo "a commit message closes another issue: refused"; exit 1
             fi
           }
-          branch="claude/issue-$ISSUE"
+          [[ "$BRANCH" =~ ^claude/[0-9]+(-[a-z0-9-]*)?$ ]] || { echo "bad branch name: $BRANCH"; exit 1; }
+          branch="$BRANCH"
           ls "$RUNNER_TEMP/in"/patches/*.patch >/dev/null 2>&1 || { echo "no patches"; exit 1; }
           git config user.name "claude[bot]"
           git config user.email "noreply@anthropic.com"
@@ -416,6 +432,7 @@ jobs:
       REPO: ${{ github.repository }}
       GH_TOKEN: ${{ github.token }}
       ISSUE: ${{ matrix.issue }}
+      BRANCH: ${{ fromJSON(needs.pick.outputs.branches)[format('{0}', matrix.issue)] }}
       RUN_DIR: .claude-run
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -451,7 +468,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         if: steps.mode.outputs.mode != 'skip'
         with:
-          ref: claude/issue-${{ matrix.issue }}
+          ref: ${{ env.BRANCH }}
           fetch-depth: 0
           persist-credentials: false
 
@@ -501,7 +518,7 @@ jobs:
             --allowedTools "Read,Write,Edit,Glob,Grep,Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git add:*),Bash(git commit:*),Bash(flutter analyze:*),Bash(flutter test:*),Bash(dart format:*),Bash(specdd:*)"
             --disallowedTools "WebFetch,WebSearch,Bash(gh:*),Bash(git push:*),Bash(curl:*)"
           prompt: |
-            Du bist auf Branch claude/issue-${{ matrix.issue }} (PR #${{ steps.mode.outputs.pr }}). CodeRabbit prueft diese PRs nicht, du bist der Reviewer. Pruefe den Diff gegen main (`git diff origin/main...HEAD`) als strenger Reviewer: Korrektheit, Tests, Specs (.sdd), Sicherheit, CLAUDE.md und .specdd/bootstrap.project.md. Du hast keinen Zugang zu GitHub.
+            Du bist auf Branch ${{ env.BRANCH }} (PR #${{ steps.mode.outputs.pr }}). CodeRabbit prueft diese PRs nicht, du bist der Reviewer. Pruefe den Diff gegen main (`git diff origin/main...HEAD`) als strenger Reviewer: Korrektheit, Tests, Specs (.sdd), Sicherheit, CLAUDE.md und .specdd/bootstrap.project.md. Du hast keinen Zugang zu GitHub.
             Behebe kritische und wichtige Befunde selbst in neuen Commits und fuehre danach `dart format --output=none --set-exit-if-changed lib test integration_test tool`, `flutter analyze`, `flutter test` und `specdd lint` aus. Schreibe nach .claude-run/comment.md (Deutsch): erste Zeile "Opus-Review (CodeRabbit prueft Bot-PRs nicht)", dann die Befunde (behoben / offen) und das Testergebnis. Committe nichts aus .claude-run/, aendere nichts unter .github/.
 
       - name: Pack the hand-over
@@ -543,6 +560,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
       ISSUE: ${{ matrix.issue }}
+      BRANCH: ${{ fromJSON(needs.pick.outputs.branches)[format('{0}', matrix.issue)] }}
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         id: dl
@@ -562,7 +580,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         if: steps.in.outputs.pr != ''
         with:
-          ref: claude/issue-${{ matrix.issue }}
+          ref: ${{ env.BRANCH }}
           fetch-depth: 0
 
       - name: Push the review commits, post the comment
@@ -591,13 +609,14 @@ jobs:
             fi
           }
           head=$(gh api "repos/$REPO/pulls/$PR" --jq '.head.ref')
-          [ "$head" = "claude/issue-$ISSUE" ] || { echo "PR #$PR is not claude/issue-$ISSUE"; exit 1; }
+          [[ "$BRANCH" =~ ^claude/[0-9]+(-[a-z0-9-]*)?$ ]] || { echo "bad branch name: $BRANCH"; exit 1; }
+          [ "$head" = "$BRANCH" ] || { echo "PR #$PR is not $BRANCH"; exit 1; }
           git config user.name "claude[bot]"
           git config user.email "noreply@anthropic.com"
           if ls "$RUNNER_TEMP/in"/patches/*.patch >/dev/null 2>&1; then
             git am --3way "$RUNNER_TEMP/in"/patches/*.patch
             check_commits
-            git push origin "HEAD:refs/heads/claude/issue-$ISSUE"
+            git push origin "HEAD:refs/heads/$BRANCH"
           fi
           if [ -s "$RUNNER_TEMP/in/comment.md" ]; then
             clean "$RUNNER_TEMP/in/comment.md" 60000 > "$RUNNER_TEMP/c.md"
@@ -624,18 +643,20 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           ISSUES: ${{ needs.pick.outputs.issues }}
+          BRANCHES: ${{ needs.pick.outputs.branches }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -uo pipefail
           for n in $(printf '%s' "$ISSUES" | jq -r '.[]'); do
             case "$n" in ''|*[!0-9]*) continue ;; esac
+            branch=$(jq -r --arg n "$n" '.[$n] // empty' <<<"$BRANCHES")
             gh api -X DELETE "repos/$REPO/issues/$n/labels/claude-laeuft" --silent || true
             labels=$(gh api "repos/$REPO/issues/$n" --jq '[.state] + [.labels[].name] | join(",")')
-            pr=$(gh api -X GET "repos/$REPO/pulls" -f state=open -f "head=$OWNER:claude/issue-$n" --jq '.[0].number // empty')
+            pr=$(gh api -X GET "repos/$REPO/pulls" -f state=open -f "head=$OWNER:$branch" --jq '.[0].number // empty')
             if [ -n "$pr" ]; then
               gh api -X POST "repos/$REPO/issues/$n/labels" -f "labels[]=claude-pr" --silent || true
               gh api -X DELETE "repos/$REPO/issues/$n/labels/claude" --silent || true
-              gh workflow run ci.yml --repo "$REPO" --ref "claude/issue-$n" && echo "CI started for #$n (PR #$pr)"
+              gh workflow run ci.yml --repo "$REPO" --ref "$branch" && echo "CI started for #$n (PR #$pr)"
               continue
             fi
             case ",$labels," in
@@ -643,7 +664,7 @@ jobs:
               *,claude,*)
                 gh api -X POST "repos/$REPO/issues/$n/labels" -f "labels[]=claude-fehler" --silent || true
                 gh issue comment "$n" --repo "$REPO" \
-                  --body "Der Claude-Lauf endete ohne PR und ohne Rückfrage: $RUN_URL. Label claude-fehler entfernen (und einen übrig gebliebenen Branch claude/issue-$n löschen), um es erneut zu versuchen." || true
+                  --body "Der Claude-Lauf endete ohne PR und ohne Rückfrage: $RUN_URL. Label claude-fehler entfernen (und einen übrig gebliebenen Branch $branch löschen), um es erneut zu versuchen." || true
                 ;;
             esac
           done
