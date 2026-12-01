@@ -15,6 +15,8 @@ References:
   /lib/domain/route_progress.sdd
 
 Must:
+  @samplesAlong projects a ride's trackpoints onto the route: a point within `30` m goes to the pass nearest the
+    previous sample (the first point to its closest pass); points off the route are left out.
   The candidates are the ones @fastestFirst ranks (the original and the complete follows, coverage `0.9` or
     more), so the best ride is the one the History map calls the best; a ride's direction is read from its own
     trackpoints, as it is not stored: the direction whose plausible chain covers more of the route.

@@ -1,0 +1,381 @@
+import 'dart:math' as math;
+
+import 'package:retrail/domain/best_splits.dart';
+import 'package:retrail/domain/follow_direction.dart';
+import 'package:retrail/domain/follow_tracker.dart';
+import 'package:retrail/domain/heading.dart' show LatLng;
+import 'package:retrail/domain/navigation_cues.dart';
+import 'package:retrail/domain/route_group.dart';
+import 'package:retrail/domain/route_progress.dart';
+
+import 'sim_noise.dart';
+import 'sim_route.dart';
+
+// The cue simulation (#166): a simulated best ride and a simulated follow run
+// through the real FollowTracker, @bestSplitsFor and @NavigationCuePlanner,
+// and every spoken cue is checked against where the rider truly is and the
+// true time gap to the best ride. Silence is never a failure here; how often
+// the time comparison speaks at all is counted separately.
+
+/// A distance mark may be spoken this far from the true remaining distance
+/// (the follow tracker's own allowance for "to go").
+const cueMarkSlackM = 40.0;
+
+/// On a route whose road runs both ways, the follow tracker's own "to go" is
+/// up to this far off, and so is the mark (#175).
+const cueMarkSlackSameRoadM = 70.0;
+
+/// A spoken gap may be this far from the true gap: one step of the spoken
+/// scale plus half a step for the rounding. The GPS noise inside this is
+/// reported separately (its 95 % bound is asserted).
+const cueGapSlackS = 1.5 * gapStepMs / 1000;
+
+/// After a turnaround the follow tracker needs a moment to notice; a time cue
+/// in this window is still fair.
+const cueTurnGraceMs = 10000;
+
+/// The finish may be spoken this far beyond the finish radius.
+const cueFinishSlackM = 25.0;
+
+/// What a spoken cue can get wrong.
+enum CueFailure {
+  /// A distance mark ("x m left", "x km left") far from the true remaining.
+  wrongMark,
+
+  /// The same mark twice.
+  repeatedMark,
+
+  /// "Finish" before the rider really is there.
+  earlyFinish,
+
+  /// A spoken time gap far from the true gap, or on the wrong side.
+  wrongGap,
+
+  /// A time gap after a shortcut, a turnaround or on a loop.
+  unfairGap,
+}
+
+/// One true fix of a ride: local position, unwrapped route metres, and the
+/// time in milliseconds since the ride started. [missing] fixes never reach
+/// the app (a tunnel).
+typedef CueFix = ({Xy pos, double s, int atMs, bool missing});
+
+/// The true fixes of [plan] at [speed] m/s, one per second.
+List<CueFix> cueFixesOf(
+  SimRoute route,
+  Plan plan,
+  double speed,
+  math.Random r,
+) {
+  final (:fixes, flipAt: _) = generate(route, plan, speed, r);
+  return [
+    for (var i = 0; i < fixes.length; i++)
+      (pos: fixes[i].pos, s: fixes[i].s, atMs: i * 1000, missing: false),
+  ];
+}
+
+/// A rider who leaves the route at [fromS], rides straight to [toS] (a
+/// shortcut across a bend) and follows the route on to [endS].
+List<CueFix> shortcutFixes(
+  SimRoute route, {
+  required double startS,
+  required double fromS,
+  required double toS,
+  required double endS,
+  required double speed,
+  required math.Random r,
+}) {
+  final out = <CueFix>[];
+  var t = 0;
+  void add(Xy pos, double s) =>
+      out.add((pos: pos, s: s, atMs: (t++) * 1000, missing: false));
+  double step() => speed * (0.9 + 0.2 * r.nextDouble());
+  var s = startS;
+  add(route.pointAt(s), s);
+  while (s < fromS) {
+    s = math.min(s + step(), fromS);
+    add(route.pointAt(s), s);
+  }
+  final a = route.pointAt(fromS), b = route.pointAt(toS);
+  final chordM = dist(a, b);
+  var c = 0.0;
+  while (c < chordM) {
+    c = math.min(c + step(), chordM);
+    final f = c / chordM;
+    // The true route metres of a point on the chord: where it lies along
+    // the bend it cuts, in proportion.
+    add((
+      n: a.n + (b.n - a.n) * f,
+      e: a.e + (b.e - a.e) * f,
+    ), fromS + (toS - fromS) * f);
+  }
+  s = toS;
+  while (s < endS) {
+    s = math.min(s + step(), endS);
+    add(route.pointAt(s), s);
+  }
+  return out;
+}
+
+/// [fixes] with the fixes between [fromMs] and [toMs] missing.
+List<CueFix> withTunnel(List<CueFix> fixes, int fromMs, int toMs) => [
+  for (final f in fixes)
+    (
+      pos: f.pos,
+      s: f.s,
+      atMs: f.atMs,
+      missing: f.atMs > fromMs && f.atMs < toMs,
+    ),
+];
+
+/// What one ride with cues produced.
+class CueRun {
+  final failures = <CueFailure>{};
+  final log = <String>[];
+
+  /// Time marks the rider truly passed while a comparison was fair, and the
+  /// time cues spoken.
+  int timeMarksDue = 0;
+  int timeCuesSpoken = 0;
+
+  /// Measured gap minus true gap, seconds, for every time cue checked.
+  final gapErrorsS = <double>[];
+
+  void fail(CueFailure f, String why) {
+    failures.add(f);
+    log.add('${f.name}: $why');
+  }
+}
+
+/// A follow of [route] by [rider] with a best ride [best] (or none), both as
+/// true fixes; [noise] is added to every measured position of both rides.
+///
+/// [expected] is the rider's way along the route; [fair] says whether a time
+/// comparison is fair for this ride at all (no shortcut, no turnaround).
+CueRun runCues({
+  required SimRoute route,
+  required List<CueFix> rider,
+  required List<CueFix>? best,
+  required FollowDirection expected,
+  required NoiseModel noise,
+  required math.Random r,
+  bool fair = true,
+  int? shortcutAtMs,
+  int? turnAtMs,
+}) {
+  final run = CueRun();
+  final lengthM = route.lengthM;
+  final error = noise.start(r);
+  Xy measured(Xy p) {
+    final e = error();
+    return (n: p.n + e.n, e: p.e + e.e);
+  }
+
+  double doneOf(double s, FollowDirection d) {
+    final w = route.wrap(s);
+    return d == FollowDirection.forward ? w : lengthM - w;
+  }
+
+  // The best ride as the app stores it: measured trackpoints with times.
+  final bestSamples = best == null
+      ? const <AlongSample>[]
+      : samplesAlong(route.track, [
+          for (final f in best)
+            (position: _latLng(measured(f.pos)), atMs: f.atMs),
+        ]);
+  final candidates = best == null
+      ? const <BestCandidate>[]
+      : [
+          BestCandidate(
+            ride: RouteGroupRide(
+              rideId: 1,
+              timestampMs: 0,
+              durationMs: best.last.atMs,
+            ),
+            isOriginal: true,
+            samples: bestSamples,
+          ),
+        ];
+
+  /// When the best ride truly reached [doneM] in [d]'s metres, in seconds.
+  double? bestTimeAt(double doneM, FollowDirection d) =>
+      best == null ? null : _timeAt(best, doneM, (s) => doneOf(s, d));
+
+  var tracker = FollowTracker.start(route.track);
+  NavigationCuePlanner? planner;
+  int? joinAt;
+  final spoken = <String>{};
+  var timeFair = fair && !route.isLoop;
+  for (var i = 0; i < rider.length; i++) {
+    final f = rider[i];
+    if (f.missing) continue;
+    final m = measured(f.pos);
+    tracker = tracker.next(_latLng(m));
+    final p = tracker.progress;
+    if (p == null) continue;
+    if (p.hasJoined) joinAt ??= i;
+    final direction = tracker.direction;
+    if (planner == null && direction != FollowDirection.undecided) {
+      planner = NavigationCuePlanner(
+        routeLengthM: lengthM,
+        isLoop: route.isLoop,
+        best: bestSplitsFor(
+          direction: direction,
+          routeLengthM: lengthM,
+          candidates: candidates,
+          isLoop: route.isLoop,
+        ),
+      );
+    }
+    final plan = planner;
+    if (plan == null) continue;
+    final cues = plan.update(
+      NavigationFrame(
+        progress: p,
+        direction: direction,
+        atMs: f.atMs,
+        routeTimeMs: f.atMs,
+        fixAgeMs: 0,
+        accuracyM: 5,
+      ),
+    );
+    if (shortcutAtMs != null && f.atMs >= shortcutAtMs) timeFair = false;
+    final turned = turnAtMs != null && f.atMs >= turnAtMs;
+    if (turnAtMs != null && f.atMs >= turnAtMs + cueTurnGraceMs) {
+      timeFair = false;
+    }
+    final way = turnAtMs == null || turned ? expected : _opposite(expected);
+
+    final trueDone = route.isLoop
+        ? (f.s - rider[joinAt!].s).abs()
+        : doneOf(f.s, way);
+    final trueRemaining = (lengthM - trueDone).clamp(0.0, lengthM);
+    if (timeFair && best != null) {
+      run.timeMarksDue += _timeMarksPassed(rider, i, way, lengthM, doneOf);
+    }
+    for (final cue in cues) {
+      for (final clip in cue.clips) {
+        final where =
+            'fix $i (${f.atMs ~/ 1000} s): "$clip", true remaining '
+            '${trueRemaining.toStringAsFixed(0)} m, shown '
+            '${p.remainingM.toStringAsFixed(0)} m';
+        final markM = _markOf(clip);
+        if (markM != null) {
+          if (!spoken.add(clip)) run.fail(CueFailure.repeatedMark, where);
+          final slackM = route.isSameRoad
+              ? cueMarkSlackSameRoadM
+              : cueMarkSlackM;
+          if ((trueRemaining - markM).abs() > slackM) {
+            run.fail(CueFailure.wrongMark, where);
+          }
+        } else if (clip == finishClip) {
+          // As the follow suite allows: along the route, or as the crow flies
+          // once nearly all of the route lies behind.
+          final reachM = followFinishRadiusM + cueFinishSlackM;
+          final end = route.isLoop
+              ? route.pointAt(rider[joinAt!].s)
+              : route.pointAt(way == FollowDirection.forward ? lengthM : 0);
+          final near =
+              dist(f.pos, end) <= reachM &&
+              trueDone >= followFinishMinShare * lengthM - cueFinishSlackM;
+          if (trueRemaining > reachM && !near) {
+            run.fail(CueFailure.earlyFinish, where);
+          }
+        } else if (clip != routeLeftClip && clip != routeBackClip) {
+          if (cue.kind == NavigationCueKind.time) run.timeCuesSpoken++;
+          if (!timeFair || best == null) {
+            run.fail(CueFailure.unfairGap, where);
+            continue;
+          }
+          final originM = plan.comparedFromM!;
+          final riderFrom = _timeAt(
+            rider.sublist(0, i + 1),
+            originM,
+            (s) => doneOf(s, way),
+          );
+          final bestFrom = bestTimeAt(originM, way);
+          final bestTo = bestTimeAt(trueDone, way);
+          if (riderFrom == null || bestFrom == null || bestTo == null) {
+            run.fail(CueFailure.wrongGap, '$where — no truth for the stretch');
+            continue;
+          }
+          final trueGapS = (f.atMs / 1000 - riderFrom) - (bestTo - bestFrom);
+          run.gapErrorsS.add(cue.gapMs! / 1000 - trueGapS);
+          if (!_gapFits(clip, trueGapS)) {
+            run.fail(
+              CueFailure.wrongGap,
+              '$where, true gap ${trueGapS.toStringAsFixed(1)} s '
+              'from ${originM.toStringAsFixed(0)} m',
+            );
+          }
+        }
+      }
+    }
+  }
+  return run;
+}
+
+FollowDirection _opposite(FollowDirection d) => d == FollowDirection.forward
+    ? FollowDirection.reverse
+    : FollowDirection.forward;
+
+/// The time marks the rider truly passed between fix i − 1 and fix [i].
+int _timeMarksPassed(
+  List<CueFix> rider,
+  int i,
+  FollowDirection d,
+  double lengthM,
+  double Function(double, FollowDirection) doneOf,
+) {
+  if (i == 0) return 0;
+  final every = lengthM < shortRouteM ? shortTimeMarkM : timeMarkM;
+  final a = doneOf(rider[i - 1].s, d), b = doneOf(rider[i].s, d);
+  final from = (a / every).floor(), to = (b / every).floor();
+  final last = ((lengthM - 1) / every).floor();
+  return math.max(0, math.min(to, last) - from);
+}
+
+/// Seconds at which [fixes] truly first reached [doneM], interpolated.
+double? _timeAt(
+  List<CueFix> fixes,
+  double doneM,
+  double Function(double s) done,
+) {
+  for (var i = 0; i < fixes.length; i++) {
+    final d = done(fixes[i].s);
+    if (d < doneM) continue;
+    if (i == 0) return fixes[0].atMs / 1000;
+    final before = done(fixes[i - 1].s);
+    final share = d == before ? 0 : (doneM - before) / (d - before);
+    final t0 = fixes[i - 1].atMs / 1000, t1 = fixes[i].atMs / 1000;
+    return t0 + share.clamp(0, 1) * (t1 - t0);
+  }
+  return null;
+}
+
+/// The remaining distance a mark clip names, or null for other clips.
+double? _markOf(String clip) {
+  if (clip.startsWith(remainingClipPrefix)) {
+    return double.parse(clip.substring(remainingClipPrefix.length));
+  }
+  if (clip.startsWith(kmLeftClipPrefix)) {
+    return double.parse(clip.substring(kmLeftClipPrefix.length)) * mPerKm;
+  }
+  return null;
+}
+
+/// Whether the gap [clip] says fits the true gap (route time minus the best
+/// ride's, seconds) within [cueGapSlackS].
+bool _gapFits(String clip, double trueGapS) {
+  if (clip == levelClip) return trueGapS.abs() <= cueGapSlackS;
+  final behind = clip.startsWith(behindSide);
+  final rest = clip.substring((behind ? behindSide : aheadSide).length + 1);
+  final sign = behind ? 1 : -1;
+  if (rest == moreThanMinuteSuffix) {
+    return sign * trueGapS >= gapMaxMs / 1000 - cueGapSlackS;
+  }
+  final saidS = sign * double.parse(rest);
+  return (saidS - trueGapS).abs() <= cueGapSlackS;
+}
+
+LatLng _latLng(Xy p) => at(p.n, p.e);

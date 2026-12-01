@@ -1,10 +1,33 @@
 import 'follow_direction.dart';
 import 'route_group.dart';
-import 'route_progress.dart' show followFinishRadiusM;
+import 'heading.dart' show LatLng;
+import 'route_progress.dart';
 
 /// A trackpoint of an earlier ride, already projected onto the route: how far
 /// along it was and when (milliseconds).
 typedef AlongSample = ({double alongM, int atMs});
+
+/// A trackpoint of an earlier ride as stored: where and when (milliseconds).
+typedef TimedPoint = ({LatLng position, int atMs});
+
+/// [points] projected onto [track]: each point within the off-route threshold
+/// goes to the pass of the route nearest the previous sample (the first one to
+/// its closest pass); points off the route are left out.
+List<AlongSample> samplesAlong(RouteTrack track, List<TimedPoint> points) {
+  final out = <AlongSample>[];
+  for (final point in points) {
+    final passes = track.passesOf(point.position);
+    if (passes.isEmpty) continue;
+    final previousM = out.isEmpty ? null : out.last.alongM;
+    final pick = passes.reduce((a, b) => _closer(a, b, previousM) ? a : b);
+    out.add((alongM: pick.alongM, atMs: point.atMs));
+  }
+  return out;
+}
+
+bool _closer(RouteHit a, RouteHit b, double? previousM) => previousM == null
+    ? a.offsetM <= b.offsetM
+    : (a.alongM - previousM).abs() <= (b.alongM - previousM).abs();
 
 /// Two samples farther apart in time than this leave no split between them:
 /// the best ride paused or lost GPS there.

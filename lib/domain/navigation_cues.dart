@@ -1,3 +1,5 @@
+import 'package:meta/meta.dart';
+
 import 'best_splits.dart';
 import 'follow_direction.dart';
 import 'route_progress.dart';
@@ -7,10 +9,13 @@ enum NavigationCueKind { distance, time, route }
 
 /// One spoken cue: the clips to play one after the other.
 class NavigationCue {
-  const NavigationCue(this.kind, this.clips);
+  const NavigationCue(this.kind, this.clips, {this.gapMs});
 
   final NavigationCueKind kind;
   final List<String> clips;
+
+  /// The measured gap a time cue (or the finish) speaks, for logs and checks.
+  final int? gapMs;
 }
 
 /// What the planner learns from one fix.
@@ -80,7 +85,7 @@ const double shortRouteM = 3000;
 /// A gap under this is "level"; up to [gapMaxMs] it is spoken in steps of
 /// [gapStepMs]; above it, "more than a minute".
 const int levelBelowMs = 5000;
-const int gapStepMs = 5000;
+const int gapStepMs = 10000;
 const int gapMaxMs = 60000;
 
 /// Milliseconds in a second, metres in a kilometre.
@@ -166,6 +171,11 @@ class NavigationCuePlanner {
   bool _timeOff;
   bool _finished = false;
   FollowDirection? _direction;
+
+  /// Where the time comparison counts from; null until there is one. For the
+  /// cue simulation, which checks each spoken gap against the truth.
+  @visibleForTesting
+  double? get comparedFromM => _origin?.doneM;
 
   /// The ride resumed after a pause: the next fix is a jump without the speed
   /// check, so a mark reached during the pause is not announced.
@@ -290,7 +300,7 @@ class NavigationCuePlanner {
     final gap = _gapAt(toM, frame);
     return gap == null
         ? null
-        : NavigationCue(NavigationCueKind.time, [gapClip(gap)]);
+        : NavigationCue(NavigationCueKind.time, [gapClip(gap)], gapMs: gap);
   }
 
   NavigationCue _finish(NavigationFrame frame, double doneM) {
@@ -298,7 +308,7 @@ class NavigationCuePlanner {
     return NavigationCue(NavigationCueKind.distance, [
       finishClip,
       if (gap != null) gapClip(gap),
-    ]);
+    ], gapMs: gap);
   }
 
   /// The rider's time since the origin minus the best ride's over the same

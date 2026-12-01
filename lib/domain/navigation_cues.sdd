@@ -7,6 +7,8 @@ Purpose:
 Owns:
   ./navigation_cues.dart
   /test/domain/navigation_cues_test.dart
+  /test/domain/navigation_cues_scenarios_test.dart
+  /test/domain/support/sim_cues.dart
 
 References:
   /docs/decisions/0003-navigation-announcements.md
@@ -30,7 +32,7 @@ Must:
     time comparison.
   Turning around (the follow's direction changes) turns the time comparison off until the finish and starts a
     fresh baseline for the distance marks. Under `5` s (unrounded) it is "level";
-    from `5` up to `60` s it is "ahead" or "behind" by the gap rounded to `5` s; above `60` s (unrounded) it is
+    from `5` up to `60` s it is "ahead" or "behind" by the gap rounded to `10` s; above `60` s (unrounded) it is
     "ahead" or "behind" by more than a minute.
   Silence while the direction is undecided, before the route is joined, while the fix is older than `10` s or
     worse than `30` m, and while a mark has no split.
@@ -81,3 +83,12 @@ Example:
   The gap `+12` s: behind by `10` s
   The gap `-58` s: ahead by `60` s
   The gap `+61` s: behind by more than a minute
+
+Done when:
+  `/test/domain/navigation_cues_scenarios_test.dart` passes: seeded best rides and follows over open routes and
+    loops under the follow suite's GPS noise models, run through @FollowTracker, @bestSplitsFor and the planner.
+    Every spoken mark lies within `40` m (`70` m on a route whose road runs both ways, #175) of the true remaining
+    distance, none is spoken twice, the finish is never early, a spoken gap is within `15` s of the true gap (95 %
+    of them within `8` s) and none is spoken after a shortcut, a turnaround or on a loop. The share of failing
+    runs stays within the follow suite's thresholds, and on clean open routes every time mark is spoken.
+  The local replay of real rides (`test/fixtures/real_rides.json`, gitignored) passes.

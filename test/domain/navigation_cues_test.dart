@@ -270,7 +270,7 @@ void main() {
       expect(gap(39000), ['ahead_more']);
     });
 
-    test('rounding to 5 s — 4.9 level, 5 behind 5, 7.4 → 5, 7.5 → 10', () {
+    test('rounding to 10 s — 4.9 level, 5 → 10, 14.9 → 10, 15 → 20', () {
       List<String> gap(int routeTimeMs) {
         final rig = _Rig(6000, best: true)..at(900);
         return rig
@@ -280,9 +280,9 @@ void main() {
       }
 
       expect(gap(104900), ['level']);
-      expect(gap(105000), ['behind_5']);
-      expect(gap(107400), ['behind_5']);
-      expect(gap(107500), ['behind_10']);
+      expect(gap(105000), ['behind_10']);
+      expect(gap(114900), ['behind_10']);
+      expect(gap(115000), ['behind_20']);
     });
 
     test('a route under 3 km compares every 500 m', () {
