@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../core/widgets/stacked_dialog_actions.dart';
 import '../../data/gpx/gpx_reader.dart';
+import '../../domain/activity_type.dart';
 import '../../domain/formatters.dart';
 import '../../domain/shared_route.dart';
 import '../../l10n/app_localizations.dart';
@@ -11,26 +11,59 @@ import '../onboarding/activity_type_ui.dart';
 /// The map's height in the preview.
 const double _previewMapHeight = 240;
 
-/// What the rider sees of a route that was opened with Retrail: its title,
-/// activity, distance and the whole line, with a button to follow it.
-/// [canFollow] is false while a ride is recording (#169).
-class SharedRoutePreviewDialog extends StatelessWidget {
+/// What the rider chose in the preview.
+enum SharedRoutePreviewAction { follow, save, delete, close }
+
+/// The choice and, for [SharedRoutePreviewAction.save], the activity type.
+typedef SharedRoutePreviewResult = ({
+  SharedRoutePreviewAction action,
+  ActivityType? type,
+});
+
+/// A route's title, activity, distance and whole line, with what can be done
+/// with it (#169). A route that just arrived offers Save (or says it is
+/// already saved); a saved route offers Delete ([onSaved] true). Follow shows
+/// unless a ride is recording ([canFollow] false). A route that names no
+/// activity asks for one before it is saved.
+class SharedRoutePreviewDialog extends StatefulWidget {
   const SharedRoutePreviewDialog({
     super.key,
     required this.route,
     required this.canFollow,
+    this.alreadySaved = false,
+    this.fromSaved = false,
   });
 
   final SharedRoute route;
   final bool canFollow;
 
+  /// The route that arrived is already in the saved routes.
+  final bool alreadySaved;
+
+  /// The route is shown from the saved routes: Delete instead of Save.
+  final bool fromSaved;
+
+  @override
+  State<SharedRoutePreviewDialog> createState() =>
+      _SharedRoutePreviewDialogState();
+}
+
+class _SharedRoutePreviewDialogState extends State<SharedRoutePreviewDialog> {
+  late ActivityType _type =
+      widget.route.activityType ?? ActivityType.defaultType;
+
+  void _pop(SharedRoutePreviewAction action) =>
+      Navigator.pop(context, (action: action, type: _type));
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
-    final type = route.activityType;
+    final route = widget.route;
+    final namesType = route.activityType != null;
+    final canSave = !widget.fromSaved && !widget.alreadySaved;
     final details = [
-      if (type != null) type.label(l10n),
+      if (namesType) route.activityType!.label(l10n),
       formatDistanceKm(route.distanceM, locale: locale),
     ].join(' · ');
     return AlertDialog(
@@ -41,43 +74,83 @@ class SharedRoutePreviewDialog extends StatelessWidget {
       ),
       content: SizedBox(
         width: double.maxFinite,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              height: _previewMapHeight,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: LiveMap(
-                  points: route.points,
-                  fitBounds: true,
-                  activityType: type,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                height: _previewMapHeight,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: LiveMap(
+                    points: route.points,
+                    fitBounds: true,
+                    activityType: namesType ? route.activityType : _type,
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 12),
-            Text(details),
-            if (!canFollow) ...[
-              const SizedBox(height: 8),
-              Text(l10n.sharedRouteFollowBusy),
+              const SizedBox(height: 12),
+              Text(details),
+              if (canSave && !namesType) ...[
+                const SizedBox(height: 12),
+                Text(l10n.sharedRouteActivityLabel),
+                const SizedBox(height: 4),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final type in ActivityType.values)
+                      ChoiceChip(
+                        label: Text(type.label(l10n)),
+                        selected: type == _type,
+                        onSelected: (_) => setState(() => _type = type),
+                      ),
+                  ],
+                ),
+              ],
+              if (widget.alreadySaved && !widget.fromSaved) ...[
+                const SizedBox(height: 8),
+                Text(l10n.sharedRouteAlreadySaved),
+              ],
+              if (!widget.canFollow) ...[
+                const SizedBox(height: 8),
+                Text(l10n.sharedRouteFollowBusy),
+              ],
             ],
-          ],
+          ),
         ),
       ),
+      actionsAlignment: MainAxisAlignment.center,
+      actionsOverflowDirection: VerticalDirection.down,
       actions: [
-        if (canFollow)
-          StackedDialogActions(
-            primaryLabel: l10n.followRouteAction,
-            onPrimary: () => Navigator.pop(context, true),
-            secondaryLabel: l10n.actionClose,
-            onSecondary: () => Navigator.pop(context, false),
-          )
-        else
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(l10n.actionClose),
-          ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (widget.canFollow)
+              FilledButton(
+                onPressed: () => _pop(SharedRoutePreviewAction.follow),
+                child: Text(l10n.followRouteAction),
+              ),
+            if (canSave)
+              FilledButton.tonal(
+                onPressed: () => _pop(SharedRoutePreviewAction.save),
+                child: Text(l10n.sharedRouteSave),
+              ),
+            if (widget.fromSaved)
+              TextButton(
+                onPressed: () => _pop(SharedRoutePreviewAction.delete),
+                style: TextButton.styleFrom(
+                  foregroundColor: Theme.of(context).colorScheme.error,
+                ),
+                child: Text(l10n.sharedRouteDelete),
+              ),
+            TextButton(
+              onPressed: () => _pop(SharedRoutePreviewAction.close),
+              child: Text(l10n.actionClose),
+            ),
+          ],
+        ),
       ],
     );
   }

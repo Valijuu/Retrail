@@ -48,6 +48,9 @@ English is the default and should read naturally (not a literal back-translation
 | Share route (detail button) / failed | Strecke teilen / Die Strecke konnte nicht geteilt werden. |
 | Shared route (preview title) | Geteilte Strecke |
 | Shared route can't be opened / reasons | Strecke kann nicht geöffnet werden / keine GPX-Streckendatei / zu groß / keine brauchbare Strecke |
+| Save shared route / saved / already saved | Strecke speichern / Strecke gespeichert / Schon in deinen Strecken gespeichert |
+| Delete saved route | Strecke löschen / Gespeicherte Strecke löschen? |
+| History switch: routes | Strecken |
 | Followed routes filter / all / count | Nachgefahrene Strecken / Alle Strecken / n Strecken |
 | Route picker search / no match | Strecke suchen / Keine Strecke gefunden |
 | Route picker rides | n Fahrten · Datum |

@@ -5,10 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/gpx/gpx_reader.dart';
-import '../../tracking/tracking_providers.dart';
-import '../follow/follow_route_launcher.dart';
 import 'incoming_route_file.dart';
 import 'read_incoming_route.dart';
+import 'shared_route_actions.dart';
 import 'shared_route_preview.dart';
 
 /// Takes the GPX files other apps open or send to Retrail and shows each one
@@ -68,20 +67,7 @@ class _IncomingRouteListenerState extends ConsumerState<IncomingRouteListener> {
           builder: (_) => SharedRouteFailedDialog(failure: failure),
         );
       case GpxRoute(:final route):
-        final follow = await showDialog<bool>(
-          context: context,
-          builder: (_) => SharedRoutePreviewDialog(
-            route: route,
-            canFollow: !ref.read(isTrackingProvider),
-          ),
-        );
-        if (follow != true || !mounted) return;
-        await launchFollowRoute(
-          context,
-          ref,
-          reference: route.points,
-          rideTitle: route.title.isEmpty ? null : route.title,
-        );
+        await showSharedRoute(context, ref, route);
     }
   }
 

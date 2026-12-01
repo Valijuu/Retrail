@@ -32,7 +32,7 @@ Must:
     does not appear after that (it has no drawable route) gets the hint that it cannot be shown (#151).
   A ride that stayed in one place (one recorded point or all points together) is drawn as a short segment, so its dot
     shows in Lines mode (#136).
-  The History tab has a Liste/Karte switch; List is the default. The choice (`history_view`) and the map mode
+  The History tab has a Liste/Karte/Strecken switch (the third view, saved routes, is not a map view, #169); List is the default. The choice (`history_view`) and the map mode
     Lines or Heat (`history_map_mode`) are stored in preferences and come back after the app was closed
     and reopened or returned to from the background.
   The map view uses the History header's search and filters year, months, favourites and followed routes through

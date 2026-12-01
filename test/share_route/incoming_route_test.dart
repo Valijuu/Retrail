@@ -6,7 +6,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:retrail/data/db/app_database.dart';
 import 'package:retrail/data/gpx/gpx_reader.dart';
+import 'package:retrail/data/repositories/data_providers.dart';
 import 'package:retrail/features/share_route/incoming_route_file.dart';
 import 'package:retrail/features/share_route/incoming_route_listener.dart';
 import 'package:retrail/features/share_route/read_incoming_route.dart';
@@ -103,6 +105,11 @@ void main() {
   });
 
   group('IncomingRouteListener', () {
+    late AppDatabase db;
+
+    setUp(() => db = AppDatabase.memory());
+    tearDown(() => db.close());
+
     Future<_FakeSource> pump(
       WidgetTester tester, {
       bool tracking = false,
@@ -111,6 +118,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            appDatabaseProvider.overrideWithValue(db),
             incomingFileSourceProvider.overrideWithValue(source),
             isTrackingProvider.overrideWithValue(tracking),
           ],
@@ -209,6 +217,56 @@ void main() {
       await tester.tap(find.text('Close'));
       await tester.pumpAndSettle();
       expect(find.text('Evening loop'), findsNothing);
+    });
+
+    testWidgets('Save stores the route, with the type the file names', (
+      tester,
+    ) async {
+      final source = await pump(tester);
+      await deliver(tester, source, write('l.gpx', utf8.encode(_gpx(30))));
+      await tester.tap(find.text('Save route'));
+      await settle(tester);
+      expect(find.text('Route saved'), findsOneWidget);
+      final saved = await tester.runAsync(
+        () => db.savedRouteDao.watchSummaries().first,
+      );
+      expect(saved, hasLength(1));
+      expect(saved!.single.title, 'Evening loop');
+      expect(saved.single.typ, 'SKI');
+    });
+
+    testWidgets('a file without an activity asks for one before saving', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(900, 2000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final source = await pump(tester);
+      final noType = _gpx(30).replaceAll('<type>SKI</type>', '');
+      await deliver(tester, source, write('m.gpx', utf8.encode(noType)));
+      expect(find.text('Activity'), findsOneWidget);
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Scooter'));
+      await tester.pump();
+      await tester.tap(find.text('Save route'));
+      await settle(tester);
+      final saved = await tester.runAsync(
+        () => db.savedRouteDao.watchSummaries().first,
+      );
+      expect(saved!.single.typ, 'SCOOTER');
+    });
+
+    testWidgets('a route that is already saved says so and offers no Save', (
+      tester,
+    ) async {
+      final source = await pump(tester);
+      await deliver(tester, source, write('n.gpx', utf8.encode(_gpx(30))));
+      await tester.tap(find.text('Save route'));
+      await settle(tester);
+      await deliver(tester, source, write('o.gpx', utf8.encode(_gpx(30))));
+      expect(find.text('Already saved in your routes'), findsOneWidget);
+      expect(find.text('Save route'), findsNothing);
+      expect(find.text('Follow route'), findsOneWidget);
     });
 
     testWidgets('two files are shown one after the other', (tester) async {

@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../l10n/app_localizations.dart';
 import '../history_map_providers.dart';
 
-/// The Liste/Karte switch at the top of the History tab (#96). The choice is
+/// The Liste/Karte/Strecken switch at the top of the History tab (#96). The choice is
 /// stored, so it comes back after the app was closed or reopened.
 class HistoryViewSwitch extends ConsumerWidget {
   const HistoryViewSwitch({super.key});
@@ -29,6 +29,11 @@ class HistoryViewSwitch extends ConsumerWidget {
               value: HistoryView.map,
               icon: const Icon(Icons.map_outlined),
               label: Text(l10n.historyViewMap),
+            ),
+            ButtonSegment(
+              value: HistoryView.routes,
+              icon: const Icon(Icons.route),
+              label: Text(l10n.historyViewRoutes),
             ),
           ],
           selected: {view},

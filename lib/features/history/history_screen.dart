@@ -16,6 +16,7 @@ import '../history_map/outline_fill.dart';
 import '../history_map/history_map_view.dart';
 import '../history_map/widgets/history_view_switch.dart';
 import '../history_map/widgets/map_preview_card.dart';
+import '../share_route/widgets/saved_routes_view.dart';
 import '../shell/main_shell.dart';
 import 'confirm_delete_dialog.dart';
 import 'filter_sheet.dart';
@@ -322,10 +323,10 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
     final hasRides = items.any((i) => i is RideEntryItem);
     // The switch and the map show with an empty history too, so the rider sees
     // there is a map before the first ride is tracked.
-    final showMap =
-        (ref.watch(historyViewProvider).value ?? HistoryView.list) ==
-            HistoryView.map &&
-        !_selectionMode;
+    final view = ref.watch(historyViewProvider).value ?? HistoryView.list;
+    final showMap = view == HistoryView.map && !_selectionMode;
+    // Saved routes are not rides: no ride filters, no selection (#169).
+    final showRoutes = view == HistoryView.routes && !_selectionMode;
 
     // The listen above only fires on *changes* — when the tab mounts with data
     // already loaded, warm the previews once from here (post-frame, so the
@@ -358,7 +359,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
                 onSelectAll: _selectAll,
                 onDelete: () => _confirmDelete(batch: true),
               )
-            else
+            else if (!showRoutes)
               _FilterBar(
                 searchController: _searchController,
                 showSearch: _showSearch,
@@ -373,7 +374,9 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
               ),
             if (!_selectionMode) const HistoryViewSwitch(),
             Expanded(
-              child: showMap
+              child: showRoutes
+                  ? const SavedRoutesView()
+                  : showMap
                   ? HistoryMapView(actions: _mapCardActions())
                   : hasRides
                   ? ListView.separated(

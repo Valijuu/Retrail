@@ -16,8 +16,9 @@ import 'map_items.dart';
 import 'overview_geojson.dart';
 import 'route_badges.dart';
 
-/// The History tab's two views (#96).
-enum HistoryView { list, map }
+/// The History tab's views (#96): rides as a list or on the map, and the
+/// routes saved from shared files (#169).
+enum HistoryView { list, map, routes }
 
 /// How the map draws the visible rides.
 enum HistoryMapMode { lines, heat }

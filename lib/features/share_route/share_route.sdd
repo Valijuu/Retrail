@@ -15,6 +15,8 @@ References:
   /lib/features/follow/follow.sdd
   /lib/features/shell/shell.sdd
   /lib/features/history/history.sdd
+  /lib/data/db/db.sdd
+  /lib/domain/route_points_codec.sdd
 
 Must:
   A ride with a route of at least two points offers Share route in the ride detail dialog. A ride without
@@ -42,6 +44,16 @@ Must:
     when the file names it, the distance and a map of the whole line, with Follow route and Close.
   Follow route starts @launchFollowRoute with the line and the title, without a source ride.
   While a ride is recording, the preview has no Follow route button and says to finish the ride first.
+  The preview of a route that just arrived also offers Save route. A route that names no activity asks for one
+    (all activities as chips, the default preselected) before it is saved; a route that names one keeps it. A
+    route that is already saved (same title and points) says so and offers no Save.
+  Saved routes are not rides: they are their own list and never reach the History list, the stats, the map, the
+    filters or a ride count. Saving keeps the whole line exactly.
+  The History tab has a third view, Routes, next to List and Map. It lists the saved routes newest first with
+    activity, distance and save date, or says how to get one when there is none. The ride filters, the search and
+    the selection do not apply to it. A tap opens the same preview with Follow route and Delete route (not Save);
+    Delete asks first. While a ride is recording, the preview has no Follow route button. A route whose stored
+    points cannot be read says so instead of opening.
   A file that does not read as a route opens a message that names the reason (not a GPX file, too large, no usable
     route). Nothing is saved or started, and the file is gone from the cache.
 
@@ -61,6 +73,16 @@ Scenario: opening a shared route
   When the shell is showing
   Then a preview shows the title, the distance and the whole line, and Follow route starts following it
 
+Scenario: saving a route without an activity
+  Given a GPX file whose track names no activity is opened
+  When the rider picks Scooter and taps Save route
+  Then the route is stored as a scooter route and listed under Routes in History
+
+Scenario: opening the same file twice
+  Given a route was saved
+  When the same file is opened again
+  Then the preview says it is already saved and has no Save button
+
 Scenario: opening a file that is not a route
   Given a PDF renamed to `.gpx` is opened with Retrail
   When it is read
@@ -74,7 +96,7 @@ Scenario: sharing a ride
 Tasks:
   [x] #169 Slice 1: GPX writer and reader, `SharedRoute`, share button and share sheet.
   [x] #169 Slice 2: file handlers (Android intent filter, iOS document type), preview, Follow. (An import without an activity type is only asked for it in slice 3, where it is saved.)
-  [ ] #169 Slice 3: saved routes table, list and duplicate check by fingerprint.
+  [x] #169 Slice 3: saved routes table, list and duplicate check by fingerprint.
   [!] #169 Slice 1 device check: Share route on an Android and an iOS device, the file opens in another app.
   [x] #169 Slice 2 Android device check (Pixel 7, debug app, 2026-12-01): cold start and warm start with a GPX from a content address show the preview, a second file waits behind it, a file that is no route shows the message, one task and one activity stay, the cache copy is gone.
   [!] #169 Slice 2 still on a device: a recording that keeps running while a file is opened, tapping the recording notification, and the share sheet with a real ride (not tried, it would record or share a real route).
