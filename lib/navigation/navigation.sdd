@@ -1,0 +1,82 @@
+Spec: Navigation announcements
+
+Purpose:
+  Speaks the cues of @NavigationCuePlanner while a recorded follow runs: clip lookup, the queue, playback with
+    ducking, and the wiring from the follow state, the best ride and the settings.
+
+Owns:
+  ./navigation_announcer.dart
+  ./navigation_clip.dart
+  ./navigation_providers.dart
+  /test/navigation
+
+References:
+  /docs/decisions/0003-navigation-announcements.md
+  /docs/specs/history/21-countdown-cue.md
+  /lib/domain/navigation_cues.sdd
+  /lib/domain/best_splits.sdd
+  /lib/features/follow/follow.sdd
+  /lib/tracking/tracking.sdd
+  /lib/features/settings/settings.sdd
+
+Exposes:
+  @navigationAnnouncerProvider: runs for the length of a recorded follow and speaks its cues
+
+Must:
+  Announcements run only while a follow records (@RouteFollowState `recording`) and the switch is on; "Just follow"
+    and a ride without a reference get none.
+  The announcer lives in the main isolate, which the recording foreground service keeps alive; it adds no service,
+    no permission and no network use.
+  Clips are the bundled files under `/assets/audio/navigation` in `de` or `en`; the language is fixed when the ride
+    starts and a change during the ride applies from the next one.
+  A cue without a clip, or a clip that fails to play, is silent and goes to the app log; it never throws into the
+    ride and never delays a fix.
+  Cues wait in a queue and play one after the other. A distance cue plays before a time cue; a cue older than
+    `10` s is dropped, and a newer cue of the same kind replaces an older one still waiting.
+  Playback uses the countdown's audio settings: music ducks for one sentence and the clip plays at the media
+    volume; there is no volume setting of its own.
+  Ending the follow or the ride cuts a clip still playing and empties the queue; the audio session is released.
+  The best ride and its splits are computed once when the follow starts, from rides and trackpoints read through
+    a repository.
+  On Android the announcer is silent while the notification permission is refused; on iOS it needs nothing.
+  Fix age and accuracy are handed to the planner, which decides to stay silent (see @NavigationCuePlanner); the
+    announcer adds no rule of its own about them.
+
+Must not:
+  Change the follow progress, the recorded track or the countdown.
+  Read the database or the preferences directly; it goes through repositories and providers.
+  Play a clip for a cue that was computed before a pause, a stop or a jump.
+
+Scenario: two cues at once
+  Given a distance cue and a time cue are due in the same second
+  When the queue plays
+  Then the distance cue is spoken first, then the time cue
+
+Scenario: stale cue
+  Given a cue waits for more than `10` s because an earlier clip is still playing
+  When its turn comes
+  Then it is dropped
+
+Scenario: just follow
+  Given the rider chose Just follow with the switch on
+  When the rider passes a mark
+  Then nothing is spoken
+
+Scenario: refused notifications on Android
+  Given the notification permission is refused
+  When the rider follows a route with recording
+  Then no cue is spoken and the ride records as usual
+
+Tasks:
+  [ ] #166 Spec reviewed by the owner.
+  [ ] #166 Pure cue planner and best splits (EXACT, `/lib/domain`).
+  [ ] #166 Announcer: queue, playback, clip lookup, providers.
+  [ ] #166 Clips generator `/tool/generate_navigation_clips.sh` and the clips in both languages.
+  [ ] #166 Switch, hint and permission handling in Settings; the refusal dialog text.
+  [!] #166 Device check: a short recorded follow with Bluetooth headphones, music, screen off, a deliberate shortcut,
+    a GPS gap and notifications refused (Android and iOS).
+
+Done when:
+  `flutter analyze` is clean, `flutter test` passes and `specdd lint` passes.
+  A test proves that every cue the planner can emit has a clip in both languages.
+  The device check above is done on an Android and an iOS device.

@@ -22,6 +22,8 @@ Structure:
   ./route_progress.dart: Projection of a position onto a reference route
   ./follow_tracker.dart: Following a route in either direction, with its helpers in `follow_*.dart`
   ./route_group.dart: Original plus follows, best time
+  ./best_splits.dart: Best ride of a route and its elapsed time along the route
+  ./navigation_cues.dart: Spoken cue due while following a route
   ./route_row_stats.dart: One comparison-sheet row
   ./route_selection.dart: Followed-routes search and summary
   ./elevation.dart: Ascent and descent from recorded altitudes

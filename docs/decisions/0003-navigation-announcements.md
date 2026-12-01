@@ -1,0 +1,51 @@
+# 0003 Navigation announcements while following a route
+
+Issue: #166. Spec: `/lib/domain/navigation_cues.sdd`, `/lib/domain/best_splits.sdd`,
+`/lib/navigation/navigation.sdd`, `/lib/features/settings/settings.sdd`.
+
+## Context
+
+Riders who follow a saved route want to hear, with the phone in a pocket, how far is left and how they
+compare with their best ride on that route. The app has the pieces: a reference route and the rider's
+progress on it (follow, #17/#18/#20), a foreground service that keeps recording with the screen off, and
+pre-generated voice clips with ducking for the countdown (#81). GPS is not always sure (tunnels, shortcuts,
+loops, pauses), and a wrong spoken value is worse than none.
+
+## Decision
+
+- **Stage 1 only.** Remaining distance and time against the best ride, only while following a saved route
+  with recording. No turn-by-turn and no routing service, so no network, no cost and no new data leaves
+  the phone.
+- **Silence unless sure.** Every doubt (off route, unknown direction, stale or poor fix, a missing clip)
+  ends in silence, never in a guess.
+- **Fixed marks, whole-sentence clips.** Distance marks `5` km, `2` km, `1` km, `500` m, `100` m, `50` m and
+  the finish; the time comparison every kilometre (every `500` m on a route under `3` km) and at the
+  finish. The gap to the best ride is spoken in `5` s steps up to `60` s, then "more than a minute", and
+  "level". Without a best ride, long routes get "x kilometres left" every `5` km instead. About `45`
+  clips per language.
+- **Same voices as the countdown.** The Azure clips of the countdown (`de-DE-KatjaNeural`,
+  `en-GB-LibbyNeural`), generated on the paid tier, played through the countdown's audio settings (music
+  ducks for the length of a sentence).
+- **Best ride** is the one the History map already calls the best (original or complete follow, coverage
+  `0.9` or more, fastest), but in the follow's own direction; its direction is read from its trackpoints. Its splits come from its own trackpoints,
+  computed once when the follow starts.
+- **Only with recording.** The announcements run in the process the recording foreground service keeps
+  alive. "Just follow" has no such service, so it gets no announcements.
+- **Own switch, default off,** under the countdown switch. On Android it needs the notification
+  permission (the foreground service's notification); while that is refused the switch is greyed out with a
+  hint, and a tap asks for the permission or opens the system settings.
+- **Language is fixed at the start of the ride.**
+
+## Rejected alternatives
+
+- **System text-to-speech (`flutter_tts`).** Free and flexible (free numbers), but the countdown dropped
+  it for start delay and differences between iOS and Android voices (#81). One voice for the whole app
+  matters more than free numbers.
+- **Turn-by-turn with a routing service.** Much larger, needs network, costs money and has privacy
+  questions; a later stage if riders ask for it.
+- **Announcements for "Just follow" through a second foreground service.** More battery and permissions,
+  more iOS work; the common case is a recorded follow.
+- **Comparing time per route section instead of per position.** Needs section boundaries nobody maintains;
+  the position on the saved route already gives a fair comparison.
+- **Catching up skipped marks after a gap or shortcut.** A late announcement of a mark the rider has
+  already passed is wrong information; silence is the rule.

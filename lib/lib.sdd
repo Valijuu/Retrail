@@ -12,6 +12,7 @@ Structure:
   ./domain: Pure Dart logic without Flutter
   ./features: One directory per screen area with its providers and widgets
   ./tracking: Ride recording, GPS pipeline, foreground service, Live Activity, countdown cue
+  ./navigation: Spoken cues while following a route: queue, clips, wiring
   ./map: Live MapLibre map and pre-rendered ride previews
   ./l10n: ARB files and generated localizations
 

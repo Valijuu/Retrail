@@ -1,7 +1,7 @@
 Spec: Settings
 
 Purpose:
-  Settings tab: default activity, language, appearance and the countdown cue.
+  Settings tab: default activity, language, appearance, the countdown cue and the navigation announcements.
 
 Owns:
   ./*.dart
@@ -11,10 +11,17 @@ Owns:
 References:
   /docs/specs/history/14-settings-profile.md
   /docs/specs/history/21-countdown-cue.md
+  /docs/decisions/0003-navigation-announcements.md
+  /lib/navigation/navigation.sdd
 
 Must:
   Language is system, English or German, stored as `app_language` and applied in-app at once.
   Appearance is system, light or dark.
   The default activity is picked from a grid of activity tiles.
   Count down out loud is on by default; off means no voice and no vibration.
+  Navigation announcements have their own switch under the countdown switch, off by default; it says they run
+    only while following a route with recording.
+  On Android the switch is greyed out while the notification permission is refused, with a hint under it; a tap
+    asks for the permission, or opens the system settings when it can no longer be asked. On iOS it is always
+    usable. If the permission is withdrawn later, the switch greys out again and nothing is spoken.
   The screen reads the live providers; @SettingsController only writes.

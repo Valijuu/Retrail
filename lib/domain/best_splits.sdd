@@ -1,0 +1,46 @@
+Spec: Best splits
+
+Purpose:
+  The reference ride for the time comparison: which earlier ride counts as the best one on a route, and its
+    elapsed time at every distance along the route.
+
+Owns:
+  ./best_splits.dart
+  /test/domain/best_splits_test.dart
+
+References:
+  /docs/decisions/0003-navigation-announcements.md
+  /lib/domain/route_group.sdd
+  /lib/domain/follow_coverage.sdd
+  /lib/domain/route_progress.sdd
+
+Must:
+  The candidates are the ones @fastestFirst ranks (the original and the complete follows, coverage `0.9` or
+    more), so the best ride is the one the History map calls the best; a ride's direction is read from its own
+    trackpoints (progress along the route rising or falling), as it is not stored.
+  The best ride is the first candidate in the follow's own direction whose splits can be computed.
+  Splits are the time on the route, pauses excluded, at which that ride reached each distance along the
+    route, computed from its own trackpoints once when the follow starts, never while riding.
+  Time between two trackpoints is interpolated by distance along the route.
+  No split exists past a gap in the trackpoints of more than `60` s; a mark past such a gap has no split.
+  No ride qualifies, or the splits cannot be computed, gives no best ride; the finish has a split only when
+    the ride's route time is known.
+
+Must not:
+  Read the database or the clock; the rides and their trackpoints come in as arguments.
+  Take part in the time comparison without being the same direction as the follow.
+
+Scenario: faster ride in the other direction
+  Given two earlier follows of one route, the faster ridden in reverse
+  When the follow starts forward
+  Then the slower forward ride is the best ride
+
+Scenario: ride that skipped part of the route
+  Given an earlier follow that covered `85` % of the route
+  When the best ride is chosen
+  Then it is not a candidate
+
+Scenario: gap in the trackpoints
+  Given a best ride with `90` s between two trackpoints
+  When splits are asked for a mark inside that gap
+  Then there is no split for that mark and the others keep theirs

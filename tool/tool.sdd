@@ -20,6 +20,7 @@ Owns:
   ./render_ios_store_graphics.sh
   ./check_raw_sql.py
   ./android_device_check.py
+  ./generate_navigation_clips.sh
   ./demo_rides
 
 References:

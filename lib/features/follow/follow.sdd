@@ -13,6 +13,7 @@ References:
   /docs/specs/history/18-follow-reverse.md
   /docs/specs/history/20-followed-rides.md
   /lib/domain/follow_tracker.sdd
+  /lib/navigation/navigation.sdd
 
 Must:
   @routeFollowProvider is process-lifetime and `null` means no reference; then every screen behaves
@@ -28,6 +29,9 @@ Must:
   The flip button shows once joined; an automatic reverse explains itself once in a snack bar.
   A recorded follow that joined the route is linked to its original when recording stops, with coverage
     and time on the route; following a follow follows its original.
+
+  Spoken navigation cues for a recorded follow come from @navigationAnnouncerProvider; this feature only exposes
+    the progress, the direction and the route time it reads.
 
 Must not:
   Change @RideTracker or the recorded track.
