@@ -22,9 +22,8 @@ process: EXACT handoff for `lib/domain`, test disciplines, tasks vs. GitHub issu
 
 ## Feature requests
 
-Every feature request goes through the `grilling` skill first (`/grill-me`), before spec, issue, branch or
-code. The rule lives in `.specdd/bootstrap.project.md`, "New feature workflow", step 0. The skills are
-copied from `mattpocock/skills` (MIT, `skills/productivity`).
+Every feature request goes through the global `vaju:grilling` skill first (`/grill-me`), before spec, issue,
+branch or code. The rule lives in the global `~/.claude/CLAUDE.md`.
 
 ## Keep it current
 

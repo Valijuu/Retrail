@@ -53,10 +53,6 @@ Pick the test discipline by the target, before writing code:
 
 ## New feature workflow
 
-0. **Grill first.** Every feature request starts with the `grilling` skill (`.claude/skills/grilling`, also
-   reachable as `/grill-me`): a design-tree interview in rounds, each question with a recommended answer. No
-   spec, issue, branch or code until the Operator confirms a shared understanding. Facts come from the
-   code, not from the Operator. Bug fixes and small chores are exempt.
 1. The idea is a board draft; taking it on creates an issue `#N` and a branch `feature/<name>` off `main`.
 2. Spec first, no code: extend or add the `.sdd` (`Purpose`, `Must`, `Must not`, `Scenario`, `Example`,
    `Tasks` with `#N`, `Done when`). A real trade-off also gets a decision note referenced from the spec.
