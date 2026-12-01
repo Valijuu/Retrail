@@ -29,6 +29,10 @@ class IncomingRouteFiles(private val activity: Activity) {
         const val MAX_BYTES = 20L * 1024 * 1024
         private const val BUFFER_BYTES = 64 * 1024
         private const val FOLDER = "incoming_routes"
+        private const val PICK_REQUEST = 7169
+        private val PICK_TYPES = arrayOf(
+            "application/gpx+xml", "application/octet-stream", "text/xml", "application/xml",
+        )
     }
 
     private val pending = ArrayDeque<String>()
@@ -50,6 +54,12 @@ class IncomingRouteFiles(private val activity: Activity) {
                         result.success(pending.toList())
                         pending.clear()
                     }
+                    // The Import button: the system's picker; the file then comes
+                    // back through `fileArrived` like an opened one.
+                    "pickFile" -> {
+                        pick()
+                        result.success(null)
+                    }
                     else -> result.notImplemented()
                 }
             }
@@ -62,6 +72,28 @@ class IncomingRouteFiles(private val activity: Activity) {
             Intent.ACTION_SEND -> streamOf(intent)
             else -> null
         } ?: return
+        acceptUri(uri)
+    }
+
+    private fun pick() {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "*/*"
+            putExtra(Intent.EXTRA_MIME_TYPES, PICK_TYPES)
+        }
+        @Suppress("DEPRECATION")
+        activity.startActivityForResult(intent, PICK_REQUEST)
+    }
+
+    /** True when [requestCode] was the picker's; the chosen file is then taken. */
+    fun onPicked(requestCode: Int, resultCode: Int, data: Intent?): Boolean {
+        if (requestCode != PICK_REQUEST) return false
+        val uri = data?.data
+        if (resultCode == Activity.RESULT_OK && uri != null) acceptUri(uri)
+        return true
+    }
+
+    private fun acceptUri(uri: Uri) {
         if (uri.scheme != "content") return
         executor.execute {
             val file = copyBounded(uri)

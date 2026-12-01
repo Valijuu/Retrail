@@ -98,6 +98,7 @@
   "sharedRouteDeleteBody": "The route is removed from your saved routes. Rides you made on it stay in your history.",
   "sharedRouteMissing": "This saved route can't be read any more.",
   "savedRoutesIntro": "Routes that other riders shared with you and you saved. Open a GPX file with Retrail to add one; you can follow it from here.",
+  "savedRoutesImport": "Import GPX file",
   "savedRoutesEmpty": "No saved routes yet. Open a GPX file with Retrail, for example from a friend, and save it here.",
   "historyViewRoutes": "Routes",
   "followRouteRecordTitle": "Record this ride?",

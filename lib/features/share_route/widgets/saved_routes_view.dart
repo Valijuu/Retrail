@@ -8,6 +8,7 @@ import '../../../domain/activity_type.dart';
 import '../../../domain/formatters.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../onboarding/activity_type_ui.dart';
+import '../incoming_route_file.dart';
 import '../saved_routes_providers.dart';
 import '../shared_route_actions.dart';
 
@@ -34,6 +35,18 @@ class SavedRoutesView extends ConsumerWidget {
               l10n.savedRoutesIntro,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: context.colors.onSurfaceVariant,
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: FilledButton.tonalIcon(
+                onPressed: () =>
+                    ref.read(incomingFileSourceProvider).pickFile(),
+                icon: const Icon(Icons.file_open),
+                label: Text(l10n.savedRoutesImport),
               ),
             ),
           ),

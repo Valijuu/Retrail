@@ -59,6 +59,7 @@ dependencies:
   xml: ^7.0.1
   share_plus: ^13.3.1
   open_file_handler: ^3.0.1
+  file_selector: ^1.1.0
 
 dev_dependencies:
   flutter_test:

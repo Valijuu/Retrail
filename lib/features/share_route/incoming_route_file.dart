@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:open_file_handler/open_file_handler.dart';
@@ -22,6 +23,10 @@ abstract interface class IncomingFileSource {
   /// Files that arrive, including the one that started the app. Nothing is
   /// delivered before the first listener.
   Stream<IncomingRouteFile> get files;
+
+  /// Opens the system's file picker (the Import button). The chosen file
+  /// arrives in [files] like an opened one; cancelling delivers nothing.
+  Future<void> pickFile();
 
   /// Lets iOS drop its access to every file handed over so far. Called only
   /// when no file waits any more: it ends the access to all of them.
@@ -61,6 +66,9 @@ class AndroidIncomingFileSource implements IncomingFileSource {
   }
 
   @override
+  Future<void> pickFile() => _channel.invokeMethod<void>('pickFile');
+
+  @override
   Future<void> release() async {}
 }
 
@@ -69,6 +77,7 @@ class OpenFileHandlerSource implements IncomingFileSource {
   OpenFileHandlerSource() : _handler = OpenFileHandler();
 
   final OpenFileHandler _handler;
+  StreamController<IncomingRouteFile>? _controller;
 
   @override
   Stream<IncomingRouteFile> get files {
@@ -87,7 +96,25 @@ class OpenFileHandlerSource implements IncomingFileSource {
       },
       onCancel: () => subscription?.cancel(),
     );
+    _controller = controller;
     return controller.stream;
+  }
+
+  /// The picker copies the chosen file into the app's temporary folder, so
+  /// the copy is ours to delete after the read.
+  @override
+  Future<void> pickFile() async {
+    final file = await openFile(
+      acceptedTypeGroups: const [
+        XTypeGroup(
+          label: 'GPX',
+          extensions: ['gpx'],
+          uniformTypeIdentifiers: ['com.topografix.gpx', 'public.xml'],
+        ),
+      ],
+    );
+    if (file == null) return;
+    _controller?.add(IncomingRouteFile(path: file.path, isLocalCopy: true));
   }
 
   @override

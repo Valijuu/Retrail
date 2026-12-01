@@ -9,6 +9,7 @@ import 'package:retrail/data/repositories/data_providers.dart';
 import 'package:retrail/data/repositories/saved_route_repository.dart';
 import 'package:retrail/domain/activity_type.dart';
 import 'package:retrail/domain/shared_route.dart';
+import 'package:retrail/features/share_route/incoming_route_file.dart';
 import 'package:retrail/features/share_route/widgets/saved_routes_view.dart';
 import 'package:retrail/l10n/app_localizations.dart';
 import 'package:retrail/tracking/tracking_providers.dart';
@@ -21,13 +22,28 @@ SharedRoute _route(String title) => SharedRoute(
   points: [for (var i = 0; i < 30; i++) (lat: 48 + i * 1e-4, lng: 11)],
 );
 
+class _PickSource implements IncomingFileSource {
+  var picks = 0;
+
+  @override
+  Stream<IncomingRouteFile> get files => const Stream.empty();
+
+  @override
+  Future<void> pickFile() async => picks++;
+
+  @override
+  Future<void> release() async {}
+}
+
 void main() {
   useStubLiveMap();
   late AppDatabase db;
   late SavedRouteRepository repo;
+  late _PickSource source;
 
   setUpAll(() => initializeDateFormatting('en'));
   setUp(() {
+    source = _PickSource();
     db = AppDatabase.memory();
     // Noon, local time: the same calendar day in every time zone of the host.
     repo = SavedRouteRepository(
@@ -47,6 +63,7 @@ void main() {
         overrides: [
           appDatabaseProvider.overrideWithValue(db),
           isTrackingProvider.overrideWithValue(tracking),
+          incomingFileSourceProvider.overrideWithValue(source),
         ],
         child: MaterialApp(
           theme: buildTheme(Brightness.light),
@@ -111,6 +128,21 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Loop'), findsOneWidget);
+  });
+
+  viewTest('the Import button opens the file picker, with and without routes', (
+    tester,
+  ) async {
+    await pump(tester);
+    await settle(tester);
+    await tester.tap(find.text('Import GPX file'));
+    await tester.pump();
+    expect(source.picks, 1);
+    await tester.runAsync(() => repo.save(_route('Loop'), ActivityType.ski));
+    await settle(tester);
+    await tester.tap(find.text('Import GPX file'));
+    await tester.pump();
+    expect(source.picks, 2);
   });
 
   viewTest('saved routes list newest first with type, distance and date', (

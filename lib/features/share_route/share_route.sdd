@@ -32,6 +32,12 @@ Must:
 
   Retrail offers itself for GPX files: on Android for opening (`application/gpx+xml`, and `.gpx` paths of `content` addresses, also with more dots in the name) and for the
     share sheet (`application/gpx+xml`); on iOS as a viewer of the type `com.topografix.gpx`, opened in place.
+  The Routes view has an Import GPX file button, so a route can come in from inside the app, not only through the
+    system's open and share handoff. It opens the system's file picker (any file; the content decides, not the
+    name) and the chosen file takes the same road as an opened one: the bounded copy, the strict read, the preview.
+    On Android the app's own picker hands the choice to the bounded copy (`IncomingRouteFiles.kt`), so the `20` MB
+    limit holds there too; on iOS the picker of `file_selector` hands over its copy. Cancelling the picker does
+    nothing.
   A file that opens or is sent to the app is read once with @readGpxStream. On Android the app copies it itself
     (`IncomingRouteFiles.kt`), only from `content` addresses, into a new uniquely named cache file of at most
     `20` MB + `1` byte, so a huge file never fills the cache and two files with the same name never meet; an
@@ -90,6 +96,11 @@ Scenario: opening the same file twice
   When the same file is opened again
   Then the preview says it is already saved and has no Save button
 
+Scenario: importing from the app
+  Given the Routes view is open
+  When the rider taps Import GPX file and picks a GPX file
+  Then the preview of that route opens, with Follow route and Save route
+
 Scenario: opening a file that is not a route
   Given a PDF renamed to `.gpx` is opened with Retrail
   When it is read
@@ -106,6 +117,8 @@ Tasks:
   [x] #169 Slice 3: saved routes table, list and duplicate check by fingerprint.
   [!] #169 Slice 1 device check: Share route on an Android and an iOS device, the file opens in another app.
   [x] #169 Slice 2 Android device check (Pixel 7, debug app, 2026-12-01): cold start and warm start with a GPX from a content address show the preview, a second file waits behind it, a file that is no route shows the message, one task and one activity stay, the cache copy is gone.
+  [x] #169 Import GPX file button in the Routes view (system picker, same bounded road).
+  [!] #169 Device check of the import button on Android and iOS (the iOS picker needs the iOS workflow).
   [ ] #171 iOS: a file that is not opened in place is copied by the plugin without a size limit before the Dart cap.
   [!] #169 Device check again after the review fixes: own bounded Android copy, two files named `route.gpx`, a file over `20` MB, `taskAffinity=""` back with `singleTask`.
   [!] #169 Slice 2 still on a device: a recording that keeps running while a file is opened, tapping the recording notification, and the share sheet with a real ride (not tried, it would record or share a real route).

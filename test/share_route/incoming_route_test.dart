@@ -20,6 +20,10 @@ import '../support/live_map_stub.dart';
 class _FakeSource implements IncomingFileSource {
   final controller = StreamController<IncomingRouteFile>.broadcast();
   var released = 0;
+  var picks = 0;
+
+  @override
+  Future<void> pickFile() async => picks++;
 
   @override
   Stream<IncomingRouteFile> get files => controller.stream;

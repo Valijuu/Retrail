@@ -97,6 +97,7 @@
   "sharedRouteDeleteBody": "Die Strecke wird aus deinen gespeicherten Strecken entfernt. Fahrten, die du darauf gemacht hast, bleiben im Verlauf.",
   "sharedRouteMissing": "Diese gespeicherte Strecke kann nicht mehr gelesen werden.",
   "savedRoutesIntro": "Strecken, die andere Fahrer mit dir geteilt haben und die du gespeichert hast. Öffne eine GPX-Datei mit Retrail, um eine hinzuzufügen. Von hier aus kannst du sie nachfahren.",
+  "savedRoutesImport": "GPX-Datei importieren",
   "savedRoutesEmpty": "Noch keine gespeicherten Strecken. Öffne eine GPX-Datei mit Retrail, zum Beispiel von einem Freund, und speichere sie hier.",
   "historyViewRoutes": "Strecken",
   "followRouteRecordTitle": "Fahrt aufzeichnen?",

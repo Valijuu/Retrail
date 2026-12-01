@@ -48,4 +48,17 @@ void main() {
     final file = await AndroidIncomingFileSource().files.first;
     expect(file.path, '/cache/incoming_routes/d.gpx');
   });
+
+  test(
+    'pickFile asks the app\'s own picker, which hands the file back later',
+    () async {
+      final calls = <String>[];
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call.method);
+        return null;
+      });
+      await AndroidIncomingFileSource().pickFile();
+      expect(calls, ['pickFile']);
+    },
+  );
 }
