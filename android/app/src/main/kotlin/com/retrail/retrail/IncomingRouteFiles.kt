@@ -30,6 +30,9 @@ class IncomingRouteFiles(private val activity: Activity) {
         private const val BUFFER_BYTES = 64 * 1024
         private const val FOLDER = "incoming_routes"
         private const val PICK_REQUEST = 7169
+
+        /** More files than this in one pick are ignored. */
+        private const val MAX_PICKED = 20
         private val PICK_TYPES = arrayOf(
             "application/gpx+xml", "application/octet-stream", "text/xml", "application/xml",
         )
@@ -80,6 +83,7 @@ class IncomingRouteFiles(private val activity: Activity) {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "*/*"
             putExtra(Intent.EXTRA_MIME_TYPES, PICK_TYPES)
+            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
         }
         @Suppress("DEPRECATION")
         activity.startActivityForResult(intent, PICK_REQUEST)
@@ -88,8 +92,13 @@ class IncomingRouteFiles(private val activity: Activity) {
     /** True when [requestCode] was the picker's; the chosen file is then taken. */
     fun onPicked(requestCode: Int, resultCode: Int, data: Intent?): Boolean {
         if (requestCode != PICK_REQUEST) return false
-        val uri = data?.data
-        if (resultCode == Activity.RESULT_OK && uri != null) acceptUri(uri)
+        if (resultCode != Activity.RESULT_OK || data == null) return true
+        val clip = data.clipData
+        if (clip != null) {
+            for (i in 0 until minOf(clip.itemCount, MAX_PICKED)) acceptUri(clip.getItemAt(i).uri)
+        } else {
+            data.data?.let { acceptUri(it) }
+        }
         return true
     }
 

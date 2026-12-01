@@ -36,8 +36,8 @@ Must:
     system's open and share handoff. It opens the system's file picker (any file; the content decides, not the
     name) and the chosen file takes the same road as an opened one: the bounded copy, the strict read, the preview.
     On Android the app's own picker hands the choice to the bounded copy (`IncomingRouteFiles.kt`), so the `20` MB
-    limit holds there too; on iOS the picker of `file_selector` hands over its copy. Cancelling the picker does
-    nothing.
+    limit holds there too; on iOS the picker of `file_selector` hands over its copy. Several files can be chosen
+    at once (at most `20` count); each gets its preview in turn. Cancelling the picker does nothing.
   A file that opens or is sent to the app is read once with @readGpxStream. On Android the app copies it itself
     (`IncomingRouteFiles.kt`), only from `content` addresses, into a new uniquely named cache file of at most
     `20` MB + `1` byte, so a huge file never fills the cache and two files with the same name never meet; an
@@ -98,8 +98,8 @@ Scenario: opening the same file twice
 
 Scenario: importing from the app
   Given the Routes view is open
-  When the rider taps Import GPX file and picks a GPX file
-  Then the preview of that route opens, with Follow route and Save route
+  When the rider taps Import GPX file and picks `3` GPX files
+  Then the preview of the first opens, and after it is closed or saved the next one, with Follow route and Save route
 
 Scenario: opening a file that is not a route
   Given a PDF renamed to `.gpx` is opened with Retrail

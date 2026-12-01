@@ -6,6 +6,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:open_file_handler/open_file_handler.dart';
 
+/// More files than this in one pick are ignored.
+const int maxPicked = 20;
+
 /// A file another app opened or sent to Retrail. Only its content is used;
 /// its name never is (#169).
 class IncomingRouteFile {
@@ -100,11 +103,11 @@ class OpenFileHandlerSource implements IncomingFileSource {
     return controller.stream;
   }
 
-  /// The picker copies the chosen file into the app's temporary folder, so
-  /// the copy is ours to delete after the read.
+  /// The picker copies the chosen files into the app's temporary folder, so
+  /// the copies are ours to delete after the read. At most [maxPicked] count.
   @override
   Future<void> pickFile() async {
-    final file = await openFile(
+    final files = await openFiles(
       acceptedTypeGroups: const [
         XTypeGroup(
           label: 'GPX',
@@ -113,8 +116,9 @@ class OpenFileHandlerSource implements IncomingFileSource {
         ),
       ],
     );
-    if (file == null) return;
-    _controller?.add(IncomingRouteFile(path: file.path, isLocalCopy: true));
+    for (final file in files.take(maxPicked)) {
+      _controller?.add(IncomingRouteFile(path: file.path, isLocalCopy: true));
+    }
   }
 
   @override
