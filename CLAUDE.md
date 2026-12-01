@@ -20,6 +20,12 @@ process: EXACT handoff for `lib/domain`, test disciplines, tasks vs. GitHub issu
 - **German copy:** `lib/l10n/glossary_de.md`.
 - **Release and store:** `docs/android-release.md`, `docs/play-store.md`, `docs/ios-sideloading.md`.
 
+## Feature requests
+
+Every feature request goes through the `grilling` skill first (`/grill-me`), before spec, issue, branch or
+code. The rule lives in `.specdd/bootstrap.project.md`, "New feature workflow", step 0. The skills are
+copied from `mattpocock/skills` (MIT, `skills/productivity`).
+
 ## Keep it current
 
 A change that alters behaviour, structure or a rule updates the governing `.sdd` (or
