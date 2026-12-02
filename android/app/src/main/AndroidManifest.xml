@@ -70,6 +70,9 @@
                 <data android:mimeType="application/x-gpx"/>
                 <data android:mimeType="text/xml"/>
                 <data android:mimeType="application/xml"/>
+                <!-- Several rides share as one ZIP of GPX files. -->
+                <data android:mimeType="application/zip"/>
+                <data android:mimeType="application/x-zip-compressed"/>
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
@@ -88,6 +91,8 @@
                 <data android:mimeType="application/x-gpx"/>
                 <data android:mimeType="text/xml"/>
                 <data android:mimeType="application/xml"/>
+                <data android:mimeType="application/zip"/>
+                <data android:mimeType="application/x-zip-compressed"/>
             </intent-filter>
         </activity>
         <!-- flutter_foreground_task recording service. Android 14+ requires the

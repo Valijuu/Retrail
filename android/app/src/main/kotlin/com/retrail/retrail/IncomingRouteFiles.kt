@@ -35,6 +35,7 @@ class IncomingRouteFiles(private val activity: Activity) {
         private const val MAX_PICKED = 20
         private val PICK_TYPES = arrayOf(
             "application/gpx+xml", "application/octet-stream", "text/xml", "application/xml",
+            "application/zip", "application/x-zip-compressed",
         )
     }
 

@@ -38,6 +38,21 @@ Must:
   Reading and then writing a route and reading it again gives the same title, activity type and points
     (to `6` decimals).
 
+  A ZIP archive of GPX files is read in memory only (@readZipRoutes). Nothing is written to disk, and no name,
+    path or comment inside the archive is used: only its entries' bytes. The archive itself is at most `20` MB
+    (the same cap as a file); a larger one is too large.
+  An archive has at most `20` file entries (folders and `__MACOSX` or `._` entries do not count and are not
+    read); more is too large. Each entry is inflated with a hard cap of `20` MB and all entries together `60` MB,
+    counted on the bytes really produced, never on the sizes the archive declares. The first byte over a cap
+    stops the read and the whole archive is too large.
+  Only stored and deflate entries are read. An encrypted entry, a nested archive, an entry that does not inflate,
+    and any other method read as not a GPX file, per entry; the others are still read. ZIP64, a split archive and
+    an archive without a readable central directory are not a GPX file. Every entry that is read goes through the
+    same GPX reader, in an isolate.
+  The writer builds one ZIP from several GPX files: deflate (or stored when that is smaller), UTF-8 names, unique
+    names, `20` entries at most. A set that the import would refuse (over `60` MB of GPX, or an archive over `20` MB)
+    is not written; the share fails with the usual message.
+
 Must not:
   Resolve entities or DTDs, read the network or other files, or keep the original file name.
   Run code, open links or trust any text from the file.
@@ -46,6 +61,16 @@ Scenario: a file from another app
   Given a GPX file with a `trk`, two `trkseg` of `100` points each and `ele` and `time` on every point
   When it is read
   Then the route has `200` points in file order, no activity type, and the elevation and time are ignored
+
+Scenario: a ZIP bomb
+  Given an archive whose entry declares `1` KB but inflates to more than `20` MB
+  When it is read
+  Then the read stops at `20` MB of produced bytes and the archive is too large
+
+Scenario: a ZIP with a stranger inside
+  Given an archive with `2` GPX files, a folder, a text file and an encrypted entry
+  When it is read
+  Then the `2` routes are read, the text file and the encrypted entry read as not a GPX file, the folder is skipped
 
 Scenario: an XML bomb
   Given a file that declares nested entities and uses the last one

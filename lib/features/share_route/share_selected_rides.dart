@@ -16,14 +16,15 @@ import '../../domain/ride_title.dart';
 import '../../l10n/app_localizations.dart';
 import '../onboarding/activity_type_ui.dart';
 import 'ride_route_file.dart';
+import 'ride_routes_zip.dart';
 import 'route_file_sharer.dart';
 import 'shared_rides_dialogs.dart';
 
 /// A selected ride with its stats, as the History selection holds it.
 typedef SelectedRide = ({Ride ride, RideStats stats});
 
-/// Shares the selected rides, one GPX file per ride, in one share sheet
-/// (#169). At most [ExportSelection.maxRides] go out; rides that cannot be
+/// Shares the selected rides in one share sheet (#169): one ride as a GPX
+/// file, two or more as one ZIP of GPX files. At most [ExportSelection.maxRides] go out; rides that cannot be
 /// shared are left out, and when any are, a message lists them with title and
 /// details before anything is sent. Returns whether a share sheet was opened.
 Future<bool> shareSelectedRides(
@@ -87,18 +88,27 @@ Future<bool> shareSelectedRides(
 
   try {
     final folder = directory ?? await getTemporaryDirectory();
-    final paths = <String>[];
-    for (final r in selection.shared) {
-      final points = loaded[r.ride.rideId] ?? const <LatLng>[];
-      paths.add(
-        await writeRideRouteFileFromPoints(
-          ride: r.ride,
-          points: points,
-          directory: folder,
-          locale: locale,
-        ),
-      );
-    }
+    final routes = [
+      for (final r in selection.shared)
+        (ride: r.ride, points: loaded[r.ride.rideId] ?? const <LatLng>[]),
+    ];
+    // One ride stays a GPX file; two or more travel as one ZIP.
+    final paths = routes.length == 1
+        ? [
+            await writeRideRouteFileFromPoints(
+              ride: routes.single.ride,
+              points: routes.single.points,
+              directory: folder,
+              locale: locale,
+            ),
+          ]
+        : [
+            await writeRidesZipFile(
+              rides: routes,
+              directory: folder,
+              locale: locale,
+            ),
+          ];
     await sharer.shareFiles(paths, origin: origin);
     return true;
   } on Object {

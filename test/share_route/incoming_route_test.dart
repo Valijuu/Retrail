@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:retrail/core/theme/app_theme.dart';
 import 'package:retrail/data/db/app_database.dart';
 import 'package:retrail/data/gpx/gpx_reader.dart';
+import 'package:retrail/data/gpx/zip_writer.dart';
 import 'package:retrail/data/repositories/data_providers.dart';
 import 'package:retrail/data/repositories/preferences_repository.dart';
 import 'package:retrail/data/repositories/saved_route_repository.dart';
@@ -57,7 +58,7 @@ void main() {
       final read = await readIncomingRoute(
         IncomingRouteFile(path: file.path, isLocalCopy: true),
       );
-      expect(read, isA<GpxRoute>());
+      expect(read.single, isA<GpxRoute>());
       expect(file.existsSync(), isFalse);
     });
 
@@ -74,7 +75,20 @@ void main() {
       final read = await readIncomingRoute(
         IncomingRouteFile(path: file.path, isLocalCopy: true),
       );
-      expect((read as GpxRejected).failure, GpxFailure.notGpx);
+      expect((read.single as GpxRejected).failure, GpxFailure.notGpx);
+      expect(file.existsSync(), isFalse);
+    });
+
+    test('a ZIP gives one read per route and its cache copy goes', () async {
+      final zip = writeZip([
+        (name: 'a.gpx', bytes: utf8.encode(_gpx(5, name: 'A'))),
+        (name: 'b.gpx', bytes: utf8.encode(_gpx(6, name: 'B'))),
+      ]);
+      final file = write('z.bin', zip);
+      final read = await readIncomingRoute(
+        IncomingRouteFile(path: file.path, isLocalCopy: true),
+      );
+      expect([for (final r in read) (r as GpxRoute).route.title], ['A', 'B']);
       expect(file.existsSync(), isFalse);
     });
 
@@ -82,7 +96,7 @@ void main() {
       final read = await readIncomingRoute(
         IncomingRouteFile(path: '${dir.path}/none.gpx', isLocalCopy: true),
       );
-      expect((read as GpxRejected).failure, GpxFailure.notGpx);
+      expect((read.single as GpxRejected).failure, GpxFailure.notGpx);
     });
 
     test(
@@ -95,7 +109,7 @@ void main() {
         final read = await readIncomingRoute(
           IncomingRouteFile(path: file.path, isLocalCopy: false),
         );
-        expect((read as GpxRoute).route.title, '../../x');
+        expect((read.single as GpxRoute).route.title, '../../x');
       },
     );
   });
@@ -318,6 +332,32 @@ void main() {
       expect(find.text('Save (3)'), findsOneWidget);
       // One list, not three previews.
       expect(find.text('Follow route'), findsNothing);
+    });
+
+    testWidgets('one ZIP with three routes opens the import list', (
+      tester,
+    ) async {
+      final source = await pump(tester);
+      final zip = writeZip([
+        (name: '1.gpx', bytes: utf8.encode(_gpx(30, name: 'First'))),
+        (name: '2.gpx', bytes: utf8.encode(_gpx(40, name: 'Second'))),
+        (name: '3.gpx', bytes: utf8.encode(_gpx(50, name: 'Third'))),
+      ]);
+      await deliver(tester, source, write('routes.zip', zip));
+      expect(find.text('3 routes found'), findsOneWidget);
+      expect(find.text('Save (3)'), findsOneWidget);
+    });
+
+    testWidgets('a ZIP with one route opens the preview, like a file', (
+      tester,
+    ) async {
+      final source = await pump(tester);
+      final zip = writeZip([
+        (name: '1.gpx', bytes: utf8.encode(_gpx(30, name: 'Only'))),
+      ]);
+      await deliver(tester, source, write('one.zip', zip));
+      expect(find.text('Only'), findsOneWidget);
+      expect(find.text('Follow route'), findsOneWidget);
     });
 
     testWidgets('Save (n) stores exactly the ticked routes', (tester) async {

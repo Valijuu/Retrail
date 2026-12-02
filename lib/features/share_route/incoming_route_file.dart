@@ -111,8 +111,12 @@ class OpenFileHandlerSource implements IncomingFileSource {
       acceptedTypeGroups: const [
         XTypeGroup(
           label: 'GPX',
-          extensions: ['gpx'],
-          uniformTypeIdentifiers: ['com.topografix.gpx', 'public.xml'],
+          extensions: ['gpx', 'zip'],
+          uniformTypeIdentifiers: [
+            'com.topografix.gpx',
+            'public.xml',
+            'public.zip-archive',
+          ],
         ),
       ],
     );

@@ -9,6 +9,7 @@ import 'package:retrail/core/theme/app_theme.dart';
 import 'package:retrail/data/db/app_database.dart';
 import 'package:retrail/data/db/trackpoint_dao.dart';
 import 'package:retrail/data/gpx/gpx_reader.dart';
+import 'package:retrail/data/gpx/zip_reader.dart';
 import 'package:retrail/data/repositories/data_providers.dart';
 import 'package:retrail/data/repositories/trackpoint_repository.dart';
 import 'package:retrail/domain/ride_stats.dart';
@@ -133,23 +134,39 @@ void main() {
     return result;
   }
 
-  testWidgets('rides that can all go are shared at once, one file each', (
+  testWidgets('several rides go as one ZIP that the import reads again', (
     tester,
   ) async {
     final result = await run(
       tester,
       [_ride(1), _ride(2), _ride(3)],
-      {1: 5, 2: 5, 3: 5},
+      {1: 5, 2: 6, 3: 7},
     );
     expect(result, isTrue);
     expect(sharer.calls, hasLength(1));
-    final paths = sharer.calls.single;
-    expect(paths, hasLength(3));
-    expect(paths.toSet(), hasLength(3));
-    for (final path in paths) {
-      expect(readGpxBytes(File(path).readAsBytesSync()), isA<GpxRoute>());
-    }
+    final path = sharer.calls.single.single;
+    expect(path, endsWith('.zip'));
+    expect(path, contains('retrail-routes-'));
+    final reads = readZipRoutes(File(path).readAsBytesSync());
+    expect(reads, hasLength(3));
+    expect(reads, everyElement(isA<GpxRoute>()));
+    expect(
+      [for (final r in reads) (r as GpxRoute).route.points.length],
+      [5, 6, 7],
+    );
     expect(find.text('Not all rides can be shared'), findsNothing);
+  });
+
+  testWidgets('one ride that can go stays a GPX file', (tester) async {
+    await run(tester, [_ride(1), _ride(2, route: false)], {1: 5});
+    await tester.tap(find.text('Share 1 ride'));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 300)),
+    );
+    await tester.pump();
+    final path = sharer.calls.single.single;
+    expect(path, endsWith('.gpx'));
+    expect(readGpxBytes(File(path).readAsBytesSync()), isA<GpxRoute>());
   });
 
   testWidgets('rides with one point or no route are listed and left out', (
@@ -223,7 +240,10 @@ void main() {
       () => Future<void>.delayed(const Duration(milliseconds: 600)),
     );
     await tester.pump();
-    expect(sharer.calls.single, hasLength(20));
+    // Twenty rides, one archive.
+    expect(sharer.calls.single.single, endsWith('.zip'));
+    final zip = File(sharer.calls.single.single).readAsBytesSync();
+    expect(readZipRoutes(zip), hasLength(20));
   });
 
   testWidgets('nothing that can go: it explains and sends nothing', (

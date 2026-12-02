@@ -34,10 +34,14 @@ Must:
     is left out, a message says so first and lists each one with title and details (activity, distance, date):
     those over the limit, and those with only one point or no route data. The rider can cancel or share the rest.
     With no ride that can be shared, the button does nothing but explain. Selecting and deleting are never limited.
-  The share sheet needs no account and the app sends nothing to a server.  The share sheet needs no account and the app sends nothing to a server.
+  The share sheet needs no account and the app sends nothing to a server.
 
-  Retrail offers itself for GPX files: on Android for opening `content` addresses of the types `application/gpx+xml`, `application/gpx`, `application/x-gpx+xml`, `application/x-gpx`, `text/xml` and `application/xml` (many apps send GPX as plain XML), and `application/octet-stream` (WhatsApp and file managers hand a GPX over as "any file" under a number-like address; a file that is no GPX only shows the message). Only `content` addresses are taken and for the
-    share sheet (the same GPX and XML types); on iOS as a viewer of the type `com.topografix.gpx`, opened in place.
+  Retrail offers itself for GPX files. On Android, for opening only `content` addresses, of the types
+    `application/gpx+xml`, `application/gpx`, `application/x-gpx+xml`, `application/x-gpx`, `text/xml` and
+    `application/xml` (many apps send GPX as plain XML), `application/zip` and `application/x-zip-compressed`, and
+    `application/octet-stream` (WhatsApp and file managers hand a file over as "any file" under a number-like
+    address; a file that is no GPX only shows the message). For the share sheet, the same types without
+    `octet-stream`. On iOS as a viewer of the type `com.topografix.gpx` and of ZIP archives, opened in place.
   The Routes view has an Import GPX file button, so a route can come in from inside the app, not only through the
     system's open and share handoff. It opens the system's file picker (any file; the content decides, not the
     name) and the chosen file takes the same road as an opened one: the bounded copy, the strict read, the preview.
@@ -51,7 +55,7 @@ Must:
     greyed, with the reason, and cannot be ticked. A tap on a row opens that route's preview, which only closes.
     Save (n) stores exactly the ticked routes: a route without an activity gets the last used one, no question per
     route. Afterwards one line says how many were saved. Select none / all toggles every route that can be ticked.
-  A file that opens or is sent to the app is read once with @readGpxStream. On Android the app copies it itself
+  A file that opens or is sent to the app is read once with @readRouteFile. On Android the app copies it itself
     (`IncomingRouteFiles.kt`), only from `content` addresses, into a new uniquely named cache file of at most
     `20` MB + `1` byte, so a huge file never fills the cache and two files with the same name never meet; an
     unreadable one becomes an empty copy that reads as not a GPX file. The copy is deleted after the read, and copies
@@ -81,6 +85,8 @@ Must:
   A long press on a saved route starts a selection like History's: a bar with close, the count, select all and
     delete; a tap toggles a route; delete asks first, naming how many; close or back ends the selection. The
     import button and the intro text are not shown while selecting.
+  Two or more selected rides share as one ZIP of GPX files (one `.gpx` stays a `.gpx`). The import takes a ZIP the
+    same way as a GPX file, under the limits of the GPX spec; each route in it is a row of the import list.
   Saved routes are not rides: they are their own list and never reach the History list, the stats, the map, the
     filters or a ride count. Saving keeps the whole line exactly.
   The History tab has a third view, Routes, next to List and Map. It lists the saved routes newest first with
@@ -128,6 +134,11 @@ Scenario: deleting several saved routes
   When the rider long-presses one, taps `2` more and confirms delete
   Then those `3` are gone and `2` remain
 
+Scenario: sharing and importing a ZIP
+  Given `3` rides that can be shared
+  When the rider shares them
+  Then one ZIP with `3` GPX files goes to the share sheet, and opening it in Retrail lists `3` routes
+
 Scenario: opening the same file twice
   Given a route was saved
   When the same file is opened again
@@ -156,7 +167,8 @@ Tasks:
   [x] #169 Slice 2 Android device check (Pixel 7, debug app, 2026-12-01): cold start and warm start with a GPX from a content address show the preview, a second file waits behind it, a file that is no route shows the message, one task and one activity stay, the cache copy is gone.
   [x] #169 Routes view like History (date groups, selection, delete several), activity dropdown.
   [x] #169 Import list for several files with Save (n), and the multi-ride share in the History selection mode.
-  [ ] #169 ZIP: several rides share as one ZIP, the import reads ZIP (see the ZIP rules once they are written).
+  [x] #169 ZIP: several rides share as one ZIP, the import reads ZIP (limits in the GPX spec).
+  [!] #169 ZIP on a device: open a ZIP from a messenger and from the picker; the share sheet with two real rides (not tried, it would share real routes).
   [x] #169 Import GPX file button in the Routes view (system picker, same bounded road).
   [!] #169 Device check of the import button on Android and iOS (the iOS picker needs the iOS workflow).
   [ ] #171 iOS: a file that is not opened in place is copied by the plugin without a size limit before the Dart cap.

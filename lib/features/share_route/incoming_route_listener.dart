@@ -76,10 +76,14 @@ class _IncomingRouteListenerState extends ConsumerState<IncomingRouteListener> {
         // Everything that has arrived is one batch.
         final batch = _waiting.toList();
         _waiting.clear();
-        // Read side by side: each file is parsed in its own isolate.
-        final reads = await Future.wait([
-          for (final file in batch) readIncomingRoute(file),
-        ]);
+        // Read side by side: each file is parsed in its own isolate. A ZIP
+        // gives several routes; all of them are one batch.
+        final reads = [
+          for (final list in await Future.wait([
+            for (final file in batch) readIncomingRoute(file),
+          ]))
+            ...list,
+        ];
         if (!mounted) return;
         try {
           if (reads.length == 1) {

@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:retrail/data/gpx/gpx_reader.dart';
+import 'package:retrail/data/gpx/route_file_reader.dart';
+import 'package:retrail/data/gpx/zip_writer.dart';
 import 'package:retrail/data/gpx/gpx_writer.dart';
 import 'package:retrail/domain/activity_type.dart';
 import 'package:retrail/domain/heading.dart' show LatLng;
@@ -299,7 +301,7 @@ void main() {
     });
   });
 
-  group('readGpxStream', () {
+  group('readRouteFile', () {
     test('a stream over 20 MB is rejected and the read stops', () async {
       var pulled = 0;
       Stream<List<int>> chunks() async* {
@@ -309,17 +311,27 @@ void main() {
         }
       }
 
-      final result = await readGpxStream(chunks());
-      expect(_failure(result), GpxFailure.tooLarge);
+      final result = await readRouteFile(chunks());
+      expect(_failure(result.single), GpxFailure.tooLarge);
       expect(pulled, lessThanOrEqualTo(22));
     });
 
     test('a small stream is read like its bytes', () async {
       final bytes = utf8.encode(writeGpx(_route()));
-      final result = await readGpxStream(
+      final result = await readRouteFile(
         Stream.fromIterable([bytes.sublist(0, 10), bytes.sublist(10)]),
       );
-      expect(result, isA<GpxRoute>());
+      expect(result.single, isA<GpxRoute>());
+    });
+
+    test('a ZIP is told by its bytes, whatever the name', () async {
+      final zip = writeZip([
+        (name: 'a.gpx', bytes: utf8.encode(writeGpx(_route()))),
+        (name: 'b.gpx', bytes: utf8.encode(writeGpx(_route()))),
+      ]);
+      final result = await readRouteFile(Stream.value(zip));
+      expect(result, hasLength(2));
+      expect(result, everyElement(isA<GpxRoute>()));
     });
   });
 }
