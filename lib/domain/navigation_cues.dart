@@ -107,8 +107,8 @@ const double shortRouteM = 3000;
 
 /// A gap under this is "level"; up to [gapMaxMs] it is spoken in steps of
 /// [gapStepMs]; above it, "more than a minute".
-const int levelBelowMs = 5000;
-const int gapStepMs = 10000;
+const int levelBelowMs = 2500;
+const int gapStepMs = 5000;
 const int gapMaxMs = 60000;
 
 /// Milliseconds in a second, metres in a kilometre.

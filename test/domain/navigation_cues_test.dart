@@ -256,7 +256,26 @@ void main() {
       ]);
     });
 
-    test('gap examples — +3 level, -58 ahead 60, +61 behind more', () {
+    test(
+      'gap examples — +2 level, +3 behind 5, -58 ahead 60, +61 behind more',
+      () {
+        List<String> gap(int routeTimeMs) {
+          final rig = _Rig(6000, best: true)..at(900);
+          return rig
+              .at(1000, atMs: 100000, routeTimeMs: routeTimeMs)
+              .skip(1)
+              .toList();
+        }
+
+        expect(gap(102000), ['level']);
+        expect(gap(103000), ['behind_5']);
+        expect(gap(42000), ['ahead_60']);
+        expect(gap(161000), ['behind_more']);
+        expect(gap(39000), ['ahead_more']);
+      },
+    );
+
+    test('rounding to 5 s — 2.4 level, 2.5 → 5, 7.4 → 5, 7.5 → 10', () {
       List<String> gap(int routeTimeMs) {
         final rig = _Rig(6000, best: true)..at(900);
         return rig
@@ -265,25 +284,10 @@ void main() {
             .toList();
       }
 
-      expect(gap(103000), ['level']);
-      expect(gap(42000), ['ahead_60']);
-      expect(gap(161000), ['behind_more']);
-      expect(gap(39000), ['ahead_more']);
-    });
-
-    test('rounding to 10 s — 4.9 level, 5 → 10, 14.9 → 10, 15 → 20', () {
-      List<String> gap(int routeTimeMs) {
-        final rig = _Rig(6000, best: true)..at(900);
-        return rig
-            .at(1000, atMs: 100000, routeTimeMs: routeTimeMs)
-            .skip(1)
-            .toList();
-      }
-
-      expect(gap(104900), ['level']);
-      expect(gap(105000), ['behind_10']);
-      expect(gap(114900), ['behind_10']);
-      expect(gap(115000), ['behind_20']);
+      expect(gap(102400), ['level']);
+      expect(gap(102500), ['behind_5']);
+      expect(gap(107400), ['behind_5']);
+      expect(gap(107500), ['behind_10']);
     });
 
     test('a route under 3 km compares every 500 m', () {
@@ -366,7 +370,7 @@ void main() {
 
       expect(rig.at(5990, atMs: 599000, routeTimeMs: 612000, finished: true), [
         'finish',
-        'behind_10',
+        'behind_15',
       ]);
     });
 

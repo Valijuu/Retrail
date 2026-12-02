@@ -20,8 +20,9 @@ loops, pauses), and a wrong spoken value is worse than none.
   ends in silence, never in a guess.
 - **Fixed marks, whole-sentence clips.** Distance marks `5` km, `2` km, `1` km, `500` m, `100` m, `50` m and
   the finish; the time comparison every kilometre (every `500` m on a route under `3` km) and at the
-  finish. The gap to the best ride is spoken in `10` s steps up to `60` s, then "more than a minute", and
-  "level" under `5` s (GPS noise makes finer steps untrue, see the cue simulation). Without a best ride, long routes get "x kilometres left" every `5` km instead. About `33`
+  finish. The gap to the best ride is spoken in `5` s steps up to `60` s, as "about x seconds" (the voice says it is a
+  rounded value), then "more than a minute", and "level" under `2.5` s (GPS noise makes finer steps untrue,
+  see the cue simulation; the user chose `5` s with "about" over `10` s and over one-second steps). Without a best ride, long routes get "x kilometres left" every `5` km instead. About `45`
   clips per language.
 - **Same voices as the countdown.** The Azure clips of the countdown (`de-DE-KatjaNeural`,
   `en-GB-LibbyNeural`), generated on the paid tier, played through the countdown's audio settings (music
@@ -47,7 +48,7 @@ loops, pauses), and a wrong spoken value is worse than none.
 The cue simulation (`/test/domain/navigation_cues_scenarios_test.dart`) rides seeded best rides and follows
 through the real follow tracker and the planner under five GPS noise models, and compares every spoken cue with
 the truth. It showed that GPS noise alone makes a time gap uncertain by about 2 s (median) to 7 s (95 %), so the
-gap is spoken in `10` s steps, not `5` s. It also found the tracker's own inaccuracy on out-and-back routes (#175).
+gap is spoken in steps of `5` s with "about", not by the second. It also found the tracker's own inaccuracy on out-and-back routes (#175).
 
 ## Rejected alternatives
 

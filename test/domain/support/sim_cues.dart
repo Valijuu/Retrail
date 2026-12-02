@@ -25,10 +25,9 @@ const cueMarkSlackM = 40.0;
 /// up to this far off, and so is the mark (#175).
 const cueMarkSlackSameRoadM = 70.0;
 
-/// A spoken gap may be this far from the true gap: one step of the spoken
-/// scale plus half a step for the rounding. The GPS noise inside this is
-/// reported separately (its 95 % bound is asserted).
-const cueGapSlackS = 1.5 * gapStepMs / 1000;
+/// A spoken gap may be this far from the true gap (the spec's 15 s): the
+/// rounding to 5 s plus the GPS noise, whose 95 % bound is asserted separately.
+const cueGapSlackS = 15.0;
 
 /// The rider presses flip this long after a turnaround.
 const cueFlipDelayMs = 3000;

@@ -2,7 +2,7 @@
 
 Spoken cues of the navigation announcements (#166): the remaining distance, the time against the best
 ride, route left and back, the finish and the end of the time comparison. One file per clip id of
-`lib/navigation/navigation_clip.dart`, in `de` and `en` (34 each).
+`lib/navigation/navigation_clip.dart`, in `de` and `en` (46 each).
 
 Same source, voices, licence terms and disclosure as the countdown clips: see
 `../countdown/README.md`.

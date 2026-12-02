@@ -31,8 +31,8 @@ Must:
     the origin is the first point reached in a normal step at which the best ride has a split. A loop gets no
     time comparison.
   Turning around (the follow's direction changes) turns the time comparison off until the finish and starts a
-    fresh baseline for the distance marks. Under `5` s (unrounded) it is "level";
-    from `5` up to `60` s it is "ahead" or "behind" by the gap rounded to `10` s; above `60` s (unrounded) it is
+    fresh baseline for the distance marks. Under `2.5` s (unrounded) it is "level";
+    from `2.5` up to `60` s it is "ahead" or "behind" by the gap rounded to `5` s (spoken "about"); above `60` s (unrounded) it is
     "ahead" or "behind" by more than a minute.
   Silence while the direction is undecided, before the route is joined, while the fix is older than `10` s or
     worse than `30` m, and while a mark has no split.
