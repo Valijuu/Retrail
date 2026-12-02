@@ -70,6 +70,7 @@ class _Rig {
     int fixAgeMs = 0,
     double accuracyM = 5,
     double? remainingM,
+    bool? finished,
   }) {
     final clock = atMs ?? (alongM * 100).round();
     final progress = RouteProgress(
@@ -77,7 +78,7 @@ class _Rig {
       remainingM: remainingM ?? lengthM - alongM,
       offsetM: off ? 80 : 2,
       isOffRoute: off,
-      isFinished: !off && (remainingM ?? lengthM - alongM) <= 0,
+      isFinished: finished ?? (!off && (remainingM ?? lengthM - alongM) <= 0),
       hasJoined: joined,
     );
     return planner
@@ -350,6 +351,81 @@ void main() {
       final rig = _Rig(6000, best: true)..at(5900);
 
       expect(rig.at(6000, routeTimeMs: 612000), ['finish', 'behind_10']);
+    });
+
+    test('the screen\'s finish radius is too early to speak (29 m left)', () {
+      final rig = _Rig(6000)..at(5900);
+
+      expect(rig.at(5971, atMs: 597100, finished: true), ['remaining_50']);
+      expect(rig.at(5979, atMs: 597900, finished: true), isEmpty);
+    });
+
+    test('spoken within 10 m of the end, with the gap', () {
+      final rig = _Rig(6000, best: true)..at(5900);
+      rig.at(5971, atMs: 597100, finished: true);
+
+      expect(rig.at(5990, atMs: 599000, routeTimeMs: 612000, finished: true), [
+        'finish',
+        'behind_10',
+      ]);
+    });
+
+    test(
+      'no gap at the finish when the best ride dwelled in its last metres',
+      () {
+        final rig = _Rig(
+          6000,
+          bestSplits: bestSplitsFor(
+            direction: FollowDirection.forward,
+            routeLengthM: 6000,
+            isLoop: false,
+            candidates: [
+              BestCandidate(
+                ride: const RouteGroupRide(
+                  rideId: 1,
+                  timestampMs: 0,
+                  durationMs: 700000,
+                ),
+                isOriginal: true,
+                samples: const [
+                  (alongM: 0, atMs: 0),
+                  (alongM: 5980, atMs: 600000),
+                  (alongM: 5992, atMs: 650000),
+                  (alongM: 6000, atMs: 700000),
+                ],
+              ),
+            ],
+          ),
+        )..at(5900);
+
+        expect(
+          rig.at(5985, atMs: 610000, routeTimeMs: 610000, finished: true),
+          ['finish'],
+        );
+      },
+    );
+
+    test('stopped 25 m short for 10 s — still spoken', () {
+      final rig = _Rig(6000)..at(5900);
+      rig.at(5975, atMs: 597500, finished: true);
+
+      expect(rig.at(5975, atMs: 602000, finished: true), isEmpty);
+      expect(rig.at(5976, atMs: 607500, finished: true), ['finish']);
+    });
+
+    test('standing still 25 m short is not enough before 10 s', () {
+      final rig = _Rig(6000)..at(5900);
+      rig.at(5975, atMs: 597500, finished: true);
+
+      expect(rig.at(5975, atMs: 604000, finished: true), isEmpty);
+    });
+
+    test('GPS creep near the end does not reset the standstill', () {
+      final rig = _Rig(6000)..at(5900);
+      rig.at(5975, atMs: 597500, finished: true);
+      rig.at(5976, atMs: 600000, finished: true);
+
+      expect(rig.at(5977, atMs: 608000, finished: true), ['finish']);
     });
 
     test('nothing after the finish', () {

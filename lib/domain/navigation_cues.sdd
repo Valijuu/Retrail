@@ -49,8 +49,11 @@ Must:
     Two fixes with the same time are a jump that keeps it. The distance marks go on.
   A mark counts only once progress passes the furthest point reached; going back never repeats a mark.
   The best ride is compared only in the follow's own direction; without one only distance cues exist.
-  The finish cue comes once, when @RouteProgress says finished, and replaces any mark of that step; with a best
-    ride it carries the gap, without one only the finish. Nothing is announced after it.
+  The finish cue comes once, when @RouteProgress says finished and the rider is within `10` m of the end, or
+    within the finish radius and stood still for `10` s (stopped a little short); the screen's finish radius
+    alone (`30` m) is too early to speak. It replaces any mark of that step; with a best ride it carries the
+    gap, except when that ride took more than `5` s for its last metres (it dwelled), without one only the
+    finish. Nothing is announced after it.
   When the time comparison ends in the middle of a ride (route left, a shortcut, a turnaround), the rider is
     told once: the clip `time_off`, appended to "route left" when that is the reason. It is not told when there
     was no comparison to end (a loop, no best ride) or when it had already ended. The planner exposes the state

@@ -62,6 +62,21 @@ const double rejoinPaceFactor = 1.5;
 /// a fast step within this is not taken for a shortcut.
 const int cueCatchUpMs = 180000;
 
+/// "Finish reached" is spoken within this of the route's end, not at the
+/// finish radius of the screen: at walking pace that radius is 20 s early.
+const double navigationFinishRadiusM = 10;
+
+/// At the finish, the gap is left out when the best ride took longer than
+/// this for the last metres.
+const int navigationFinishDwellMs = 5000;
+
+/// Or within the finish radius once the rider stood still this long.
+const int navigationSettleMs = 10000;
+
+/// Less progress than this over the furthest point is standing still (GPS
+/// noise creeps along the route).
+const double settleProgressM = 2;
+
 /// Longer than this between two usable fixes is a gap, and a jump.
 const int cueFixGapMs = 10000;
 
@@ -185,6 +200,7 @@ class NavigationCuePlanner {
   int? _firstAtMs;
   ({double doneM, int routeTimeMs})? _origin;
   int? _lastGapAtMs;
+  int? _lastProgressAtMs;
   bool _wasOff = false;
   bool _resumed = false;
   final bool isLoop;
@@ -228,7 +244,7 @@ class NavigationCuePlanner {
     if (furthestM != null) {
       final jumped = _jumped(frame, doneM);
       if (!jumped) _origin ??= _originAt(furthestM, _furthestRouteTimeMs);
-      if (progress.isFinished) {
+      if (progress.isFinished && _arrived(frame, doneM)) {
         _finished = true;
         cues.add(_finish(frame, doneM));
       } else if (!jumped && doneM > furthestM) {
@@ -241,6 +257,9 @@ class NavigationCuePlanner {
     if (furthestM == null || doneM > furthestM) {
       _furthestM = doneM;
       _furthestRouteTimeMs = frame.routeTimeMs;
+    }
+    if (furthestM == null || doneM > furthestM + settleProgressM) {
+      _lastProgressAtMs = frame.atMs;
     }
     _lastOnM = doneM;
     _lastOnAtMs = frame.atMs;
@@ -332,6 +351,18 @@ class NavigationCuePlanner {
     return _wasOff || frame.atMs - fromMs > cueFixGapMs;
   }
 
+  /// The rider is at the end for the voice: within [navigationFinishRadiusM] of
+  /// it, or within the finish radius and standing still for [navigationSettleMs]
+  /// (stopped a little short of the end).
+  bool _arrived(NavigationFrame frame, double doneM) {
+    final remainingM = routeLengthM - doneM;
+    if (remainingM <= navigationFinishRadiusM) return true;
+    final progressAt = _lastProgressAtMs;
+    return remainingM <= followFinishRadiusM &&
+        progressAt != null &&
+        frame.atMs - progressAt >= navigationSettleMs;
+  }
+
   /// Ends the time comparison; true when it had been running, so the rider is
   /// told once.
   bool _endTime(TimeOffReason reason) {
@@ -374,7 +405,12 @@ class NavigationCuePlanner {
   }
 
   NavigationCue _finish(NavigationFrame frame, double doneM) {
-    final gap = _gapAt(doneM, frame);
+    // The best ride may dwell in the last metres (it stood at the end before it
+    // stopped recording); the spot we compare at is then not the finish time.
+    final dwellMs = best?.elapsedMs(doneM, routeLengthM);
+    final gap = dwellMs != null && dwellMs > navigationFinishDwellMs
+        ? null
+        : _gapAt(doneM, frame);
     return NavigationCue(NavigationCueKind.distance, [
       finishClip,
       if (gap != null) gapClip(gap),

@@ -89,6 +89,7 @@ typedef CueSetup = ({
   int? shortcutAtMs,
   int? turnAtMs,
   bool smallShortcut,
+  bool finishExpected,
 });
 
 class CueScenario {
@@ -147,7 +148,7 @@ CueScenario _whole(SimRoute route, FollowDirection d, {bool withBest = true}) {
         route,
         Plan(s0)
           ..ride(to)
-          ..stand(3),
+          ..stand(12),
         v * _riderFactor(r),
         r,
       );
@@ -157,6 +158,7 @@ CueScenario _whole(SimRoute route, FollowDirection d, {bool withBest = true}) {
         shortcutAtMs: null,
         turnAtMs: null,
         smallShortcut: false,
+        finishExpected: true,
       );
     },
   );
@@ -189,6 +191,7 @@ CueScenario _mid(SimRoute route, FollowDirection d) => CueScenario(
       shortcutAtMs: null,
       turnAtMs: null,
       smallShortcut: false,
+      finishExpected: false,
     );
   },
 );
@@ -221,6 +224,7 @@ final _scenarios = <CueScenario>[
         shortcutAtMs: null,
         turnAtMs: null,
         smallShortcut: false,
+        finishExpected: false,
       );
     },
   ),
@@ -248,6 +252,7 @@ final _scenarios = <CueScenario>[
         shortcutAtMs: null,
         turnAtMs: null,
         smallShortcut: false,
+        finishExpected: false,
       );
     },
   ),
@@ -274,6 +279,7 @@ final _scenarios = <CueScenario>[
           shortcutAtMs: null,
           turnAtMs: null,
           smallShortcut: false,
+          finishExpected: false,
         );
       },
     ),
@@ -304,6 +310,7 @@ final _scenarios = <CueScenario>[
           shortcutAtMs: at,
           turnAtMs: null,
           smallShortcut: cut < 500,
+          finishExpected: false,
         );
       },
     ),
@@ -331,6 +338,7 @@ final _scenarios = <CueScenario>[
         shortcutAtMs: null,
         turnAtMs: turn,
         smallShortcut: false,
+        finishExpected: false,
       );
     },
   ),
@@ -355,6 +363,7 @@ CueRun _runOnce(CueScenario sc, NoiseModel noise, int seed) {
     shortcutAtMs: setup.shortcutAtMs,
     turnAtMs: setup.turnAtMs,
     smallShortcut: setup.smallShortcut,
+    finishExpected: setup.finishExpected,
   );
 }
 

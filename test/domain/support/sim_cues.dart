@@ -37,8 +37,9 @@ const cueFlipDelayMs = 3000;
 /// in this window is still fair.
 const cueTurnGraceMs = 10000;
 
-/// The finish may be spoken this far beyond the finish radius.
-const cueFinishSlackM = 25.0;
+/// The finish may be spoken this far beyond its radius: the tracker's own
+/// inaccuracy, as for the distance marks.
+const cueFinishSlackM = cueMarkSlackM;
 
 /// What a spoken cue can get wrong.
 enum CueFailure {
@@ -63,6 +64,9 @@ enum CueFailure {
 
   /// A shortcut or turnaround that never said the comparison ended.
   missingTimeOff,
+
+  /// A ride that really reached the end without "finish reached".
+  missingFinish,
 }
 
 /// One true fix of a ride: local position, unwrapped route metres, and the
@@ -176,6 +180,7 @@ CueRun runCues({
   int? shortcutAtMs,
   int? turnAtMs,
   bool smallShortcut = false,
+  bool finishExpected = false,
 }) {
   final run = CueRun();
   final lengthM = route.lengthM;
@@ -220,6 +225,7 @@ CueRun runCues({
   int? joinAt;
   final spoken = <String>{};
   var timeOffSpoken = 0;
+  var finishSpoken = false;
   var routeLeftSpoken = false;
   var flipped = false;
   var timeFair = fair && !route.isLoop;
@@ -306,9 +312,12 @@ CueRun runCues({
             run.fail(CueFailure.wrongMark, where);
           }
         } else if (clip == finishClip) {
+          finishSpoken = true;
           // As the follow suite allows: along the route, or as the crow flies
           // once nearly all of the route lies behind.
-          final reachM = followFinishRadiusM + cueFinishSlackM;
+          final reachM =
+              navigationFinishRadiusM +
+              (route.isSameRoad ? cueMarkSlackSameRoadM : cueFinishSlackM);
           final end = route.isLoop
               ? route.pointAt(rider[joinAt!].s)
               : route.pointAt(way == FollowDirection.forward ? lengthM : 0);
@@ -362,6 +371,9 @@ CueRun runCues({
         }
       }
     }
+  }
+  if (finishExpected && !finishSpoken) {
+    run.fail(CueFailure.missingFinish, 'the ride reached the end, no finish');
   }
   final mustEnd =
       ((shortcutAtMs != null && !smallShortcut) || turnAtMs != null) &&
