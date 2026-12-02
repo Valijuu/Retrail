@@ -10,7 +10,9 @@ Owns:
   ./navigation_session.dart
   ./best_ride_loader.dart
   ./platform_navigation_clip_player.dart
+  ./notification_permission.dart
   ./navigation_providers.dart
+  ./widgets/*.dart
   /test/navigation
 
 References:
@@ -78,13 +80,13 @@ Scenario: refused notifications on Android
   Then no cue is spoken and the ride records as usual
 
 Tasks:
-  [ ] #166 Follow screen: a chip while the time comparison is off (with the reason) or unavailable ("distance
+  [x] #166 Follow screen: a chip while the time comparison is off (with the reason) or unavailable ("distance
     only"), and a one-time snack bar when it ends; German and English copy, glossary entry.
   [x] #166 Spec reviewed by the owner.
   [x] #166 Pure cue planner and best splits (EXACT, `/lib/domain`).
   [x] #166 Announcer: queue, playback, clip lookup, session, providers (the controller runs for the process).
   [ ] #166 Clips generator `/tool/generate_navigation_clips.sh` and the clips in both languages.
-  [ ] #166 Switch, hint and permission handling in Settings; the refusal dialog text.
+  [x] #166 Switches, hint and permission handling in Settings; the refusal dialog text.
   [!] #166 Device check: a short recorded follow with Bluetooth headphones, music, screen off, a deliberate shortcut,
     a GPS gap and notifications refused (Android and iOS).
 

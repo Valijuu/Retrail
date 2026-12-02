@@ -106,12 +106,16 @@ class RideRecordingController {
   /// no-op prompt-wise), so [start] stays correct as a defense-in-depth fallback.
   Future<LocationStartAction> prepare() => _runGate();
 
+  /// Whether the last gate found the notification permission granted; the
+  /// start flow tells the rider what a refusal costs (#166).
+  bool notificationsGranted = true;
+
   /// Notification permission + location-services + location permission, returning
   /// the gate outcome. On [LocationStartAction.proceed] it also escalates to
   /// background ("Always") auth where the platform needs it for screen-off
   /// recording (iOS); no-op on Android. Shared by [prepare] and [start].
   Future<LocationStartAction> _runGate() async {
-    await _service.ensureNotificationPermission();
+    notificationsGranted = await _service.ensureNotificationPermission();
 
     final serviceEnabled = await _permissions.isLocationServiceEnabled();
     var permission = await _permissions.checkPermission();

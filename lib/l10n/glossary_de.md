@@ -74,3 +74,14 @@ English is the default and should read naturally (not a literal back-translation
 | Place search (map) | Ort suchen / Ort oder Adresse … |
 | Place search, no result | Kein Ort gefunden. |
 | Place search, down | Die Ortssuche ist gerade nicht verfügbar. |
+
+## Navigation announcements (#166)
+
+| Key | German |
+|---|---|
+| Section / switch | Navigationsansagen / Navigation ansagen |
+| Best-ride switch | Mit Bestzeit vergleichen |
+| Needs notifications | Braucht Benachrichtigungen. Tippen zum Erlauben. |
+| Notifications refused | Benachrichtigungen sind aus: Ohne sie funktionieren die Navigationsansagen nicht. |
+| Chip off / distance only | Zeitvergleich aus / Nur Entfernung |
+| Time comparison ended | Zeitvergleich beendet: Strecke verlassen / Abkürzung / Richtung gewechselt |

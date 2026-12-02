@@ -8,6 +8,7 @@ import '../../core/connectivity/connectivity_providers.dart';
 import '../../core/theme/theme_context.dart';
 import '../../core/widgets/status_bar_style.dart';
 import '../../l10n/app_localizations.dart';
+import '../../navigation/widgets/navigation_status.dart';
 import '../../tracking/location_permission.dart';
 import '../../tracking/permission_gate_dialog.dart';
 import '../../tracking/ride_recording_controller.dart';
@@ -198,6 +199,7 @@ class _ActiveRideScreenState extends ConsumerState<ActiveRideScreen> {
   @override
   Widget build(BuildContext context) {
     listenFollowReverseNotice(ref, context);
+    listenNavigationEnded(ref, context);
     ref.listen(rideTrackingStateProvider, (_, next) {
       final state = next.asData?.value;
       if (state != null) _onStateChange(state);
@@ -297,6 +299,8 @@ class _ActiveRideScreenState extends ConsumerState<ActiveRideScreen> {
                               totalM: following.track.lengthM,
                               reversed: following.isReversed,
                             ),
+                          if (following?.recording ?? false)
+                            const NavigationStatusChip(),
                         ],
                       ),
                     ),

@@ -238,6 +238,63 @@ void main() {
     },
   );
 
+  group('refused notifications (#166)', () {
+    testWidgets('with announcements on, the rider is told what it costs', (
+      tester,
+    ) async {
+      final recording = await pumpHome(
+        tester,
+        prefs: {'navigation_announcements_enabled': true},
+      );
+      recording.notificationsGranted = false;
+      await tester.tap(find.text('Start tracking'));
+      await _settle(tester);
+
+      expect(find.text('Notifications are off'), findsOneWidget);
+      expect(
+        find.textContaining("navigation announcements won't work"),
+        findsOneWidget,
+      );
+      expect(find.text('GET READY'), findsNothing);
+    });
+
+    testWidgets('closing the dialog still starts the countdown', (
+      tester,
+    ) async {
+      final recording = await pumpHome(
+        tester,
+        prefs: {'navigation_announcements_enabled': true},
+      );
+      recording.notificationsGranted = false;
+      await tester.tap(find.text('Start tracking'));
+      await _settle(tester);
+
+      await tester.tap(find.text('Close'));
+      await _settle(tester);
+
+      expect(find.text('GET READY'), findsOneWidget);
+    });
+
+    testWidgets('with announcements off, nothing is said', (tester) async {
+      final recording = await pumpHome(tester);
+      recording.notificationsGranted = false;
+      await tester.tap(find.text('Start tracking'));
+      await _settle(tester);
+
+      expect(find.text('Notifications are off'), findsNothing);
+      expect(find.text('GET READY'), findsOneWidget);
+    });
+
+    testWidgets('with notifications granted, nothing is said', (tester) async {
+      await pumpHome(tester, prefs: {'navigation_announcements_enabled': true});
+      await tester.tap(find.text('Start tracking'));
+      await _settle(tester);
+
+      expect(find.text('Notifications are off'), findsNothing);
+      expect(find.text('GET READY'), findsOneWidget);
+    });
+  });
+
   testWidgets('"Not now" starts the countdown and is remembered (#68)', (
     tester,
   ) async {

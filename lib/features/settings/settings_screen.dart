@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_shapes.dart';
 import '../../domain/activity_type.dart';
 import '../../l10n/app_localizations.dart';
+import '../../navigation/notification_permission.dart';
+import '../../tracking/tracking_providers.dart';
 import '../home/home_providers.dart';
 import '../onboarding/activity_tile.dart';
 import '../onboarding/activity_type_ui.dart';
@@ -34,6 +36,13 @@ class SettingsScreen extends ConsumerWidget {
         ref.watch(appLanguageProvider).asData?.value ?? AppLanguage.system;
     final countdownCue =
         ref.watch(countdownCueEnabledProvider).asData?.value ?? true;
+    final announce =
+        ref.watch(navigationAnnouncementsEnabledProvider).asData?.value ??
+        false;
+    final bestTime =
+        ref.watch(navigationBestTimeEnabledProvider).asData?.value ?? true;
+    final notificationsOk =
+        ref.watch(notificationPermissionProvider).asData?.value ?? true;
 
     return Semantics(
       label: l10n.a11ySettingsScreen,
@@ -61,6 +70,32 @@ class SettingsScreen extends ConsumerWidget {
                 label: l10n.settingsCountdownCueLabel,
                 value: countdownCue,
                 onChanged: controller.setCountdownCue,
+              ),
+              const SizedBox(height: 16),
+
+              // Navigation announcements (#166).
+              _SectionHeader(
+                title: l10n.settingsSectionNavigation,
+                subtitle: l10n.settingsNavigationSubtitle,
+              ),
+              const SizedBox(height: 8),
+              SettingsSwitchRow(
+                icon: Icons.navigation_outlined,
+                label: l10n.settingsNavigationLabel,
+                value: announce,
+                onChanged: controller.setNavigationAnnouncements,
+                enabled: notificationsOk,
+                hint: notificationsOk
+                    ? null
+                    : l10n.settingsNavigationNeedsNotifications,
+                onDisabledTap: () => _allowNotifications(ref),
+              ),
+              SettingsSwitchRow(
+                icon: Icons.timer_outlined,
+                label: l10n.settingsNavigationBestLabel,
+                value: bestTime,
+                onChanged: controller.setNavigationBestTime,
+                enabled: announce && notificationsOk,
               ),
               const SizedBox(height: 16),
 
@@ -126,6 +161,18 @@ class SettingsScreen extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  /// Asks for the notification permission; when it can no longer be asked,
+  /// opens the app's system settings. Either way the state is read again.
+  Future<void> _allowNotifications(WidgetRef ref) async {
+    final granted = await ref
+        .read(notificationPermissionSourceProvider)
+        .request();
+    if (!granted) {
+      await ref.read(rideRecordingControllerProvider).openAppSettings();
+    }
+    ref.invalidate(notificationPermissionProvider);
   }
 
   Future<void> _pickActivity(

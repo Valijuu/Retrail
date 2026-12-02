@@ -11,6 +11,7 @@ import '../tracking/tracking_providers.dart';
 import 'best_ride_loader.dart';
 import 'navigation_announcer.dart';
 import 'navigation_session.dart';
+import 'notification_permission.dart';
 import 'platform_navigation_clip_player.dart';
 
 /// What the follow screen shows about the announcements (#166).
@@ -58,8 +59,11 @@ final navigationCandidatesProvider =
     );
 
 /// Whether the platform allows the announcements to run (Android: the
-/// notification permission, which keeps the recording service alive).
-final navigationPermittedProvider = Provider<bool>((ref) => true);
+/// notification permission, which keeps the recording service alive). True
+/// until the permission has been read.
+final navigationPermittedProvider = Provider<bool>(
+  (ref) => ref.watch(notificationPermissionProvider).asData?.value ?? true,
+);
 
 /// Runs the announcements of a recorded follow: starts a session when one
 /// begins, feeds it the fixes and ends it with the follow.

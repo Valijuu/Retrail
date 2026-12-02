@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/connectivity/connectivity_providers.dart';
 import '../../core/widgets/stacked_dialog_actions.dart';
 import '../../l10n/app_localizations.dart';
+import '../../data/repositories/data_providers.dart';
 import '../../tracking/battery_optimization.dart';
 import '../../tracking/location_permission.dart';
 import '../../tracking/permission_gate_dialog.dart';
@@ -33,6 +34,8 @@ Future<bool> runRideStartFlow(
   final action = await ref.read(rideRecordingControllerProvider).prepare();
   if (!context.mounted) return false;
   if (action == LocationStartAction.proceed) {
+    if (!await _tellNotificationsRefused(context, ref)) return false;
+    if (!context.mounted) return false;
     if (!await _passBatteryHint(context, ref)) return false;
     if (!context.mounted) return false;
     beforeCountdown?.call();
@@ -63,6 +66,38 @@ Future<void> showPermissionGateBlocked(
       onDismiss: () => Navigator.pop(c),
     ),
   );
+}
+
+/// Android 13+: the rider refused notifications while the navigation
+/// announcements are on. Says what that costs and that it can be allowed later
+/// in the settings (#166); the ride still starts. Returns false only when the
+/// screen went away.
+Future<bool> _tellNotificationsRefused(
+  BuildContext context,
+  WidgetRef ref,
+) async {
+  final refused = !ref
+      .read(rideRecordingControllerProvider)
+      .notificationsGranted;
+  final announcing = ref
+      .read(preferencesRepositoryProvider)
+      .navigationAnnouncementsEnabledNow;
+  if (!refused || !announcing) return true;
+  final l10n = AppLocalizations.of(context);
+  await showDialog<void>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: Text(l10n.permissionNotificationsRefusedTitle),
+      content: Text(l10n.permissionNotificationsRefusedBody),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(c),
+          child: Text(l10n.actionClose),
+        ),
+      ],
+    ),
+  );
+  return context.mounted;
 }
 
 enum _BatteryHintChoice { openSettings, notNow }

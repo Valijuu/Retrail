@@ -10,6 +10,7 @@ import 'package:retrail/features/settings/settings_providers.dart';
 import 'package:retrail/features/settings/settings_screen.dart';
 import 'package:retrail/features/shell/theme_mode_provider.dart';
 import 'package:retrail/l10n/app_localizations.dart';
+import 'package:retrail/navigation/notification_permission.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class FakeSettingsController extends SettingsController {
@@ -24,6 +25,28 @@ class FakeSettingsController extends SettingsController {
       calls.add('activity:${t.id}');
   @override
   Future<void> setCountdownCue(bool enabled) async => calls.add('cue:$enabled');
+  @override
+  Future<void> setNavigationAnnouncements(bool enabled) async =>
+      calls.add('nav:$enabled');
+  @override
+  Future<void> setNavigationBestTime(bool enabled) async =>
+      calls.add('best:$enabled');
+}
+
+class _Notifications implements NotificationPermissionSource {
+  _Notifications({this.granted = true});
+  bool granted;
+  int requests = 0;
+
+  @override
+  Future<bool> isGranted() async => granted;
+
+  @override
+  Future<bool> request() async {
+    requests++;
+    granted = true;
+    return true;
+  }
 }
 
 void main() {
@@ -42,9 +65,12 @@ void main() {
     AppLanguage language = AppLanguage.system,
     ActivityType activity = ActivityType.longboard,
     bool countdownCue = true,
+    bool announce = false,
+    bool bestTime = true,
+    _Notifications? notifications,
     Locale locale = const Locale('en'),
   }) async {
-    tester.view.physicalSize = const Size(400, 900);
+    tester.view.physicalSize = const Size(400, 1500);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -59,6 +85,15 @@ void main() {
           ),
           countdownCueEnabledProvider.overrideWith(
             (ref) => Stream.value(countdownCue),
+          ),
+          navigationAnnouncementsEnabledProvider.overrideWith(
+            (ref) => Stream.value(announce),
+          ),
+          navigationBestTimeEnabledProvider.overrideWith(
+            (ref) => Stream.value(bestTime),
+          ),
+          notificationPermissionSourceProvider.overrideWithValue(
+            notifications ?? _Notifications(),
           ),
           settingsControllerProvider.overrideWithValue(controller),
         ],
@@ -120,7 +155,7 @@ void main() {
       await pump(tester);
       expect(find.text('COUNTDOWN'), findsOneWidget);
       expect(find.text('Count down out loud'), findsOneWidget);
-      final toggle = tester.widget<Switch>(find.byType(Switch));
+      final toggle = tester.widget<Switch>(find.byType(Switch).first);
       expect(toggle.value, isTrue);
     });
 
@@ -145,7 +180,7 @@ void main() {
 
     testWidgets('reflects a switched-off cue', (tester) async {
       await pump(tester, countdownCue: false);
-      expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+      expect(tester.widget<Switch>(find.byType(Switch).first).value, isFalse);
     });
 
     testWidgets('tapping the row switches the cue off', (tester) async {
@@ -159,6 +194,79 @@ void main() {
       await pump(tester, locale: const Locale('de'));
       expect(find.text('COUNTDOWN'), findsOneWidget);
       expect(find.text('Countdown ansagen'), findsOneWidget);
+    });
+  });
+
+  group('navigation announcements (#166)', () {
+    Switch switchAt(WidgetTester tester, int i) =>
+        tester.widget<Switch>(find.byType(Switch).at(i));
+
+    testWidgets('shows the section with both switches, off and on', (
+      tester,
+    ) async {
+      await pump(tester);
+
+      expect(find.text('NAVIGATION ANNOUNCEMENTS'), findsOneWidget);
+      expect(find.text('Announce navigation'), findsOneWidget);
+      expect(find.text('Compare with best ride'), findsOneWidget);
+      expect(switchAt(tester, 1).value, isFalse);
+      expect(switchAt(tester, 2).value, isFalse);
+    });
+
+    testWidgets('is explained in German too', (tester) async {
+      await pump(tester, locale: const Locale('de'));
+
+      expect(find.text('Navigation ansagen'), findsOneWidget);
+      expect(find.text('Mit Bestzeit vergleichen'), findsOneWidget);
+    });
+
+    testWidgets('the main switch saves', (tester) async {
+      await pump(tester);
+
+      await tester.tap(find.text('Announce navigation'));
+
+      expect(controller.calls, contains('nav:true'));
+    });
+
+    testWidgets('the best-ride switch is greyed out while announcing is off', (
+      tester,
+    ) async {
+      await pump(tester, bestTime: true);
+
+      await tester.tap(find.text('Compare with best ride'));
+
+      expect(switchAt(tester, 2).onChanged, isNull);
+      expect(controller.calls, isNot(contains('best:false')));
+    });
+
+    testWidgets('the best-ride switch works while announcing is on', (
+      tester,
+    ) async {
+      await pump(tester, announce: true);
+
+      await tester.tap(find.text('Compare with best ride'));
+
+      expect(controller.calls, contains('best:false'));
+    });
+
+    testWidgets('refused notifications — greyed out with a hint; a tap asks', (
+      tester,
+    ) async {
+      final notifications = _Notifications(granted: false);
+      await pump(tester, announce: true, notifications: notifications);
+      await tester.pump();
+
+      expect(find.text('Needs notifications. Tap to allow.'), findsOneWidget);
+      expect(switchAt(tester, 1).onChanged, isNull);
+      expect(switchAt(tester, 1).value, isFalse);
+      expect(switchAt(tester, 2).onChanged, isNull);
+
+      await tester.tap(find.text('Announce navigation'));
+      await tester.pump();
+      await tester.pump();
+
+      expect(notifications.requests, 1);
+      expect(find.text('Needs notifications. Tap to allow.'), findsNothing);
     });
   });
 }

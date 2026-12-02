@@ -22,7 +22,9 @@ import 'package:retrail/features/active_ride/active_ride_providers.dart';
 import 'package:retrail/features/active_ride/active_ride_screen.dart';
 import 'package:retrail/features/active_ride/widgets/ride_chrome.dart';
 import 'package:retrail/features/active_ride/widgets/ride_stats_panel.dart';
+import 'package:retrail/domain/navigation_cues.dart';
 import 'package:retrail/features/follow/route_follow_providers.dart';
+import 'package:retrail/navigation/navigation_providers.dart';
 import 'package:retrail/features/follow/widgets/follow_chrome.dart';
 import 'package:retrail/l10n/app_localizations.dart';
 import 'package:retrail/map/live_map.dart';
@@ -138,6 +140,13 @@ class RecordingController extends ActiveRideController {
   }
 }
 
+class _FixedNavigation extends NavigationController {
+  _FixedNavigation(this.initial);
+  final NavigationState initial;
+  @override
+  NavigationState build() => initial;
+}
+
 class _FixedFollow extends RouteFollowNotifier {
   _FixedFollow(this.initial);
   final RouteFollowState? initial;
@@ -228,6 +237,7 @@ void main() {
     Size size = const Size(400, 900),
     bool online = true,
     double topInset = 0,
+    NavigationState navigation = const NavigationState(),
   }) async {
     tester.view.physicalSize = size;
     tester.view.padding = FakeViewPadding(top: topInset);
@@ -256,6 +266,9 @@ void main() {
           activeRideControllerProvider.overrideWithValue(controller),
           rideRecordingControllerProvider.overrideWithValue(recording),
           routeFollowProvider.overrideWith(() => notifier),
+          navigationControllerProvider.overrideWith(
+            () => _FixedNavigation(navigation),
+          ),
         ],
         child: MaterialApp.router(
           theme: buildTheme(Brightness.light),
@@ -274,6 +287,57 @@ void main() {
     await tester.pump();
     return notifier;
   }
+
+  group('navigation status chip (#166)', () {
+    testWidgets('a recorded follow without comparison says "Distance only"', (
+      tester,
+    ) async {
+      await pumpScreen(
+        tester,
+        state: tracking,
+        follow: followState(progress: progress()),
+        navigation: const NavigationState(
+          comparison: TimeComparison.unavailable,
+        ),
+      );
+
+      expect(find.text('Distance only'), findsOneWidget);
+    });
+
+    testWidgets('an ended comparison says so', (tester) async {
+      await pumpScreen(
+        tester,
+        state: tracking,
+        follow: followState(progress: progress()),
+        navigation: const NavigationState(
+          comparison: TimeComparison.off,
+          offReason: TimeOffReason.shortcut,
+          endedCount: 1,
+        ),
+      );
+
+      expect(find.text('Time comparison off'), findsOneWidget);
+    });
+
+    testWidgets('just following (no recording) shows no chip', (tester) async {
+      await pumpScreen(
+        tester,
+        state: tracking,
+        follow: followState(progress: progress(), recording: false),
+        navigation: const NavigationState(
+          comparison: TimeComparison.unavailable,
+        ),
+      );
+
+      expect(find.text('Distance only'), findsNothing);
+    });
+
+    testWidgets('without a follow there is no chip', (tester) async {
+      await pumpScreen(tester, state: tracking, follow: null);
+
+      expect(find.byKey(const ValueKey('navigation-chip')), findsNothing);
+    });
+  });
 
   testWidgets('without a reference: no remaining line, no follow banner', (
     tester,

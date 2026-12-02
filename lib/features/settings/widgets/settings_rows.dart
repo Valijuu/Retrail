@@ -67,11 +67,22 @@ class SettingsSwitchRow extends StatelessWidget {
     required this.label,
     required this.value,
     required this.onChanged,
+    this.enabled = true,
+    this.hint,
+    this.onDisabledTap,
   });
   final IconData icon;
   final String label;
   final bool value;
   final ValueChanged<bool> onChanged;
+
+  /// False greys the row out; a tap then runs [onDisabledTap] (for example to
+  /// ask for the permission it needs).
+  final bool enabled;
+
+  /// A line under the label, e.g. why the row is greyed out.
+  final String? hint;
+  final VoidCallback? onDisabledTap;
 
   @override
   Widget build(BuildContext context) {
@@ -83,7 +94,7 @@ class SettingsSwitchRow extends StatelessWidget {
         color: colors.surfaceContainer,
         borderRadius: AppShapes.card,
         child: InkWell(
-          onTap: () => onChanged(!value),
+          onTap: enabled ? () => onChanged(!value) : onDisabledTap,
           borderRadius: AppShapes.card,
           child: MergeSemantics(
             child: Padding(
@@ -91,17 +102,37 @@ class SettingsSwitchRow extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               child: Row(
                 children: [
-                  Icon(icon, size: 24, color: colors.primary),
+                  Icon(
+                    icon,
+                    size: 24,
+                    color: enabled ? colors.primary : colors.onSurfaceVariant,
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: Text(
-                      label,
-                      style: text.bodyLarge?.copyWith(color: colors.onSurface),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          label,
+                          style: text.bodyLarge?.copyWith(
+                            color: enabled
+                                ? colors.onSurface
+                                : colors.onSurfaceVariant,
+                          ),
+                        ),
+                        if (hint != null)
+                          Text(
+                            hint!,
+                            style: text.bodySmall?.copyWith(
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ),
+                      ],
                     ),
                   ),
                   Switch(
-                    value: value,
-                    onChanged: onChanged,
+                    value: value && enabled,
+                    onChanged: enabled ? onChanged : null,
                     // The whole card is the tap target.
                     materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
