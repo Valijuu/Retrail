@@ -40,11 +40,11 @@ Must:
 
   A ZIP archive of GPX files is read in memory only (@readZipRoutes). Nothing is written to disk, and no name,
     path or comment inside the archive is used: only its entries' bytes. The archive itself is at most `20` MB
-    (the same cap as a file); a larger one is too large.
+    (the same cap as a file); a larger one is too large. A ZIP over the other limits is the failure "archive limit" (a separate message), and a ZIP without any file in it reads as not a GPX file.
   An archive has at most `20` file entries (folders and `__MACOSX` or `._` entries do not count and are not
-    read); more is too large. Each entry is inflated with a hard cap of `20` MB and all entries together `60` MB,
+    read); more reads as a ZIP with too many files. Each entry is inflated with a hard cap of `20` MB and all entries together `60` MB,
     counted on the bytes really produced, never on the sizes the archive declares. The first byte over a cap
-    stops the read and the whole archive is too large.
+    stops the read and the whole archive fails with the archive-limit failure.
   Only stored and deflate entries are read. An encrypted entry, a nested archive, an entry that does not inflate,
     and any other method read as not a GPX file, per entry; the others are still read. ZIP64, a split archive and
     an archive without a readable central directory are not a GPX file. Every entry that is read goes through the

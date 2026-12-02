@@ -11,6 +11,7 @@ import '../../domain/shared_route.dart';
 enum GpxFailure {
   notGpx,
   tooLarge,
+  archiveLimit,
   tooDeep,
   tooFewPoints,
   tooManyPoints,

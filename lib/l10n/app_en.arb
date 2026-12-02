@@ -119,6 +119,7 @@
   "@importReviewNoActivity": {"placeholders": {"activity": {"type": "String"}}},
   "sharedRoutesDeleteTitle": "{count, plural, =1{Delete 1 saved route?} other{Delete {count} saved routes?}}",
   "@sharedRoutesDeleteTitle": {"placeholders": {"count": {"type": "int"}}},
+  "sharedRouteFailedArchive": "This ZIP holds too many files or is too big to read (at most 20 routes).",
   "savedRoutesEmpty": "No saved routes yet.",
   "historyViewRoutes": "Routes",
   "followRouteRecordTitle": "Record this ride?",

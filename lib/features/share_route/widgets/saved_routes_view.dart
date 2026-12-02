@@ -22,7 +22,11 @@ import '../shared_route_actions.dart';
 /// to delete several at once (#169). They are not rides and never reach the
 /// History list, the stats or the map.
 class SavedRoutesView extends ConsumerStatefulWidget {
-  const SavedRoutesView({super.key});
+  const SavedRoutesView({super.key, this.onRegisterBackHandler});
+
+  /// Hands the owner a handler that ends the selection (true when it did), and
+  /// null when the view goes away.
+  final void Function(bool Function()? handler)? onRegisterBackHandler;
 
   @override
   ConsumerState<SavedRoutesView> createState() => _SavedRoutesViewState();
@@ -31,6 +35,24 @@ class SavedRoutesView extends ConsumerStatefulWidget {
 class _SavedRoutesViewState extends ConsumerState<SavedRoutesView> {
   Set<int> _selected = {};
   var _selecting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.onRegisterBackHandler?.call(_handleBack);
+  }
+
+  @override
+  void dispose() {
+    widget.onRegisterBackHandler?.call(null);
+    super.dispose();
+  }
+
+  bool _handleBack() {
+    if (!_selecting) return false;
+    _exitSelection();
+    return true;
+  }
 
   void _exitSelection() => setState(() {
     _selected = {};

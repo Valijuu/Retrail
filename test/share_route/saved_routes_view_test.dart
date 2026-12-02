@@ -55,6 +55,8 @@ void main() {
   });
   tearDown(() => db.close());
 
+  bool Function()? back;
+
   Future<void> pump(WidgetTester tester, {bool tracking = false}) async {
     tester.view.physicalSize = const Size(900, 2000);
     tester.view.devicePixelRatio = 1.0;
@@ -76,7 +78,9 @@ void main() {
             GlobalWidgetsLocalizations.delegate,
           ],
           supportedLocales: AppLocalizations.supportedLocales,
-          home: const Scaffold(body: SavedRoutesView()),
+          home: Scaffold(
+            body: SavedRoutesView(onRegisterBackHandler: (h) => back = h),
+          ),
         ),
       ),
     );
@@ -194,6 +198,23 @@ void main() {
     await tester.pump();
     expect(find.byType(SelectionBar), findsNothing);
     expect(find.text('Import GPX file'), findsOneWidget);
+  });
+
+  viewTest('back ends the selection and is not handled otherwise', (
+    tester,
+  ) async {
+    await tester.runAsync(() => repo.save(_route('One'), ActivityType.ski));
+    await pump(tester);
+    await settle(tester);
+    expect(back!(), isFalse);
+    await tester.longPress(find.text('One'));
+    await tester.pump();
+    expect(find.byType(SelectionBar), findsOneWidget);
+    expect(back!(), isTrue);
+    await tester.pump();
+    expect(find.byType(SelectionBar), findsNothing);
+    expect(find.text('One'), findsOneWidget);
+    expect(back!(), isFalse);
   });
 
   viewTest('delete asks first, then removes exactly the selected routes', (

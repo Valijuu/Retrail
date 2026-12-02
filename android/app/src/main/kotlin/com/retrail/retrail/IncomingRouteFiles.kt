@@ -36,6 +36,7 @@ class IncomingRouteFiles(private val activity: Activity) {
         private val PICK_TYPES = arrayOf(
             "application/gpx+xml", "application/octet-stream", "text/xml", "application/xml",
             "application/zip", "application/x-zip-compressed",
+            "application/gpx", "application/x-gpx+xml", "application/x-gpx",
         )
     }
 
@@ -71,12 +72,12 @@ class IncomingRouteFiles(private val activity: Activity) {
     }
 
     fun accept(intent: Intent) {
-        val uri = when (intent.action) {
-            Intent.ACTION_VIEW -> intent.data
-            Intent.ACTION_SEND -> streamOf(intent)
-            else -> null
-        } ?: return
-        acceptUri(uri)
+        when (intent.action) {
+            Intent.ACTION_VIEW -> intent.data?.let { acceptUri(it) }
+            Intent.ACTION_SEND -> streamOf(intent)?.let { acceptUri(it) }
+            // Several files shared at once; no more than a pick takes.
+            Intent.ACTION_SEND_MULTIPLE -> streamsOf(intent).take(MAX_PICKED).forEach { acceptUri(it) }
+        }
     }
 
     private fun pick() {
@@ -105,11 +106,22 @@ class IncomingRouteFiles(private val activity: Activity) {
 
     private fun acceptUri(uri: Uri) {
         if (uri.scheme != "content") return
+        // Never the app's own providers (share cache, picked images): another
+        // app could point Retrail at files that are Retrail's own.
+        if (uri.authority?.startsWith(activity.packageName) == true) return
         executor.execute {
             val file = copyBounded(uri)
             main.post { deliver(file.path) }
         }
     }
+
+    private fun streamsOf(intent: Intent): List<Uri> =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java)
+        } else {
+            @Suppress("DEPRECATION")
+            intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)
+        } ?: emptyList()
 
     private fun streamOf(intent: Intent): Uri? =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

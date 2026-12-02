@@ -88,6 +88,14 @@ Uint8List _handmade({
   return out.takeBytes();
 }
 
+bool _hasTool(String name) {
+  try {
+    return Process.runSync('which', [name]).exitCode == 0;
+  } on ProcessException {
+    return false;
+  }
+}
+
 void main() {
   test('writer and reader round-trip several routes in order', () {
     final zip = _zip({
@@ -116,7 +124,7 @@ void main() {
       expect(result.exitCode, 0, reason: '${result.stderr}');
       expect(result.stdout, contains("['a.gpx', 'b.gpx']"));
     },
-    skip: Process.runSync('which', ['python3']).exitCode != 0,
+    skip: !_hasTool('python3'),
   );
 
   for (final tool in ['python3', 'zip']) {
@@ -147,7 +155,7 @@ void main() {
         );
         expect(_titles(reads), ['FromA', 'FromB']);
       },
-      skip: Process.runSync('which', [tool]).exitCode != 0,
+      skip: !_hasTool(tool),
     );
   }
 
@@ -229,7 +237,7 @@ void main() {
       final zip = _handmade(packed: packed, method: 8, declaredSize: 1024);
       final sw = Stopwatch()..start();
       final reads = readZipRoutes(zip);
-      expect(_titles(reads), ['x:tooLarge']);
+      expect(_titles(reads), ['x:archiveLimit']);
       expect(sw.elapsedMilliseconds, lessThan(3000));
     },
   );
@@ -241,7 +249,7 @@ void main() {
     final files = [for (var i = 0; i < 4; i++) _file('$i.gpx', entry)];
     final zip = writeZip(files);
     expect(zip.length, lessThan(maxGpxBytes));
-    expect(_titles(readZipRoutes(zip)), ['x:tooLarge']);
+    expect(_titles(readZipRoutes(zip)), ['x:archiveLimit']);
   });
 
   test('21 file entries is too large, 20 is read', () {
@@ -303,7 +311,7 @@ void main() {
     }
 
     expect(readZipRoutes(many(20)), hasLength(20));
-    expect(_titles(readZipRoutes(many(21))), ['x:tooLarge']);
+    expect(_titles(readZipRoutes(many(21))), ['x:archiveLimit']);
   });
 
   test('garbage, truncation and a missing end record never throw', () {

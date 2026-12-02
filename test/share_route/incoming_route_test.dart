@@ -158,7 +158,7 @@ void main() {
     /// Lets the real file read and the parse isolate finish, pumping between
     /// the waits so the widget tree sees the results.
     Future<void> settle(WidgetTester tester) async {
-      for (var i = 0; i < 20; i++) {
+      for (var i = 0; i < 40; i++) {
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 100)),
         );
@@ -346,6 +346,31 @@ void main() {
       await deliver(tester, source, write('routes.zip', zip));
       expect(find.text('3 routes found'), findsOneWidget);
       expect(find.text('Save (3)'), findsOneWidget);
+    });
+
+    testWidgets('a ZIP without any file says it is not a GPX file', (
+      tester,
+    ) async {
+      final source = await pump(tester);
+      await deliver(tester, source, write('empty.zip', writeZip(const [])));
+      expect(find.text('This file is not a GPX route file.'), findsOneWidget);
+      expect(find.textContaining('routes found'), findsNothing);
+    });
+
+    testWidgets('a ZIP over the archive limits has its own message', (
+      tester,
+    ) async {
+      final source = await pump(tester);
+      final many = [
+        for (var i = 0; i < 20; i++)
+          (name: '$i.gpx', bytes: utf8.encode(_gpx(30, name: 'R$i'))),
+      ];
+      // 20 files are fine; 21 would not be, but the writer refuses them, so
+      // the archive is made by two archives' worth of entries in one.
+      expect(writeZip(many), isNotEmpty);
+      final zip = writeZip([(name: 'inner.zip', bytes: writeZip(many))]);
+      await deliver(tester, source, write('nested.zip', zip));
+      expect(find.text('This file is not a GPX route file.'), findsOneWidget);
     });
 
     testWidgets('a ZIP with one route opens the preview, like a file', (

@@ -189,6 +189,7 @@ class SharedRouteFailedDialog extends StatelessWidget {
       content: Text(switch (failure) {
         GpxFailure.notGpx || GpxFailure.tooDeep => l10n.sharedRouteFailedNotGpx,
         GpxFailure.tooLarge => l10n.sharedRouteFailedTooLarge,
+        GpxFailure.archiveLimit => l10n.sharedRouteFailedArchive,
         GpxFailure.tooFewPoints ||
         GpxFailure.tooManyPoints ||
         GpxFailure.invalidCoordinate ||

@@ -47,23 +47,28 @@ Future<bool> shareSelectedRides(
   // limit anyway, and a long selection must not read every ride.
   final loaded = <int, List<LatLng>>{};
   final candidates = <ExportCandidate<SelectedRide>>[];
-  var usable = 0;
-  for (final r in rides) {
-    var count = 0;
-    if (r.ride.hasRoute) {
-      if (usable < ExportSelection.maxRides) {
-        final points = [
-          for (final tp in await trackpoints.getForRide(r.ride.rideId).first)
-            (lat: tp.latitude, lng: tp.longitude),
-        ];
-        loaded[r.ride.rideId] = points;
-        count = points.length;
-      } else {
-        count = ExportSelection.minPoints;
+  try {
+    var usable = 0;
+    for (final r in rides) {
+      var count = 0;
+      if (r.ride.hasRoute) {
+        if (usable < ExportSelection.maxRides) {
+          final points = [
+            for (final tp in await trackpoints.getForRide(r.ride.rideId).first)
+              (lat: tp.latitude, lng: tp.longitude),
+          ];
+          loaded[r.ride.rideId] = points;
+          count = points.length;
+        } else {
+          count = ExportSelection.minPoints;
+        }
       }
+      if (count >= ExportSelection.minPoints) usable++;
+      candidates.add((ride: r, pointCount: count));
     }
-    if (count >= ExportSelection.minPoints) usable++;
-    candidates.add((ride: r, pointCount: count));
+  } on Object {
+    messenger?.showSnackBar(SnackBar(content: Text(l10n.shareRouteFailed)));
+    return false;
   }
   final selection = ExportSelection.of(candidates);
   if (!context.mounted) return false;

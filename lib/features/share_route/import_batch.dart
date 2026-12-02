@@ -52,8 +52,16 @@ Future<void> showImportBatch(
   for (final index in picked) {
     final route = rows[index].route;
     if (route == null || !rows[index].canTick) continue;
-    final result = await repository.save(route, route.activityType ?? fallback);
-    if (result is RouteSaved) saved++;
+    try {
+      final result = await repository.save(
+        route,
+        route.activityType ?? fallback,
+      );
+      if (result is RouteSaved) saved++;
+    } on Object catch (error) {
+      // One route that fails must not lose the ones after it.
+      debugPrint('Shared route not saved: $error');
+    }
   }
   messenger?.showSnackBar(
     SnackBar(content: Text(l10n.importSavedCount(saved))),

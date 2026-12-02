@@ -118,6 +118,7 @@
   "@importReviewNoActivity": {"placeholders": {"activity": {"type": "String"}}},
   "sharedRoutesDeleteTitle": "{count, plural, =1{1 gespeicherte Strecke löschen?} other{{count} gespeicherte Strecken löschen?}}",
   "@sharedRoutesDeleteTitle": {"placeholders": {"count": {"type": "int"}}},
+  "sharedRouteFailedArchive": "Dieses ZIP enthält zu viele Dateien oder ist zu groß (höchstens 20 Strecken).",
   "savedRoutesEmpty": "Noch keine Strecken gespeichert.",
   "historyViewRoutes": "Strecken",
   "followRouteRecordTitle": "Fahrt aufzeichnen?",

@@ -28,6 +28,10 @@ class IncomingRouteListener extends ConsumerStatefulWidget {
 /// How long to wait for more files before a batch is handled.
 const Duration batchSettle = Duration(milliseconds: 600);
 
+/// Most files handled as one batch, and most files kept waiting; more are
+/// dropped (another app can send without limit).
+const int maxBatchFiles = 20;
+
 class _IncomingRouteListenerState extends ConsumerState<IncomingRouteListener> {
   final Queue<IncomingRouteFile> _waiting = Queue();
   StreamSubscription<IncomingRouteFile>? _subscription;
@@ -40,6 +44,10 @@ class _IncomingRouteListenerState extends ConsumerState<IncomingRouteListener> {
     super.initState();
     _source = ref.read(incomingFileSourceProvider);
     _subscription = _source.files.listen((file) {
+      if (_waiting.length >= maxBatchFiles * 2) {
+        unawaited(deleteCopy(file));
+        return;
+      }
       _waiting.add(file);
       // Files of one pick arrive one by one: wait until no more follow.
       _settle?.cancel();
@@ -73,17 +81,21 @@ class _IncomingRouteListenerState extends ConsumerState<IncomingRouteListener> {
           if (_waiting.isEmpty) break;
           continue;
         }
-        // Everything that has arrived is one batch.
-        final batch = _waiting.toList();
-        _waiting.clear();
-        // Read side by side: each file is parsed in its own isolate. A ZIP
-        // gives several routes; all of them are one batch.
-        final reads = [
-          for (final list in await Future.wait([
-            for (final file in batch) readIncomingRoute(file),
-          ]))
-            ...list,
+        // What has arrived is one batch, at most [maxBatchFiles] files; the
+        // rest waits for the next one.
+        final batch = <IncomingRouteFile>[
+          for (var i = 0; i < maxBatchFiles && _waiting.isNotEmpty; i++)
+            _waiting.removeFirst(),
         ];
+        // One after the other: each file may take 20 MB and a ZIP up to 60 MB
+        // to read, so they never pile up. A ZIP gives several routes; all of
+        // them are one batch.
+        final reads = <GpxRead>[];
+        for (final file in batch) {
+          reads.addAll(await readIncomingRoute(file));
+        }
+        // A ZIP without any file in it is nothing to show but a message.
+        if (reads.isEmpty) reads.add(const GpxRejected(GpxFailure.notGpx));
         if (!mounted) return;
         try {
           if (reads.length == 1) {

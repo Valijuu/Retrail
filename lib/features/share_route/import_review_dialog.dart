@@ -67,7 +67,11 @@ class _ImportReviewDialogState extends State<ImportReviewDialog> {
     final height = MediaQuery.sizeOf(context).height * 0.5;
     final allTicked = _ticked.length == _tickable;
     return AlertDialog(
-      title: Text(l10n.importReviewTitle(widget.rows.length)),
+      title: Text(
+        l10n.importReviewTitle(
+          widget.rows.where((r) => r.route != null).length,
+        ),
+      ),
       contentPadding: const EdgeInsets.fromLTRB(0, 12, 0, 0),
       content: SizedBox(
         width: double.maxFinite,
@@ -213,6 +217,7 @@ class _Row extends StatelessWidget {
       switch (failure) {
         GpxFailure.notGpx || GpxFailure.tooDeep => l10n.sharedRouteFailedNotGpx,
         GpxFailure.tooLarge => l10n.sharedRouteFailedTooLarge,
+        GpxFailure.archiveLimit => l10n.sharedRouteFailedArchive,
         GpxFailure.tooFewPoints ||
         GpxFailure.tooManyPoints ||
         GpxFailure.invalidCoordinate ||

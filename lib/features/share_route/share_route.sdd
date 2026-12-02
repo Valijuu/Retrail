@@ -28,8 +28,8 @@ Must:
     `40` characters. A ride without a title, or one with nothing usable left, is `retrail-20260616-0830.gpx`.
     The name never holds a separator, dot, colon or control character, so it cannot leave the folder or be hidden.
   The shared route is the full, real line: no trimming of start or end, no hint, no switch (#169).
-  In the History selection mode, a share button next to delete shares the chosen rides, one GPX file per ride, in one
-    share sheet (a single ride as before). At most `20` rides are shared, the first `20` of the selection in list
+  In the History selection mode, a share button next to delete shares the chosen rides, a GPX file for one ride and one ZIP
+    for several, in one share sheet. At most `20` rides are shared, the first `20` of the selection in list
     order. A ride that cannot be shared (it has fewer than `2` route points, or no route) is left out. When any ride
     is left out, a message says so first and lists each one with title and details (activity, distance, date):
     those over the limit, and those with only one point or no route data. The rider can cancel or share the rest.
@@ -47,7 +47,7 @@ Must:
     name) and the chosen file takes the same road as an opened one: the bounded copy, the strict read, the preview.
     On Android the app's own picker hands the choice to the bounded copy (`IncomingRouteFiles.kt`), so the `20` MB
     limit holds there too; on iOS the picker of `file_selector` hands over its copy. Several files can be chosen
-    at once (at most `20` count); each gets its preview in turn. Cancelling the picker does nothing.
+    at once (at most `20` count); they are one batch, as below. Cancelling the picker does nothing.
   Files that arrive close together (a multi-file pick, a ZIP) are collected for `600` ms after the last one and handled
     as one batch. A batch of one route opens the preview. A batch of two or more opens the import list instead: a
     scrollable list with one row per file (title, activity, distance) and a checkbox, all routes ticked at first. A
@@ -67,7 +67,7 @@ Must:
     `FlutterDeepLinkingEnabled`), so the address of an opened file never becomes a router location ("Page Not Found"
     on a Pixel 7, 2026-12-01). On iOS only file URLs go to the file handler; `retrail://ride` stays with the Live Activity.
   The read runs off the main isolate, so a large file does not freeze the screen.
-  Files that arrive before the app is ready wait (cold start) and are handled one after the other. Nothing is
+  Files that arrive before the app is ready wait (cold start) and are handled as one batch, with at most 20 files at a time (more wait for the next batch, and more than 40 waiting are dropped). Nothing is
     handled during onboarding: the shell takes the files.
   A file that reads as a route opens a preview dialog: the title (or "Shared route" without one), the activity
     when the file names it, the distance and a map of the whole line, with Follow route and Close.
@@ -133,6 +133,16 @@ Scenario: deleting several saved routes
   Given `5` saved routes
   When the rider long-presses one, taps `2` more and confirms delete
   Then those `3` are gone and `2` remain
+
+Scenario: leaving the selection with back
+  Given the rider has long-pressed a saved route
+  When back is pressed
+  Then the selection ends and the Routes view stays
+
+Scenario: an empty ZIP
+  Given a ZIP with no file in it
+  When it is opened
+  Then the message says it is not a GPX file, and no empty list opens
 
 Scenario: sharing and importing a ZIP
   Given `3` rides that can be shared

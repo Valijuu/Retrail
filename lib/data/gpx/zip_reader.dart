@@ -38,7 +38,7 @@ List<GpxRead> readZipRoutes(Uint8List archive) {
   try {
     return _read(archive);
   } on _ZipTooLarge {
-    return const [GpxRejected(GpxFailure.tooLarge)];
+    return const [GpxRejected(GpxFailure.archiveLimit)];
   } on Object {
     // Anything the archive can do wrong reads as not a GPX file.
     return const [GpxRejected(GpxFailure.notGpx)];

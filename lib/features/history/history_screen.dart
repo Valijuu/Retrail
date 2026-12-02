@@ -83,7 +83,11 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
 
   /// Back leaves selection mode first, then closes what is open on the map
   /// (#115); otherwise it isn't ours to handle.
+  /// Ends the selection in the Routes view; set while that view is shown.
+  bool Function()? _routesBack;
+
   bool _handleBack() {
+    if (_routesBack?.call() ?? false) return true;
     if (_selectionMode) {
       _exitSelection();
       return true;
@@ -111,9 +115,21 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
     if (!_selectedIds.remove(rideId)) _selectedIds.add(rideId);
   });
 
-  /// Shares the selected rides (#169): one GPX file each, at most 20; the
+  /// Shares the selected rides (#169): a GPX file, or a ZIP for several, at most 20; the
   /// ones that cannot go are listed first. The selection ends once shared.
+  var _sharing = false;
+
   Future<void> _shareSelected(Rect? origin) async {
+    if (_sharing) return;
+    _sharing = true;
+    try {
+      await _shareSelectedNow(origin);
+    } finally {
+      _sharing = false;
+    }
+  }
+
+  Future<void> _shareSelectedNow(Rect? origin) async {
     final items = ref.read(historyItemsProvider).asData?.value ?? const [];
     // In list order, whatever order the rides were ticked in.
     final rides = <SelectedRide>[
@@ -419,7 +435,9 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
             if (!_selectionMode) const HistoryViewSwitch(),
             Expanded(
               child: showRoutes
-                  ? const SavedRoutesView()
+                  ? SavedRoutesView(
+                      onRegisterBackHandler: (h) => _routesBack = h,
+                    )
                   : showMap
                   ? HistoryMapView(actions: _mapCardActions())
                   : hasRides
