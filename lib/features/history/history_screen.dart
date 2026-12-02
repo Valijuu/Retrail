@@ -484,6 +484,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
     onEdit: (r) => showEditRideSheet(context, ref, r.entry.ride),
     onDelete: (r) => _confirmDelete(single: r.entry.ride.rideId),
     onFollowRoute: (r) => followRoute(r.entry.ride),
+    onShareRoute: (r, origin) => shareRoute(r.entry.ride, origin: origin),
     onOpenRouteGroup: (r) => openRouteGroup(r.entry),
     onToggleFavorite: (r) =>
         ref.read(historyControllerProvider).toggleFavorite(r.entry.ride),
@@ -507,6 +508,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
           onEdit: () => showEditRideSheet(context, ref, item.ride),
           onDelete: () => _confirmDelete(single: rideId),
           onFollowRoute: () => followRoute(item.ride),
+          onShareRoute: (origin) => shareRoute(item.ride, origin: origin),
           onShowOnMap: () => _showOnMap(rideId),
           onOpenRouteGroup: () => openRouteGroup(item),
           onToggleFavorite: () =>

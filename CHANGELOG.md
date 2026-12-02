@@ -10,7 +10,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions as in
 ## Unreleased
 
 ### Added
-- History: "Share route" in a ride's detail sends the whole route as a GPX file through the share sheet (#169).
+- History: "Share route" in a ride's 3-dot menu sends the whole route as a GPX file through the share sheet. The ride detail no longer has the button (#169, #184).
 - Routes: a GPX file opened with Retrail from a messenger or file manager shows a preview of the route, and you can follow it (#169).
 - Routes: save a shared route. Saved routes have their own view, Routes, in History, and can be followed or deleted there (#169).
 - History: select several rides and share them at once, up to 20 (a GPX file, or one ZIP for several), and rides that cannot be shared are listed first (#169).
