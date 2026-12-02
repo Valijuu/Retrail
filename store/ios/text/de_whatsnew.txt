@@ -1,10 +1,7 @@
 Neu:
-• Verlaufskarte zeigt sofort deinen Standort; Tipp auf den Punkt zeichnet den Kreis um dich
-• Im Fahrtmenü: „Auf Karte zeigen“
-Behoben:
-• Fahrtzeit läuft im Hintergrund nicht mehr zu langsam
-• Fahrt per Sperrbildschirm beenden startet beim Öffnen keine neue mehr
-• Fahrten am selben Ort erscheinen als Punkt auf der Karte
-• Profilfoto bleibt nach dem Update auf dem iPhone erhalten
-• Fehlermeldungen statt endlosem Laden
-Android: Fahrten und Profilfoto liegen nicht mehr im Google-Backup.
+• Fahrten teilen: eine Strecke als GPX-Datei, mehrere Fahrten als eine ZIP-Datei (bis 20)
+• GPX-Dateien öffnen: Strecke als Vorschau, folgen und speichern
+• Gespeicherte Strecken im Bereich „Strecken“ im Verlauf, mit Mehrfachauswahl zum Löschen
+• Mehrere GPX-Dateien auf einmal importieren
+• Sprachansagen bei gespeicherten Strecken: Restdistanz und Vergleich mit der besten Fahrt (in den Einstellungen)
+Android: GPX-Dateien aus WhatsApp und anderen Apps lassen sich mit Retrail öffnen.
