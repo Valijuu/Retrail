@@ -14,6 +14,7 @@ class NavigationSession {
     required this.announcer,
     required Future<List<BestCandidate>> candidates,
     this.onChanged,
+    this.trace,
   }) {
     _candidates = candidates.then(
       (loaded) => _loaded = loaded,
@@ -27,6 +28,9 @@ class NavigationSession {
 
   /// Called when the time comparison's state became known or changed.
   final void Function()? onChanged;
+
+  /// Route metres and times only, never positions; for evaluating a ride.
+  final void Function(String message)? trace;
 
   late final Future<List<BestCandidate>> _candidates;
   List<BestCandidate>? _loaded;
@@ -65,9 +69,20 @@ class NavigationSession {
           isLoop: isLoop,
         ),
       );
+      trace?.call(
+        'planner: direction ${direction.name}, best ride '
+        '${planner.best == null ? 'none' : '#${planner.best!.rideId}'}, '
+        '${planner.timeComparison.name}',
+      );
       onChanged?.call();
     }
     final before = (planner.timeComparison, planner.timeOffReason);
+    trace?.call(
+      'fix t=${atMs ~/ 1000}s along=${progress.alongM.round()}m '
+      'left=${progress.remainingM.round()}m '
+      '${progress.isOffRoute ? 'OFF ' : ''}${direction.name} '
+      'acc=${accuracyM.round()}m age=${fixAgeMs ~/ 1000}s',
+    );
     final cues = planner.update(
       NavigationFrame(
         progress: progress,
@@ -80,6 +95,10 @@ class NavigationSession {
     );
     cues.forEach(announcer.enqueue);
     if (before != (planner.timeComparison, planner.timeOffReason)) {
+      trace?.call(
+        'time comparison ${planner.timeComparison.name} '
+        '${planner.timeOffReason?.name ?? ''}',
+      );
       onChanged?.call();
     }
   }

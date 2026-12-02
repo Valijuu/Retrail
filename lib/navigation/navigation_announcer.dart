@@ -21,13 +21,18 @@ class NavigationAnnouncer {
     required this.player,
     required this.nowMs,
     void Function(String message)? log,
-  }) : log = log ?? ((_) {});
+    void Function(String message)? trace,
+  }) : log = log ?? ((_) {}),
+       trace = trace ?? ((_) {});
 
   final NavigationClipPlayer player;
 
   /// The ride clock in milliseconds; a cue's age is measured on it.
   final int Function() nowMs;
   final void Function(String message) log;
+
+  /// Every cue queued, spoken or dropped, for evaluating a ride from the log.
+  final void Function(String message) trace;
   final _waiting = <({NavigationCue cue, int atMs})>[];
   Future<void>? _draining;
   bool _stopped = false;
@@ -38,6 +43,7 @@ class NavigationAnnouncer {
   void enqueue(NavigationCue cue) {
     if (_stopped) return;
     _waiting.removeWhere((entry) => entry.cue.kind == cue.kind);
+    trace('queued ${cue.kind.name} ${cue.clips.join('+')}');
     _waiting.add((cue: cue, atMs: nowMs()));
     _waiting.sort((a, b) => a.cue.kind.index.compareTo(b.cue.kind.index));
     _draining ??= _drain();
@@ -57,7 +63,10 @@ class NavigationAnnouncer {
   Future<void> _drain() async {
     while (_waiting.isNotEmpty && !_stopped) {
       final entry = _waiting.removeAt(0);
-      if (nowMs() - entry.atMs > navigationCueMaxWaitMs) continue;
+      if (nowMs() - entry.atMs > navigationCueMaxWaitMs) {
+        trace('dropped stale ${entry.cue.clips.join('+')}');
+        continue;
+      }
       await _speak(entry.cue);
     }
     _draining = null;
@@ -67,6 +76,7 @@ class NavigationAnnouncer {
     for (final clip in cue.clips) {
       if (_stopped) return;
       try {
+        trace('playing $clip');
         await player.play(clip);
       } catch (error) {
         log('clip $clip failed: $error');

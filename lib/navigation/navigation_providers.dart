@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/repositories/data_providers.dart';
@@ -134,12 +134,24 @@ class NavigationController extends Notifier<NavigationState> {
         player: ref.read(navigationClipPlayerFactoryProvider)(language),
         nowMs: ref.read(navigationNowMsProvider),
         log: (message) => debugPrint('navigation: $message'),
+        trace: _trace,
       ),
       candidates: compare
           ? ref.read(navigationCandidatesProvider)(originalId, track)
           : Future.value(const []),
       onChanged: _publish,
+      trace: _trace,
     );
+    _trace(
+      'session start: ${language.toUpperCase()}, '
+      '${track.lengthM.round()} m${track.isLoop ? ' loop' : ''}, '
+      '${compare ? 'with' : 'without'} best-ride read',
+    );
+  }
+
+  /// Debug builds only: the ride's cues and states in the log.
+  static void _trace(String message) {
+    if (kDebugMode) debugPrint('navigation: $message');
   }
 
   void _publish() {
@@ -155,6 +167,7 @@ class NavigationController extends Notifier<NavigationState> {
   }
 
   void _end() {
+    if (_session != null) _trace('session end');
     _session?.stop();
     _session = null;
     _sessionTrack = null;

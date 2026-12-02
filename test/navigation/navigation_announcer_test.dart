@@ -45,16 +45,19 @@ void main() {
   late _FakePlayer player;
   late int nowMs;
   late List<String> log;
+  late List<String> trace;
   late NavigationAnnouncer announcer;
 
   setUp(() {
     player = _FakePlayer();
     nowMs = 0;
     log = [];
+    trace = [];
     announcer = NavigationAnnouncer(
       player: player,
       nowMs: () => nowMs,
       log: log.add,
+      trace: trace.add,
     );
   });
 
@@ -160,4 +163,20 @@ void main() {
       expect(player.played, ['remaining_500']);
     },
   );
+
+  test('the trace says what was queued, dropped and played', () async {
+    player.holdClips = true;
+    announcer.enqueue(_distance('remaining_500'));
+    announcer.enqueue(_time('behind_10'));
+    nowMs = 10001;
+    player.finishClip();
+    await announcer.idle;
+
+    expect(trace, [
+      'queued distance remaining_500',
+      'playing remaining_500',
+      'queued time behind_10',
+      'dropped stale behind_10',
+    ]);
+  });
 }
