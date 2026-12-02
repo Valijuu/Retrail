@@ -41,7 +41,9 @@ class IncomingRouteFiles(private val activity: Activity) {
     }
 
     private val pending = ArrayDeque<String>()
-    private val executor = Executors.newSingleThreadExecutor()
+    // Several threads: a provider that never ends a stream ties up one, and
+    // the other files still get copied.
+    private val executor = Executors.newFixedThreadPool(4)
     private val main = Handler(Looper.getMainLooper())
     private var channel: MethodChannel? = null
     private var listening = false
