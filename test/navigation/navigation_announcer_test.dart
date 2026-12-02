@@ -10,6 +10,7 @@ class _FakePlayer implements NavigationClipPlayer {
   final failing = <String>{};
   final _gates = <Completer<void>>[];
   int stops = 0;
+  int disposes = 0;
   bool holdClips = false;
 
   @override
@@ -32,6 +33,9 @@ class _FakePlayer implements NavigationClipPlayer {
       if (!gate.isCompleted) gate.complete();
     }
   }
+
+  @override
+  Future<void> dispose() async => disposes++;
 }
 
 NavigationCue _distance(String clip) =>
@@ -178,5 +182,35 @@ void main() {
       'queued time behind_10',
       'dropped stale behind_10',
     ]);
+  });
+
+  test('clear drops what waits and the rest of the cue being spoken', () async {
+    player.holdClips = true;
+    announcer.enqueue(
+      const NavigationCue(NavigationCueKind.distance, ['finish', 'behind_10']),
+    );
+    announcer.enqueue(_time('ahead_5'));
+    await Future<void>.delayed(Duration.zero);
+
+    await announcer.clear();
+    await announcer.idle;
+
+    expect(player.played, ['finish']);
+    expect(player.stops, 1);
+  });
+
+  test('after clear, new cues still play', () async {
+    await announcer.clear();
+    announcer.enqueue(_distance('remaining_50'));
+    await announcer.idle;
+
+    expect(player.played, ['remaining_50']);
+  });
+
+  test('stop releases the player once', () async {
+    announcer.enqueue(_distance('remaining_50'));
+    await announcer.stop();
+
+    expect(player.disposes, 1);
   });
 }

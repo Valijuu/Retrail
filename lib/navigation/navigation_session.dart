@@ -93,6 +93,7 @@ class NavigationSession {
         accuracyM: accuracyM,
       ),
     );
+    if (planner.lastUpdateJumped) announcer.clear();
     cues.forEach(announcer.enqueue);
     if (before != (planner.timeComparison, planner.timeOffReason)) {
       trace?.call(
@@ -102,6 +103,9 @@ class NavigationSession {
       onChanged?.call();
     }
   }
+
+  /// The ride paused: what is queued was computed before it and is dropped.
+  void paused() => announcer.clear();
 
   /// The ride resumed after a pause.
   void resumed() => _planner?.resumed();

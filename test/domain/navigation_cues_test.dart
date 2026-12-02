@@ -437,6 +437,40 @@ void main() {
       }
     });
 
+    test('after a turnaround, the old standstill anchor does not make the '
+        'finish early', () {
+      final rig = _Rig(1000)..at(900, atMs: 90000);
+      rig.at(980, atMs: 98000);
+      // Turned around at 980 m; reverse: done = 1000 - along, remaining = along.
+      var atMs = 100000;
+      List<String> back(double done) {
+        atMs += 2000;
+        return rig.at(
+          1000 - done,
+          atMs: atMs,
+          direction: FollowDirection.reverse,
+          remainingM: 1000 - done,
+          finished: 1000 - done <= followFinishRadiusM,
+        );
+      }
+
+      for (var done = 30.0; done <= 960; done += 10) {
+        back(done);
+      }
+      for (var done = 970.0; done < 995; done += 2) {
+        expect(back(done), isNot(contains('finish')), reason: 'done $done');
+      }
+    });
+
+    test('a jump is reported, a normal step is not', () {
+      final rig = _Rig(6000)..at(900);
+      rig.at(950, atMs: 95000);
+      expect(rig.planner.lastUpdateJumped, isFalse);
+
+      rig.at(1500, atMs: 96000);
+      expect(rig.planner.lastUpdateJumped, isTrue);
+    });
+
     test('GPS creep near the end does not reset the standstill', () {
       final rig = _Rig(6000)..at(5900);
       rig.at(5975, atMs: 597500, finished: true);

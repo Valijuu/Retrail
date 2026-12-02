@@ -225,6 +225,10 @@ class NavigationCuePlanner {
   /// Why the time comparison ended; null while it runs or was never there.
   TimeOffReason? get timeOffReason => _offReason;
 
+  /// Whether the last [update] was a jump (a gap, a rejoin, a pause or too
+  /// fast): cues computed before it are no longer true.
+  bool lastUpdateJumped = false;
+
   /// The ride resumed after a pause: the next fix is a jump without the speed
   /// check, so a mark reached during the pause is not announced.
   void resumed() => _resumed = true;
@@ -234,6 +238,7 @@ class NavigationCuePlanner {
     if (_finished || !_usable(frame)) return const [];
     final progress = frame.progress;
     _endedNow = false;
+    lastUpdateJumped = false;
     if (progress.isOffRoute) return _whileOff(frame);
     final cues = <NavigationCue>[
       if (_routeChange.backDue(frame.atMs)) _routeBackCue,
@@ -244,6 +249,7 @@ class NavigationCuePlanner {
     final furthestM = _furthestM;
     if (furthestM != null) {
       final jumped = _jumped(frame, doneM);
+      lastUpdateJumped = jumped;
       if (!jumped) _origin ??= _originAt(furthestM, _furthestRouteTimeMs);
       if (progress.isFinished && _arrived(frame, doneM)) {
         _finished = true;
@@ -309,6 +315,11 @@ class NavigationCuePlanner {
     _furthestM = null;
     _lastOnM = null;
     _lastOnAtMs = null;
+    // Metres of the old direction: the standstill anchor and the pace start.
+    _anchorM = null;
+    _anchorAtMs = null;
+    _firstM = null;
+    _firstAtMs = null;
   }
 
   List<NavigationCue> _whileOff(NavigationFrame frame) {
@@ -330,8 +341,6 @@ class NavigationCuePlanner {
     return seconds <= 0 ? 0 : (toM - fromM) / seconds;
   }
 
-  double get _paceFactor => rejoinPaceFactor;
-
   /// Whether the step since the last on-route fix is a jump. Progress faster
   /// than anyone rides also turns the time comparison off.
   bool _jumped(NavigationFrame frame, double doneM) {
@@ -346,7 +355,7 @@ class NavigationCuePlanner {
     final tooFast = advanceM > plausibleSpeedMaxMps * seconds && !inCatchUp;
     final cutShort =
         _wasOff &&
-        advanceM > rejoinMaxAdvanceM + _paceFactor * _paceMps * seconds;
+        advanceM > rejoinMaxAdvanceM + rejoinPaceFactor * _paceMps * seconds;
     if (tooFast || cutShort) {
       _endTime(TimeOffReason.shortcut);
       return true;

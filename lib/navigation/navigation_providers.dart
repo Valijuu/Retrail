@@ -1,3 +1,5 @@
+import 'dart:isolate';
+
 import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -48,14 +50,14 @@ final navigationCandidatesProvider =
     Provider<
       Future<List<BestCandidate>> Function(int originalId, RouteTrack track)
     >(
-      (ref) =>
-          (originalId, track) async => bestCandidatesOf(
-            await ref
-                .read(rideRepositoryProvider)
-                .routeGroupWithTrackpoints(originalId),
-            originalId,
-            track,
-          ),
+      (ref) => (originalId, track) async {
+        final group = await ref
+            .read(rideRepositoryProvider)
+            .routeGroupWithTrackpoints(originalId);
+        // Projecting every trackpoint of every ride is heavy on a big group:
+        // off the UI isolate, so the first fixes are not held up.
+        return Isolate.run(() => bestCandidatesOf(group, originalId, track));
+      },
     );
 
 /// Whether the platform allows the announcements to run (Android: the
@@ -70,8 +72,20 @@ final navigationPermittedProvider = Provider<bool>(
 class NavigationController extends Notifier<NavigationState> {
   NavigationSession? _session;
   RouteTrack? _sessionTrack;
+
+  /// The rider switched the best-ride comparison off: no chip says so.
+  bool _comparisonSwitchedOff = false;
   Object? _lastFix;
   bool _wasPaused = false;
+
+  /// The ride clock at a fix, from the fix's own capture time: the recorder's
+  /// elapsed seconds only tick once a second (a throttled timer with the
+  /// screen off ticks less), so two fixes could share one time and read as
+  /// a jump. [_originNanos] lines the fix clock up with the recorder's at the
+  /// session's first fix; [_pausedNanos] takes the pauses out.
+  int? _originNanos;
+  int _pausedNanos = 0;
+  int? _pausedSinceNanos;
   bool _disposed = false;
 
   @override
@@ -83,7 +97,17 @@ class NavigationController extends Notifier<NavigationState> {
     ref.listen(routeFollowProvider, (_, next) => _onFollow(next));
     ref.listen(rideTrackingStateProvider, (_, next) {
       final paused = next.asData?.value.isPaused ?? false;
-      if (_wasPaused && !paused) _session?.resumed();
+      final now = ref.read(followNowNanosProvider)();
+      if (!_wasPaused && paused) {
+        _pausedSinceNanos = now;
+        _session?.paused();
+      }
+      if (_wasPaused && !paused) {
+        final since = _pausedSinceNanos;
+        if (since != null) _pausedNanos += now - since;
+        _pausedSinceNanos = null;
+        _session?.resumed();
+      }
       _wasPaused = paused;
     });
     return const NavigationState();
@@ -109,10 +133,13 @@ class NavigationController extends Notifier<NavigationState> {
     _lastFix = fix;
     final recorder = ref.read(rideTrackingStateProvider).asData?.value;
     final nowNanos = ref.read(followNowNanosProvider)();
+    final origin = _originNanos ??=
+        fix.elapsedRealtimeNanos -
+        (recorder?.elapsedSeconds ?? 0) * _nanosPerSecond;
     _session!.onFix(
       progress: progress,
       direction: follow.direction,
-      atMs: (recorder?.elapsedSeconds ?? 0) * 1000,
+      atMs: (fix.elapsedRealtimeNanos - origin - _pausedNanos) ~/ _nanosPerMs,
       fixAgeMs: (nowNanos - fix.elapsedRealtimeNanos) ~/ 1000000,
       accuracyM: fix.accuracy,
     );
@@ -126,6 +153,7 @@ class NavigationController extends Notifier<NavigationState> {
     final prefs = ref.read(preferencesRepositoryProvider);
     final originalId = follow.sourceRideId;
     final compare = prefs.navigationBestTimeEnabledNow && originalId != null;
+    _comparisonSwitchedOff = !prefs.navigationBestTimeEnabledNow;
     _sessionTrack = track;
     _session = NavigationSession(
       routeLengthM: track.lengthM,
@@ -160,7 +188,7 @@ class NavigationController extends Notifier<NavigationState> {
     final reason = session.timeOffReason;
     final endedNow = reason != null && state.offReason == null;
     state = NavigationState(
-      comparison: session.timeComparison,
+      comparison: _comparisonSwitchedOff ? null : session.timeComparison,
       offReason: reason,
       endedCount: state.endedCount + (endedNow ? 1 : 0),
     );
@@ -172,11 +200,18 @@ class NavigationController extends Notifier<NavigationState> {
     _session = null;
     _sessionTrack = null;
     _lastFix = null;
+    _originNanos = null;
+    _pausedNanos = 0;
+    _pausedSinceNanos = null;
+    _wasPaused = false;
     if (!_disposed && state.comparison != null) {
       state = NavigationState(endedCount: state.endedCount);
     }
   }
 }
+
+const int _nanosPerSecond = 1000000000;
+const int _nanosPerMs = 1000000;
 
 final navigationControllerProvider =
     NotifierProvider<NavigationController, NavigationState>(

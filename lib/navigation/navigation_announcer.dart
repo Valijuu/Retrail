@@ -7,13 +7,16 @@ abstract interface class NavigationClipPlayer {
 
   /// Cuts the clip being played.
   Future<void> stop();
+
+  /// Releases the player; nothing is played after it.
+  Future<void> dispose();
 }
 
 /// A cue waiting longer than this is stale and dropped.
 const int navigationCueMaxWaitMs = 10000;
 
-/// Speaks [NavigationCue]s one after the other (#166): route cues first, then
-/// distance, then time; a newer cue of the same kind replaces one still
+/// Speaks [NavigationCue]s one after the other (#166): distance cues first,
+/// then time, then route (in [NavigationCueKind] order); a newer cue of the same kind replaces one still
 /// waiting; a cue that waited too long is dropped; a clip that cannot play ends
 /// its cue silently and is logged.
 class NavigationAnnouncer {
@@ -37,6 +40,9 @@ class NavigationAnnouncer {
   Future<void>? _draining;
   bool _stopped = false;
 
+  /// Bumped by [clear]: a cue being spoken stops after its current clip.
+  int _generation = 0;
+
   /// Completes when everything queued so far has been spoken or dropped.
   Future<void> get idle => _draining ?? Future<void>.value();
 
@@ -49,14 +55,29 @@ class NavigationAnnouncer {
     _draining ??= _drain();
   }
 
-  /// Ends the ride's announcements: empties the queue and cuts the clip.
-  Future<void> stop() async {
-    _stopped = true;
+  /// Drops what is queued and cuts the clip being played (a pause or a jump:
+  /// what was computed before is no longer true); later cues still play.
+  Future<void> clear() async {
+    _generation++;
+    if (_waiting.isNotEmpty) trace('cleared ${_waiting.length} waiting');
     _waiting.clear();
     try {
       await player.stop();
     } catch (error) {
       log('stop failed: $error');
+    }
+  }
+
+  /// Ends the ride's announcements: empties the queue, cuts the clip and
+  /// releases the player.
+  Future<void> stop() async {
+    _stopped = true;
+    await clear();
+    await idle;
+    try {
+      await player.dispose();
+    } catch (error) {
+      log('dispose failed: $error');
     }
   }
 
@@ -73,8 +94,9 @@ class NavigationAnnouncer {
   }
 
   Future<void> _speak(NavigationCue cue) async {
+    final generation = _generation;
     for (final clip in cue.clips) {
-      if (_stopped) return;
+      if (_stopped || generation != _generation) return;
       try {
         trace('playing $clip');
         await player.play(clip);

@@ -12,12 +12,16 @@ import 'package:retrail/navigation/navigation_session.dart';
 class _Player implements NavigationClipPlayer {
   final played = <String>[];
   int stops = 0;
+  int disposes = 0;
 
   @override
   Future<void> play(String clip) async => played.add(clip);
 
   @override
   Future<void> stop() async => stops++;
+
+  @override
+  Future<void> dispose() async => disposes++;
 }
 
 const _length = 6000.0;

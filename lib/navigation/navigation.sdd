@@ -25,7 +25,7 @@ References:
   /lib/features/settings/settings.sdd
 
 Exposes:
-  @navigationAnnouncerProvider: runs for the length of a recorded follow and speaks its cues
+  @navigationControllerProvider: runs for the length of a recorded follow and speaks its cues
 
 Must:
   Announcements run only while a follow records (@RouteFollowState `recording`) and the switch is on; "Just follow"
@@ -80,8 +80,8 @@ Scenario: refused notifications on Android
   Then no cue is spoken and the ride records as usual
 
 Tasks:
-  [x] #166 Follow screen: a chip while the time comparison is off (with the reason) or unavailable ("distance
-    only"), and a one-time snack bar when it ends; German and English copy, glossary entry.
+  [x] #166 Follow screen: a chip while the time comparison is off or unavailable ("distance only"), and a
+    one-time snack bar with the reason when it ends; German and English copy, glossary entry.
   [x] #166 Spec reviewed by the owner.
   [x] #166 Pure cue planner and best splits (EXACT, `/lib/domain`).
   [x] #166 Announcer: queue, playback, clip lookup, session, providers (the controller runs for the process).

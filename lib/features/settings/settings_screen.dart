@@ -5,6 +5,7 @@ import '../../core/theme/app_shapes.dart';
 import '../../domain/activity_type.dart';
 import '../../l10n/app_localizations.dart';
 import '../../navigation/notification_permission.dart';
+import '../../navigation/widgets/notification_refresh.dart';
 import '../../tracking/tracking_providers.dart';
 import '../home/home_providers.dart';
 import '../onboarding/activity_tile.dart';
@@ -44,119 +45,121 @@ class SettingsScreen extends ConsumerWidget {
     final notificationsOk =
         ref.watch(notificationPermissionProvider).asData?.value ?? true;
 
-    return Semantics(
-      label: l10n.a11ySettingsScreen,
-      child: ColoredBox(
-        color: colors.surface,
-        child: SafeArea(
-          child: ListView(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-                child: Text(
-                  l10n.navSettings,
-                  style: text.titleLarge?.copyWith(color: colors.onSurface),
+    return RefreshNotificationsOnResume(
+      child: Semantics(
+        label: l10n.a11ySettingsScreen,
+        child: ColoredBox(
+          color: colors.surface,
+          child: SafeArea(
+            child: ListView(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+                  child: Text(
+                    l10n.navSettings,
+                    style: text.titleLarge?.copyWith(color: colors.onSurface),
+                  ),
                 ),
-              ),
 
-              // Countdown cue (#81).
-              _SectionHeader(
-                title: l10n.settingsSectionCountdown,
-                subtitle: l10n.settingsCountdownSubtitle,
-              ),
-              const SizedBox(height: 8),
-              SettingsSwitchRow(
-                icon: Icons.record_voice_over_outlined,
-                label: l10n.settingsCountdownCueLabel,
-                value: countdownCue,
-                onChanged: controller.setCountdownCue,
-              ),
-              const SizedBox(height: 16),
+                // Countdown cue (#81).
+                _SectionHeader(
+                  title: l10n.settingsSectionCountdown,
+                  subtitle: l10n.settingsCountdownSubtitle,
+                ),
+                const SizedBox(height: 8),
+                SettingsSwitchRow(
+                  icon: Icons.record_voice_over_outlined,
+                  label: l10n.settingsCountdownCueLabel,
+                  value: countdownCue,
+                  onChanged: controller.setCountdownCue,
+                ),
+                const SizedBox(height: 16),
 
-              // Navigation announcements (#166).
-              _SectionHeader(
-                title: l10n.settingsSectionNavigation,
-                subtitle: l10n.settingsNavigationSubtitle,
-              ),
-              const SizedBox(height: 8),
-              SettingsSwitchRow(
-                icon: Icons.navigation_outlined,
-                label: l10n.settingsNavigationLabel,
-                value: announce,
-                onChanged: controller.setNavigationAnnouncements,
-                enabled: notificationsOk,
-                hint: notificationsOk
-                    ? null
-                    : l10n.settingsNavigationNeedsNotifications,
-                onDisabledTap: () => _allowNotifications(ref),
-              ),
-              SettingsSwitchRow(
-                icon: Icons.timer_outlined,
-                label: l10n.settingsNavigationBestLabel,
-                value: bestTime,
-                onChanged: controller.setNavigationBestTime,
-                enabled: announce && notificationsOk,
-              ),
-              const SizedBox(height: 16),
+                // Navigation announcements (#166).
+                _SectionHeader(
+                  title: l10n.settingsSectionNavigation,
+                  subtitle: l10n.settingsNavigationSubtitle,
+                ),
+                const SizedBox(height: 8),
+                SettingsSwitchRow(
+                  icon: Icons.navigation_outlined,
+                  label: l10n.settingsNavigationLabel,
+                  value: announce,
+                  onChanged: controller.setNavigationAnnouncements,
+                  enabled: notificationsOk,
+                  hint: notificationsOk
+                      ? null
+                      : l10n.settingsNavigationNeedsNotifications,
+                  onDisabledTap: () => _allowNotifications(ref),
+                ),
+                SettingsSwitchRow(
+                  icon: Icons.timer_outlined,
+                  label: l10n.settingsNavigationBestLabel,
+                  value: bestTime,
+                  onChanged: controller.setNavigationBestTime,
+                  enabled: announce && notificationsOk,
+                ),
+                const SizedBox(height: 16),
 
-              // Default activity.
-              _SectionHeader(
-                title: l10n.settingsSectionActivity,
-                subtitle: l10n.settingsActivitySubtitle,
-              ),
-              const SizedBox(height: 8),
-              _ActivitySummaryRow(
-                activity: activity,
-                onTap: () => _pickActivity(context, ref, activity),
-              ),
-              const SizedBox(height: 16),
+                // Default activity.
+                _SectionHeader(
+                  title: l10n.settingsSectionActivity,
+                  subtitle: l10n.settingsActivitySubtitle,
+                ),
+                const SizedBox(height: 8),
+                _ActivitySummaryRow(
+                  activity: activity,
+                  onTap: () => _pickActivity(context, ref, activity),
+                ),
+                const SizedBox(height: 16),
 
-              // Language.
-              _SectionHeader(
-                title: l10n.settingsSectionLanguage,
-                subtitle: l10n.settingsLanguageSubtitle,
-              ),
-              const SizedBox(height: 8),
-              SettingsOptionRow(
-                label: l10n.settingsLanguageSystem,
-                selected: language == AppLanguage.system,
-                onTap: () => controller.setLanguage(AppLanguage.system),
-              ),
-              SettingsOptionRow(
-                label: l10n.settingsLanguageGerman,
-                selected: language == AppLanguage.german,
-                onTap: () => controller.setLanguage(AppLanguage.german),
-              ),
-              SettingsOptionRow(
-                label: l10n.settingsLanguageEnglish,
-                selected: language == AppLanguage.english,
-                onTap: () => controller.setLanguage(AppLanguage.english),
-              ),
-              const SizedBox(height: 16),
+                // Language.
+                _SectionHeader(
+                  title: l10n.settingsSectionLanguage,
+                  subtitle: l10n.settingsLanguageSubtitle,
+                ),
+                const SizedBox(height: 8),
+                SettingsOptionRow(
+                  label: l10n.settingsLanguageSystem,
+                  selected: language == AppLanguage.system,
+                  onTap: () => controller.setLanguage(AppLanguage.system),
+                ),
+                SettingsOptionRow(
+                  label: l10n.settingsLanguageGerman,
+                  selected: language == AppLanguage.german,
+                  onTap: () => controller.setLanguage(AppLanguage.german),
+                ),
+                SettingsOptionRow(
+                  label: l10n.settingsLanguageEnglish,
+                  selected: language == AppLanguage.english,
+                  onTap: () => controller.setLanguage(AppLanguage.english),
+                ),
+                const SizedBox(height: 16),
 
-              // Appearance / theme.
-              _SectionHeader(
-                title: l10n.settingsSectionTheme,
-                subtitle: l10n.settingsThemeSubtitle,
-              ),
-              const SizedBox(height: 8),
-              SettingsOptionRow(
-                label: l10n.settingsThemeSystem,
-                selected: theme == ThemeMode.system,
-                onTap: () => controller.setTheme(ThemeMode.system),
-              ),
-              SettingsOptionRow(
-                label: l10n.settingsThemeLight,
-                selected: theme == ThemeMode.light,
-                onTap: () => controller.setTheme(ThemeMode.light),
-              ),
-              SettingsOptionRow(
-                label: l10n.settingsThemeDark,
-                selected: theme == ThemeMode.dark,
-                onTap: () => controller.setTheme(ThemeMode.dark),
-              ),
-              const SizedBox(height: 16),
-            ],
+                // Appearance / theme.
+                _SectionHeader(
+                  title: l10n.settingsSectionTheme,
+                  subtitle: l10n.settingsThemeSubtitle,
+                ),
+                const SizedBox(height: 8),
+                SettingsOptionRow(
+                  label: l10n.settingsThemeSystem,
+                  selected: theme == ThemeMode.system,
+                  onTap: () => controller.setTheme(ThemeMode.system),
+                ),
+                SettingsOptionRow(
+                  label: l10n.settingsThemeLight,
+                  selected: theme == ThemeMode.light,
+                  onTap: () => controller.setTheme(ThemeMode.light),
+                ),
+                SettingsOptionRow(
+                  label: l10n.settingsThemeDark,
+                  selected: theme == ThemeMode.dark,
+                  onTap: () => controller.setTheme(ThemeMode.dark),
+                ),
+                const SizedBox(height: 16),
+              ],
+            ),
           ),
         ),
       ),
@@ -169,10 +172,12 @@ class SettingsScreen extends ConsumerWidget {
     final granted = await ref
         .read(notificationPermissionSourceProvider)
         .request();
-    if (!granted) {
+    if (granted) {
+      ref.invalidate(notificationPermissionProvider);
+    } else {
+      // Read again when the rider comes back (RefreshNotificationsOnResume).
       await ref.read(rideRecordingControllerProvider).openAppSettings();
     }
-    ref.invalidate(notificationPermissionProvider);
   }
 
   Future<void> _pickActivity(

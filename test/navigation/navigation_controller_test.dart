@@ -23,12 +23,16 @@ class _Player implements NavigationClipPlayer {
   final String language;
   final played = <String>[];
   int stops = 0;
+  int disposes = 0;
 
   @override
   Future<void> play(String clip) async => played.add(clip);
 
   @override
   Future<void> stop() async => stops++;
+
+  @override
+  Future<void> dispose() async => disposes++;
 }
 
 /// A follow whose state the test sets directly.
@@ -56,13 +60,13 @@ RouteProgress _at(double along) => RouteProgress(
 var _fixes = 0;
 
 /// A fresh fix object each call (the controller tells fixes apart by identity).
-LocationFix _fix() => LocationFix(
+LocationFix _fix([int atMs = 0]) => LocationFix(
   latitude: 48,
   longitude: 11,
   accuracy: 5 + (_fixes++ % 10) / 100,
   hasSpeed: false,
   speed: 0,
-  elapsedRealtimeNanos: 0,
+  elapsedRealtimeNanos: atMs * 1000000,
 );
 
 void main() {
@@ -72,6 +76,7 @@ void main() {
   late List<_Player> players;
   late List<int> candidateReads;
   var elapsed = 0;
+  var fixAtMs = 0;
 
   Future<void> build({
     bool announcements = true,
@@ -88,13 +93,14 @@ void main() {
     players = [];
     candidateReads = [];
     elapsed = 0;
+    fixAtMs = 0;
     c = ProviderContainer(
       overrides: [
         preferencesRepositoryProvider.overrideWithValue(prefs),
         routeFollowProvider.overrideWith(_Follow.new),
         rideTrackingStateProvider.overrideWith((ref) => recorder.stream),
         effectiveLocaleProvider.overrideWithValue(Locale(language)),
-        followNowNanosProvider.overrideWithValue(() => 0),
+        followNowNanosProvider.overrideWithValue(() => fixAtMs * 1000000),
         navigationNowMsProvider.overrideWithValue(() => 0),
         navigationPermittedProvider.overrideWithValue(permitted),
         navigationClipPlayerFactoryProvider.overrideWithValue((lang) {
@@ -130,7 +136,7 @@ void main() {
     sourceRideId: sourceRideId,
     direction: FollowDirection.forward,
     progress: _at(along),
-    lastFix: fix ?? _fix(),
+    lastFix: fix ?? _fix(fixAtMs),
   );
 
   Future<void> settle() async {
@@ -139,13 +145,16 @@ void main() {
   }
 
   /// One fix [secs] after the last: the recorder's clock moves, then the follow.
+  /// The fix is captured at [fixAtMs] (the phone's clock), [secs] later.
   Future<void> feed(
     double along, {
     int secs = 5,
+    int? fixMs,
     bool recording = true,
     int? sourceRideId = 7,
   }) async {
     elapsed += secs;
+    fixAtMs += fixMs ?? secs * 1000;
     recorder.add(RideTrackingState(isTracking: true, elapsedSeconds: elapsed));
     await settle();
     follow().set(
@@ -160,6 +169,17 @@ void main() {
     await feed(900);
     await feed(950);
     await feed(1000);
+
+    expect(players.single.played, ['remaining_5000']);
+  });
+
+  test('two fixes within one tick of the ride clock still speak the mark '
+      '(the time comes from the fix, not the 1 s clock)', () async {
+    await build();
+
+    await feed(990, secs: 1, fixMs: 400);
+    await feed(995, secs: 0, fixMs: 600);
+    await feed(1002, secs: 1, fixMs: 1000);
 
     expect(players.single.played, ['remaining_5000']);
   });
@@ -223,10 +243,8 @@ void main() {
     await feed(950);
 
     expect(candidateReads, isEmpty);
-    expect(
-      c.read(navigationControllerProvider).comparison,
-      TimeComparison.unavailable,
-    );
+    // The rider chose this: no chip says "distance only".
+    expect(c.read(navigationControllerProvider).comparison, isNull);
   });
 
   test('a follow without an original — no comparison', () async {
@@ -285,7 +303,9 @@ void main() {
       );
       await settle();
 
-      await feed(1100, secs: 1);
+      // A plausible step (20 m/s) over the 1000 m mark: only the resume
+      // makes it a jump, so the mark stays silent.
+      await feed(1050, secs: 5);
 
       expect(players.single.played, isEmpty);
     },

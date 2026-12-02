@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/connectivity/connectivity_providers.dart';
 import '../../core/widgets/stacked_dialog_actions.dart';
 import '../../l10n/app_localizations.dart';
+import '../../navigation/notification_permission.dart';
 import '../../data/repositories/data_providers.dart';
 import '../../tracking/battery_optimization.dart';
 import '../../tracking/location_permission.dart';
@@ -32,6 +33,8 @@ Future<bool> runRideStartFlow(
   if (!online && !await _confirmOffline(context)) return false;
   if (!context.mounted) return false;
   final action = await ref.read(rideRecordingControllerProvider).prepare();
+  // The gate may have just asked for notifications (#166).
+  ref.invalidate(notificationPermissionProvider);
   if (!context.mounted) return false;
   if (action == LocationStartAction.proceed) {
     if (!await _tellNotificationsRefused(context, ref)) return false;
