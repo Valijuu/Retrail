@@ -424,6 +424,19 @@ void main() {
       expect(rig.at(5975, atMs: 604000, finished: true), isEmpty);
     });
 
+    test('walking slowly (1.3 m per fix) 29 m short is not standing still', () {
+      final rig = _Rig(6000)..at(5900);
+      var spoken = <String>[];
+      for (var i = 0; i < 12; i++) {
+        spoken = rig.at(
+          5971 + i * 1.3,
+          atMs: 597000 + i * 1100,
+          finished: true,
+        );
+        expect(spoken, isNot(contains('finish')), reason: 'fix $i');
+      }
+    });
+
     test('GPS creep near the end does not reset the standstill', () {
       final rig = _Rig(6000)..at(5900);
       rig.at(5975, atMs: 597500, finished: true);

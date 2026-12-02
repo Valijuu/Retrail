@@ -73,8 +73,8 @@ const int navigationFinishDwellMs = 5000;
 /// Or within the finish radius once the rider stood still this long.
 const int navigationSettleMs = 10000;
 
-/// Less progress than this over the furthest point is standing still (GPS
-/// noise creeps along the route).
+/// Less progress than this over [navigationSettleMs] is standing still (GPS
+/// noise creeps along the route; a walker adds only about a metre per fix).
 const double settleProgressM = 2;
 
 /// Longer than this between two usable fixes is a gap, and a jump.
@@ -200,7 +200,8 @@ class NavigationCuePlanner {
   int? _firstAtMs;
   ({double doneM, int routeTimeMs})? _origin;
   int? _lastGapAtMs;
-  int? _lastProgressAtMs;
+  double? _anchorM;
+  int? _anchorAtMs;
   bool _wasOff = false;
   bool _resumed = false;
   final bool isLoop;
@@ -258,8 +259,10 @@ class NavigationCuePlanner {
       _furthestM = doneM;
       _furthestRouteTimeMs = frame.routeTimeMs;
     }
-    if (furthestM == null || doneM > furthestM + settleProgressM) {
-      _lastProgressAtMs = frame.atMs;
+    final anchorM = _anchorM;
+    if (anchorM == null || doneM > anchorM + settleProgressM) {
+      _anchorM = doneM;
+      _anchorAtMs = frame.atMs;
     }
     _lastOnM = doneM;
     _lastOnAtMs = frame.atMs;
@@ -357,10 +360,10 @@ class NavigationCuePlanner {
   bool _arrived(NavigationFrame frame, double doneM) {
     final remainingM = routeLengthM - doneM;
     if (remainingM <= navigationFinishRadiusM) return true;
-    final progressAt = _lastProgressAtMs;
+    final anchorAt = _anchorAtMs;
     return remainingM <= followFinishRadiusM &&
-        progressAt != null &&
-        frame.atMs - progressAt >= navigationSettleMs;
+        anchorAt != null &&
+        frame.atMs - anchorAt >= navigationSettleMs;
   }
 
   /// Ends the time comparison; true when it had been running, so the rider is
