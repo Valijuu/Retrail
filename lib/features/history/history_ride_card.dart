@@ -34,6 +34,7 @@ class HistoryRideCard extends ConsumerStatefulWidget {
     required this.onDelete,
     required this.onToggleFavorite,
     this.onFollowRoute,
+    this.onShareRoute,
     this.onShowOnMap,
     this.onOpenRouteGroup,
     this.previewAspectScale = 1,
@@ -57,6 +58,10 @@ class HistoryRideCard extends ConsumerStatefulWidget {
 
   /// Starts "Follow route"; null hides the menu entry.
   final VoidCallback? onFollowRoute;
+
+  /// Shares the ride's route (#184); null hides the menu entry. The [Rect] is
+  /// the menu button's place, which anchors the share popover on an iPad.
+  final ValueChanged<Rect?>? onShareRoute;
 
   /// Opens the History map on this ride; null hides the menu entry (the map's
   /// own card is already on the map, #151).
@@ -204,6 +209,7 @@ class _HistoryRideCardState extends ConsumerState<HistoryRideCard>
                           onFollowRoute: canFollow
                               ? widget.onFollowRoute
                               : null,
+                          onShareRoute: hasRoute ? widget.onShareRoute : null,
                           onShowOnMap: widget.onShowOnMap,
                         ),
                       ],
@@ -419,18 +425,20 @@ class _Thumbnail extends ConsumerWidget {
   }
 }
 
-enum _MenuAction { follow, showOnMap, edit, delete }
+enum _MenuAction { follow, share, showOnMap, edit, delete }
 
 class _OverflowMenu extends StatelessWidget {
   const _OverflowMenu({
     required this.onEdit,
     required this.onDelete,
     this.onFollowRoute,
+    this.onShareRoute,
     this.onShowOnMap,
   });
   final VoidCallback onEdit;
   final VoidCallback onDelete;
   final VoidCallback? onFollowRoute;
+  final ValueChanged<Rect?>? onShareRoute;
   final VoidCallback? onShowOnMap;
 
   @override
@@ -448,6 +456,7 @@ class _OverflowMenu extends StatelessWidget {
       icon: Icon(Icons.more_vert, size: 20, color: colors.onSurfaceVariant),
       onSelected: (v) => switch (v) {
         _MenuAction.follow => onFollowRoute?.call(),
+        _MenuAction.share => onShareRoute?.call(_originOf(context)),
         _MenuAction.showOnMap => onShowOnMap?.call(),
         _MenuAction.edit => onEdit(),
         _MenuAction.delete => onDelete(),
@@ -461,6 +470,17 @@ class _OverflowMenu extends StatelessWidget {
                 Icon(Icons.route, color: colors.onSurface, size: 20),
                 const SizedBox(width: 12),
                 Text(l10n.followRouteAction),
+              ],
+            ),
+          ),
+        if (onShareRoute != null)
+          PopupMenuItem(
+            value: _MenuAction.share,
+            child: Row(
+              children: [
+                Icon(Icons.ios_share, color: colors.onSurface, size: 20),
+                const SizedBox(width: 12),
+                Text(l10n.shareRouteAction),
               ],
             ),
           ),
@@ -586,4 +606,11 @@ class _RouteChip extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The screen rectangle of the widget at [context], for an iPad share popover.
+Rect? _originOf(BuildContext context) {
+  final box = context.findRenderObject();
+  if (box is! RenderBox || !box.hasSize) return null;
+  return box.localToGlobal(Offset.zero) & box.size;
 }

@@ -31,7 +31,7 @@ Must:
   A target ride from Home is scrolled to and highlighted for `1.5` s, resetting filters that hide it.
   Long-press starts selection; back while selecting clears it.
   Deleting evicts the preview; deletes confirm with ICU plurals.
-  The ride detail offers Share route, which hands the ride to the share-route feature (#169).
+  The ride's 3-dot menu offers Share route (not the detail, #184), which hands the ride to the share-route feature (#169).
   Route chips open the comparison sheet; the followed-routes filter is shown once a route was followed.
   An empty filter result says so instead of showing the empty history; with no ride stored at all the empty
     history shows, whatever the filters (#122). The Liste/Karte switch stays then too.

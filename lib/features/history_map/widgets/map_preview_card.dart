@@ -14,6 +14,7 @@ class MapCardActions {
     required this.onEdit,
     required this.onDelete,
     required this.onFollowRoute,
+    required this.onShareRoute,
     required this.onOpenRouteGroup,
     required this.onToggleFavorite,
   });
@@ -22,6 +23,7 @@ class MapCardActions {
   final void Function(SelectedRide ride) onEdit;
   final void Function(SelectedRide ride) onDelete;
   final void Function(SelectedRide ride) onFollowRoute;
+  final void Function(SelectedRide ride, Rect? origin) onShareRoute;
   final void Function(SelectedRide ride) onOpenRouteGroup;
   final void Function(SelectedRide ride) onToggleFavorite;
 }
@@ -114,6 +116,7 @@ class MapPreviewCard extends StatelessWidget {
               onEdit: () => actions.onEdit(ride),
               onDelete: () => actions.onDelete(ride),
               onFollowRoute: () => actions.onFollowRoute(ride),
+              onShareRoute: (origin) => actions.onShareRoute(ride, origin),
               onOpenRouteGroup: () => actions.onOpenRouteGroup(ride),
               onToggleFavorite: () => actions.onToggleFavorite(ride),
             ),

@@ -1044,7 +1044,7 @@ void main() {
     final items = tester
         .widgetList(find.byWidgetPredicate((w) => w is PopupMenuItem))
         .toList();
-    expect(items.length, 4); // Follow route, Show on map, Edit, Delete
+    expect(items.length, 5); // Follow, Share, Show on map, Edit, Delete
     await tester.tap(find.text('Follow route'));
     await tester.pumpAndSettle();
     expect(find.text('Record this ride?'), findsOneWidget);
@@ -1066,6 +1066,65 @@ void main() {
     await tester.pumpAndSettle();
     expect(container.read(mapFocusProvider), 7);
     verify(() => mapController.setView(HistoryView.map)).called(1);
+  });
+
+  // #184: Share route moved from the detail dialog into the list's menu.
+  testWidgets('3-dot menu has Share route only for a ride with a route', (
+    tester,
+  ) async {
+    await pump(tester, [_entry(1, desc: 'Morning roll')]);
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    expect(find.text('Share route'), findsNothing);
+  });
+
+  testWidgets('3-dot menu Share route shows it for a ride with a route', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      [_routedEntry(5)],
+      trackpoints: {
+        5: [_tp(5, 52.0, 13.0), _tp(5, 52.01, 13.0)],
+      },
+    );
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    expect(find.text('Share route'), findsOneWidget);
+  });
+
+  testWidgets('3-dot menu Share route explains a route with one point', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      [_routedEntry(5, distanceMetres: 0)],
+      trackpoints: {
+        5: [_tp(5, 52.0, 13.0)],
+      },
+    );
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Share route'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining("can't be exported"), findsOneWidget);
+  });
+
+  testWidgets('ride detail has no Share route button', (tester) async {
+    LiveMap.debugMapBuilderOverride = (_) =>
+        const SizedBox(key: ValueKey('stub-map'));
+    addTearDown(() => LiveMap.debugMapBuilderOverride = null);
+    await pump(
+      tester,
+      [_routedEntry(5)],
+      trackpoints: {
+        5: [_tp(5, 52.0, 13.0), _tp(5, 52.01, 13.0)],
+      },
+    );
+    await tester.tap(find.byKey(const ValueKey('ride_map_5')));
+    await tester.pumpAndSettle();
+    expect(find.byType(RideDetailDialog), findsOneWidget);
+    expect(find.text('Share route'), findsNothing);
   });
 
   testWidgets('3-dot menu has no Follow route for a ride without a route', (

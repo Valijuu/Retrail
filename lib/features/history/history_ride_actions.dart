@@ -5,7 +5,9 @@ import '../../data/db/app_database.dart' show Ride, Trackpoint;
 import '../../data/db/followed_route.dart' show RouteRoot;
 import '../../data/db/ride_with_trackpoints.dart';
 import '../../data/repositories/data_providers.dart';
+import '../../domain/export_selection.dart';
 import '../../domain/ride_stats.dart';
+import '../../l10n/app_localizations.dart';
 import '../follow/follow_route_launcher.dart';
 import '../share_route/share_ride_route.dart';
 import 'history_items.dart';
@@ -49,7 +51,6 @@ mixin HistoryRideActions on ConsumerState<HistoryScreen> {
           Navigator.of(context).pop();
           followRoute(entry.ride, tps);
         },
-        onShareRoute: (origin) => shareRoute(entry.ride, tps, origin),
         followedFrom: original,
         onOpenOriginal: original == null
             ? null
@@ -84,17 +85,35 @@ mixin HistoryRideActions on ConsumerState<HistoryScreen> {
     );
   }
 
-  /// Shares [ride]'s whole route as a GPX file (#169).
+  /// Shares [ride]'s whole route as a GPX file (#169). From the list's menu
+  /// (#184) [trackpoints] are not at hand and are loaded here; a route with
+  /// fewer than two points is explained instead of shared.
   Future<void> shareRoute(
-    Ride ride,
-    List<Trackpoint> trackpoints,
+    Ride ride, {
+    List<Trackpoint>? trackpoints,
     Rect? origin,
-  ) {
-    return shareRideRoute(
+  }) async {
+    // `context` and `ref` are read before the first await, as in [openDetail].
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final l10n = AppLocalizations.of(context);
+    final repository = ref.read(trackpointRepositoryProvider);
+    final List<Trackpoint> tps;
+    try {
+      tps = trackpoints ?? await repository.getForRide(ride.rideId).first;
+    } on Object {
+      messenger?.showSnackBar(SnackBar(content: Text(l10n.shareRouteFailed)));
+      return;
+    }
+    if (!mounted) return;
+    if (tps.length < ExportSelection.minPoints) {
+      messenger?.showSnackBar(SnackBar(content: Text(l10n.shareNothing)));
+      return;
+    }
+    await shareRideRoute(
       context,
       ref,
       ride: ride,
-      trackpoints: trackpoints,
+      trackpoints: tps,
       origin: origin,
     );
   }
