@@ -163,6 +163,26 @@ class RideRepository {
   Stream<List<Ride>> watchRouteGroup(int rootId) =>
       _dao.watchRouteGroup(rootId);
 
+  /// The route group of [rootId] with every ride's trackpoints in recorded
+  /// order, read once: the rides a best ride is chosen from (#166). Empty when
+  /// [rootId] is gone.
+  Future<List<RideWithTrackpoints>> routeGroupWithTrackpoints(
+    int rootId,
+  ) async {
+    final group = await _dao.watchRouteGroup(rootId).first;
+    final out = <RideWithTrackpoints>[];
+    for (final ride in group) {
+      final withPoints = await _dao
+          .getRideWithTrackpointsById(ride.rideId)
+          .first;
+      if (withPoints == null) continue;
+      final points = [...withPoints.trackpoints]
+        ..sort((a, b) => a.timestamp.compareTo(b.timestamp));
+      out.add(RideWithTrackpoints(ride: withPoints.ride, trackpoints: points));
+    }
+    return out;
+  }
+
   /// Every followed original, most recently ridden first.
   Stream<List<FollowedRoute>> watchFollowedRoutes() =>
       _dao.watchFollowedRoutes();

@@ -1,0 +1,92 @@
+import '../domain/best_splits.dart';
+import '../domain/follow_direction.dart';
+import '../domain/navigation_cues.dart';
+import '../domain/route_progress.dart';
+import 'navigation_announcer.dart';
+
+/// The announcements of one recorded follow (#166): feeds each fix to the
+/// planner and the cues it gives to the announcer. The best ride's splits are
+/// computed once, when the first fix with a decided direction arrives.
+class NavigationSession {
+  NavigationSession({
+    required this.routeLengthM,
+    required this.isLoop,
+    required this.announcer,
+    required Future<List<BestCandidate>> candidates,
+    this.onChanged,
+  }) {
+    _candidates = candidates.then(
+      (loaded) => _loaded = loaded,
+      onError: (Object _) => _loaded = const [],
+    );
+  }
+
+  final double routeLengthM;
+  final bool isLoop;
+  final NavigationAnnouncer announcer;
+
+  /// Called when the time comparison's state became known or changed.
+  final void Function()? onChanged;
+
+  late final Future<List<BestCandidate>> _candidates;
+  List<BestCandidate>? _loaded;
+  NavigationCuePlanner? _planner;
+
+  /// Completes when the candidates are read.
+  Future<List<BestCandidate>> get loaded => _candidates;
+
+  /// The time comparison's state; null until the first fix with a decided
+  /// direction.
+  TimeComparison? get timeComparison => _planner?.timeComparison;
+
+  /// Why the time comparison ended, if it did.
+  TimeOffReason? get timeOffReason => _planner?.timeOffReason;
+
+  /// Feeds one fix. Silent until the candidates are read.
+  void onFix({
+    required RouteProgress progress,
+    required FollowDirection direction,
+    required int atMs,
+    required int fixAgeMs,
+    required double accuracyM,
+  }) {
+    final candidates = _loaded;
+    if (candidates == null) return;
+    var planner = _planner;
+    if (planner == null) {
+      if (direction == FollowDirection.undecided) return;
+      planner = _planner = NavigationCuePlanner(
+        routeLengthM: routeLengthM,
+        isLoop: isLoop,
+        best: bestSplitsFor(
+          direction: direction,
+          routeLengthM: routeLengthM,
+          candidates: candidates,
+          isLoop: isLoop,
+        ),
+      );
+      onChanged?.call();
+    }
+    final before = (planner.timeComparison, planner.timeOffReason);
+    final cues = planner.update(
+      NavigationFrame(
+        progress: progress,
+        direction: direction,
+        atMs: atMs,
+        routeTimeMs: atMs,
+        fixAgeMs: fixAgeMs,
+        accuracyM: accuracyM,
+      ),
+    );
+    cues.forEach(announcer.enqueue);
+    if (before != (planner.timeComparison, planner.timeOffReason)) {
+      onChanged?.call();
+    }
+  }
+
+  /// The ride resumed after a pause.
+  void resumed() => _planner?.resumed();
+
+  /// The follow ended: nothing more is spoken.
+  Future<void> stop() => announcer.stop();
+}

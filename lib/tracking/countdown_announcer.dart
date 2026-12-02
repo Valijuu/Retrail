@@ -34,6 +34,24 @@ const _goBuzzMs = 400;
 /// `assets/audio/countdown/README.md`), so every device plays the same clip.
 const _clipFolder = 'audio/countdown';
 
+/// Ducks other audio (music, podcasts) while a clip plays, on both platforms;
+/// nothing is paused, so nothing has to resume. The `playback` category keeps
+/// the clip audible with the mute switch on and the screen locked (`audio`
+/// background mode, see iOS). Android plays on the media stream, so the clip
+/// follows the volume the rider uses for music. Shared by the countdown and the
+/// navigation announcements.
+final speechAudioContext = AudioContext(
+  iOS: AudioContextIOS(
+    category: AVAudioSessionCategory.playback,
+    options: const {AVAudioSessionOptions.duckOthers},
+  ),
+  android: const AudioContextAndroid(
+    contentType: AndroidContentType.speech,
+    usageType: AndroidUsageType.media,
+    audioFocus: AndroidAudioFocus.gainTransientMayDuck,
+  ),
+);
+
 /// The bundled clips plus vibration. Android plays only with the ringer on:
 /// silent and vibrate mode get the buzz alone. iOS can't read its mute switch
 /// and plays either way (the `playback` category ignores it); switching the
@@ -58,7 +76,7 @@ class PlatformCountdownAnnouncer implements CountdownAnnouncer {
   @override
   Future<void> prepare(Locale locale) async {
     _language = locale.languageCode == 'de' ? 'de' : 'en';
-    await _quietly(() => _player.setAudioContext(_audioContext));
+    await _quietly(() => _player.setAudioContext(speechAudioContext));
     // Copies the clips out of the bundle now, so the first cue isn't late.
     await _quietly(
       () => _player.audioCache.loadAll([
@@ -98,23 +116,6 @@ class PlatformCountdownAnnouncer implements CountdownAnnouncer {
       return true;
     }
   }
-
-  /// Ducks other audio (music, podcasts) while a clip plays, on both
-  /// platforms; nothing is paused, so nothing has to resume. The `playback`
-  /// category keeps the clip audible with the mute switch on and the screen
-  /// locked (`audio` background mode, see iOS). Android plays on the media
-  /// stream, so the clip follows the volume the rider uses for music.
-  static final _audioContext = AudioContext(
-    iOS: AudioContextIOS(
-      category: AVAudioSessionCategory.playback,
-      options: const {AVAudioSessionOptions.duckOthers},
-    ),
-    android: const AudioContextAndroid(
-      contentType: AndroidContentType.speech,
-      usageType: AndroidUsageType.media,
-      audioFocus: AndroidAudioFocus.gainTransientMayDuck,
-    ),
-  );
 
   static Future<void> _quietly(Future<void> Function() call) async {
     try {

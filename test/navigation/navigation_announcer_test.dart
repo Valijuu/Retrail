@@ -1,0 +1,163 @@
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:retrail/domain/navigation_cues.dart';
+import 'package:retrail/navigation/navigation_announcer.dart';
+
+/// A player whose clips finish when the test says so.
+class _FakePlayer implements NavigationClipPlayer {
+  final played = <String>[];
+  final failing = <String>{};
+  final _gates = <Completer<void>>[];
+  int stops = 0;
+  bool holdClips = false;
+
+  @override
+  Future<void> play(String clip) async {
+    if (failing.contains(clip)) throw StateError('no clip $clip');
+    played.add(clip);
+    if (!holdClips) return;
+    final gate = Completer<void>();
+    _gates.add(gate);
+    await gate.future;
+  }
+
+  /// Lets the clip being played finish.
+  void finishClip() => _gates.removeAt(0).complete();
+
+  @override
+  Future<void> stop() async {
+    stops++;
+    for (final gate in _gates) {
+      if (!gate.isCompleted) gate.complete();
+    }
+  }
+}
+
+NavigationCue _distance(String clip) =>
+    NavigationCue(NavigationCueKind.distance, [clip]);
+NavigationCue _time(String clip) =>
+    NavigationCue(NavigationCueKind.time, [clip]);
+NavigationCue _route(String clip) =>
+    NavigationCue(NavigationCueKind.route, [clip]);
+
+void main() {
+  late _FakePlayer player;
+  late int nowMs;
+  late List<String> log;
+  late NavigationAnnouncer announcer;
+
+  setUp(() {
+    player = _FakePlayer();
+    nowMs = 0;
+    log = [];
+    announcer = NavigationAnnouncer(
+      player: player,
+      nowMs: () => nowMs,
+      log: log.add,
+    );
+  });
+
+  test('a cue plays its clips one after the other', () async {
+    announcer.enqueue(
+      const NavigationCue(NavigationCueKind.distance, ['finish', 'behind_10']),
+    );
+    await announcer.idle;
+
+    expect(player.played, ['finish', 'behind_10']);
+  });
+
+  test('a distance cue plays before a time cue that waited with it', () async {
+    player.holdClips = true;
+    announcer.enqueue(_route('route_back'));
+    announcer.enqueue(_time('behind_10'));
+    announcer.enqueue(_distance('remaining_500'));
+    player.finishClip();
+    await Future<void>.delayed(Duration.zero);
+    player.finishClip();
+    await Future<void>.delayed(Duration.zero);
+    player.finishClip();
+    await announcer.idle;
+
+    expect(player.played, ['route_back', 'remaining_500', 'behind_10']);
+  });
+
+  test('a cue that waited more than 10 s is dropped', () async {
+    player.holdClips = true;
+    announcer.enqueue(_distance('remaining_500'));
+    announcer.enqueue(_time('behind_10'));
+    nowMs = 10001;
+    player.finishClip();
+    await announcer.idle;
+
+    expect(player.played, ['remaining_500']);
+  });
+
+  test('a cue that waited exactly 10 s still plays', () async {
+    player.holdClips = true;
+    announcer.enqueue(_distance('remaining_500'));
+    announcer.enqueue(_time('behind_10'));
+    nowMs = 10000;
+    player.finishClip();
+    await Future<void>.delayed(Duration.zero);
+    player.finishClip();
+    await announcer.idle;
+
+    expect(player.played, ['remaining_500', 'behind_10']);
+  });
+
+  test('a newer cue of the same kind replaces the one still waiting', () async {
+    player.holdClips = true;
+    announcer.enqueue(_distance('remaining_500'));
+    announcer.enqueue(_time('behind_10'));
+    announcer.enqueue(_time('behind_20'));
+    player.finishClip();
+    await Future<void>.delayed(Duration.zero);
+    player.finishClip();
+    await announcer.idle;
+
+    expect(player.played, ['remaining_500', 'behind_20']);
+  });
+
+  test('a clip already playing is not replaced by a newer one', () async {
+    player.holdClips = true;
+    announcer.enqueue(_time('behind_10'));
+    await Future<void>.delayed(Duration.zero);
+    announcer.enqueue(_time('behind_20'));
+    player.finishClip();
+    await Future<void>.delayed(Duration.zero);
+    player.finishClip();
+    await announcer.idle;
+
+    expect(player.played, ['behind_10', 'behind_20']);
+  });
+
+  test('a missing clip ends its cue silently and is logged', () async {
+    player.failing.add('finish');
+    announcer.enqueue(
+      const NavigationCue(NavigationCueKind.distance, ['finish', 'behind_10']),
+    );
+    announcer.enqueue(_time('level'));
+    await announcer.idle;
+
+    expect(player.played, ['level']);
+    expect(log, hasLength(1));
+    expect(log.single, contains('finish'));
+  });
+
+  test(
+    'stop empties the queue, stops the player and ignores later cues',
+    () async {
+      player.holdClips = true;
+      announcer.enqueue(_distance('remaining_500'));
+      announcer.enqueue(_time('behind_10'));
+      await Future<void>.delayed(Duration.zero);
+      await announcer.stop();
+      announcer.enqueue(_time('behind_20'));
+      await announcer.idle;
+
+      expect(player.stops, 1);
+      expect(player.played, ['remaining_500']);
+    },
+  );
+}
