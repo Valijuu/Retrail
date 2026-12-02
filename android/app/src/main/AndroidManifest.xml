@@ -74,13 +74,10 @@
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
-                <!-- pathPattern does not backtrack: one entry per number of dots
-                     before ".gpx" (morning.gpx, morning.ride.gpx, ...). -->
-                <data android:scheme="content" android:mimeType="application/octet-stream" android:host="*"/>
-                <data android:pathPattern=".*\\.gpx"/>
-                <data android:pathPattern=".*\\..*\\.gpx"/>
-                <data android:pathPattern=".*\\..*\\..*\\.gpx"/>
-                <data android:pathPattern=".*\\..*\\..*\\..*\\.gpx"/>
+                <!-- WhatsApp and file managers hand a GPX over as "any file"
+                     under a number-like address without ".gpx". Anything that
+                     is not a GPX shows a message and does nothing. -->
+                <data android:scheme="content" android:mimeType="application/octet-stream"/>
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.SEND"/>
