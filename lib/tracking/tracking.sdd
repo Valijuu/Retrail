@@ -48,7 +48,7 @@ Must:
   Every fix updates the live location and speed, even while paused.
   A fix is recorded only when it is fresh (at most `5` s old by its capture time), accurate to `35` m,
     not stationary (provider speed below `0.8` m/s), not an outlier (above `50` m/s), moved at least
-    the larger of `8` m and both accuracies, and implies at least `0.5` m/s over at most `60` s.
+    the larger of `8` m (`3` m while the provider speed is at least `1` m/s) and both accuracies, and implies at least `0.5` m/s over at most `60` s.
   More than `60` s after the last recorded point, a fix is held until a rolling run or a fix `10` s later
     confirms real progress; confirmed held fixes are replayed in order, unconfirmed ones are dropped on
     start, resume and stop.

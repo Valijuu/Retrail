@@ -108,6 +108,39 @@ void main() {
       expect(d.recorded, isEmpty);
     });
 
+    test(
+      'walking pace: a 4 m segment is recorded, so a bend is not cut (#176)',
+      () {
+        // Good fixes (±2 m): the accuracy margin is below the 3 m floor.
+        final fix = _fix(
+          accuracy: 2,
+          nanos: 1000000000,
+          hasSpeed: true,
+          speed: 1.4,
+        );
+        expect(
+          evaluateSegment(4, fix: fix, lastAccuracy: 2).recorded,
+          isNotEmpty,
+        );
+        expect(
+          evaluateSegment(2.9, fix: fix, lastAccuracy: 2).recorded,
+          isEmpty,
+        );
+      },
+    );
+
+    test('without a provider speed, or below 1 m/s, 8 m is still needed', () {
+      final still = _fix(accuracy: 2, nanos: 1000000000);
+      final slow = _fix(
+        accuracy: 2,
+        nanos: 1000000000,
+        hasSpeed: true,
+        speed: 0.9,
+      );
+      expect(evaluateSegment(4, fix: still, lastAccuracy: 2).recorded, isEmpty);
+      expect(evaluateSegment(4, fix: slow, lastAccuracy: 2).recorded, isEmpty);
+    });
+
     test('requires more displacement when the readings are less accurate', () {
       // The threshold is max(minDistance, worst accuracy of the two readings),
       // so a 20 m move is fine normally but not between two ±25 m fixes.
@@ -307,7 +340,8 @@ void main() {
           _at(35, 899),
           _at(40, 900, hasSpeed: true, speed: 4),
         ]);
-        expect(metresOf(d), [35, 49]);
+        // The held 40 m fix kept pace (5 m in 1 s at 4 m/s) and is now a point too.
+        expect(metresOf(d), [35, 40, 49]);
       });
 
       test('a burst of rolling fixes that moves by noise only does not '

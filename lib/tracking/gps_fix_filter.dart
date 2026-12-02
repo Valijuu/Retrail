@@ -35,6 +35,13 @@ abstract final class GpsFixFilter {
   /// of both readings — see [evaluate]) to count as movement.
   static const double minDistanceM = 8.0;
 
+  /// While the provider reports real movement (at least [movingSpeedMs]), a
+  /// segment needs only this much ground: a bend is then drawn with points
+  /// every few metres instead of cut as a chord (#176). Without a speed, or
+  /// slower, [minDistanceM] still keeps standing-still drift out.
+  static const double movingMinDistanceM = 3.0;
+  static const double movingSpeedMs = 1.0;
+
   /// Below this implied speed a segment is GPS drift, not riding.
   static const double minSpeedMs = 0.5;
 
@@ -258,8 +265,9 @@ abstract final class GpsFixFilter {
     if (elapsedS > 0.0 && distance / elapsedS > maxSpeedMs) return null;
 
     // 7. Displacement must exceed the accuracy margin of both readings.
+    final moving = fix.hasSpeed && fix.speed >= movingSpeedMs;
     final requiredDisplacement = math.max(
-      minDistanceM,
+      moving ? movingMinDistanceM : minDistanceM,
       math.max(last.accuracy, fix.accuracy),
     );
     if (distance < requiredDisplacement) return null;
