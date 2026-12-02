@@ -106,7 +106,7 @@ mixin HistoryRideActions on ConsumerState<HistoryScreen> {
     }
     if (!mounted) return;
     if (tps.length < ExportSelection.minPoints) {
-      messenger?.showSnackBar(SnackBar(content: Text(l10n.shareNothing)));
+      messenger?.showSnackBar(SnackBar(content: Text(l10n.shareRouteTooShort)));
       return;
     }
     await shareRideRoute(

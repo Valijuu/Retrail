@@ -21,7 +21,8 @@ References:
 Must:
   A ride with a route offers Share route in its 3-dot menu, in the History list and on the map's preview card;
     the ride detail dialog does not offer it (#184). A ride without a route does not offer it. A route with
-    fewer than two points shows the message that it cannot be exported instead of sharing.
+    fewer than two points shows a message for this one ride (only one point, cannot be shared) instead of sharing;
+    the trackpoints are loaded when the rider taps the entry.
   Share route writes the whole recorded route with its title and activity type to a GPX file in a new
     folder of its own in the temporary folder and opens the system share sheet. Nothing leaves the device unless the rider picks a target.
   The file name is the ride's title, when it has one, then its date and time: `Morning-roll-20260616-0830.gpx`.

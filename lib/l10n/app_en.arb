@@ -83,6 +83,7 @@
   "followRouteAction": "Follow route",
   "shareRouteAction": "Share route",
   "shareRouteFailed": "The route could not be shared.",
+  "shareRouteTooShort": "This ride has only one point, so its route can't be shared.",
   "shareSelectedTooltip": "Share routes",
   "shareSkippedTitle": "Not all rides can be shared",
   "shareSkippedOverLimit": "More than {max} rides: these are not included.",

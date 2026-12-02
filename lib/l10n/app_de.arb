@@ -82,6 +82,7 @@
   "followRouteAction": "Strecke nachfahren",
   "shareRouteAction": "Strecke teilen",
   "shareRouteFailed": "Die Strecke konnte nicht geteilt werden.",
+  "shareRouteTooShort": "Diese Fahrt hat nur einen Punkt, ihre Strecke lässt sich nicht teilen.",
   "shareSelectedTooltip": "Strecken teilen",
   "shareSkippedTitle": "Nicht alle Fahrten können geteilt werden",
   "shareSkippedOverLimit": "Mehr als {max} Fahrten: diese sind nicht dabei.",

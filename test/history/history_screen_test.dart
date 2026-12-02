@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mocktail/mocktail.dart';
@@ -22,6 +23,7 @@ import 'package:retrail/domain/activity_type.dart';
 import 'package:retrail/features/onboarding/activity_type_ui.dart';
 import 'package:retrail/domain/ride_stats.dart';
 import 'package:retrail/features/active_ride/active_ride_providers.dart';
+import 'package:retrail/features/share_route/route_file_sharer.dart';
 import 'package:retrail/features/share_route/saved_routes_providers.dart';
 import 'package:retrail/features/history/history_controller.dart';
 import 'package:retrail/features/history/edit_ride_sheet.dart';
@@ -228,6 +230,7 @@ void main() {
     TrackpointRepository? trackpointRepository,
     HistoryMapController? mapController,
     HistoryView? view,
+    RouteFileSharer? sharer,
   }) async {
     tester.view.physicalSize = const Size(400, 900);
     tester.view.devicePixelRatio = 1.0;
@@ -255,6 +258,7 @@ void main() {
           routePreviewCacheProvider.overrideWithValue(previewCache),
         if (navLauncher != null)
           navigationLauncherProvider.overrideWithValue(navLauncher),
+        if (sharer != null) routeFileSharerProvider.overrideWithValue(sharer),
         isOnlineProvider.overrideWith((ref) => online ?? Stream.value(true)),
         rideRepositoryProvider.overrideWithValue(RideRepository(RideDao(db))),
         followCountsProvider.overrideWith((ref) => Stream.value(followCounts)),
@@ -1069,7 +1073,7 @@ void main() {
   });
 
   // #184: Share route moved from the detail dialog into the list's menu.
-  testWidgets('3-dot menu has Share route only for a ride with a route', (
+  testWidgets('3-dot menu has no Share route for a ride without a route', (
     tester,
   ) async {
     await pump(tester, [_entry(1, desc: 'Morning roll')]);
@@ -1093,6 +1097,49 @@ void main() {
     expect(find.text('Share route'), findsOneWidget);
   });
 
+  testWidgets('3-dot menu Share route loads the points and shares them', (
+    tester,
+  ) async {
+    final tmp = Directory.systemTemp.createTempSync('retrail_share_menu_');
+    addTearDown(() => tmp.deleteSync(recursive: true));
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/path_provider'),
+      (call) async => tmp.path,
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        const MethodChannel('plugins.flutter.io/path_provider'),
+        null,
+      ),
+    );
+    final sharer = _RecordingSharer();
+    await pump(
+      tester,
+      [_routedEntry(5)],
+      trackpoints: {
+        5: [_tp(5, 52.0, 13.0), _tp(5, 52.01, 13.0)],
+      },
+      sharer: sharer,
+    );
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Share route'));
+    // The points load in fake time, the file is written in real time.
+    for (var i = 0; i < 50 && sharer.paths.isEmpty; i++) {
+      await tester.pump();
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+    }
+    await tester.pumpAndSettle();
+    expect(find.text('The route could not be shared.'), findsNothing);
+    expect(sharer.paths, hasLength(1));
+    expect(sharer.paths.single, endsWith('.gpx'));
+    expect(File(sharer.paths.single).readAsStringSync(), contains('52.01'));
+    expect(sharer.origin, isNotNull);
+    expect(sharer.origin!.isEmpty, isFalse);
+  });
+
   testWidgets('3-dot menu Share route explains a route with one point', (
     tester,
   ) async {
@@ -1107,7 +1154,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Share route'));
     await tester.pumpAndSettle();
-    expect(find.textContaining("can't be exported"), findsOneWidget);
+    expect(
+      find.text("This ride has only one point, so its route can't be shared."),
+      findsOneWidget,
+    );
   });
 
   testWidgets('ride detail has no Share route button', (tester) async {
@@ -1311,4 +1361,15 @@ void main() {
       expect(container.read(historyFilterProvider).routeIds, {99});
     });
   });
+}
+
+class _RecordingSharer implements RouteFileSharer {
+  final paths = <String>[];
+  Rect? origin;
+
+  @override
+  Future<void> shareFiles(List<String> paths, {Rect? origin}) async {
+    this.paths.addAll(paths);
+    this.origin = origin;
+  }
 }
