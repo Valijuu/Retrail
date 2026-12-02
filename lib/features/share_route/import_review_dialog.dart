@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/theme_context.dart';
 import '../../data/gpx/gpx_reader.dart';
+import '../../domain/activity_type.dart';
 import '../../domain/formatters.dart';
 import '../../domain/shared_route.dart';
 import '../../l10n/app_localizations.dart';
@@ -37,9 +38,16 @@ class ImportRow {
 /// saved ticked, and Save (n) for the ticked ones (#169). Returns the indices
 /// of the rows to save, or null when closed.
 class ImportReviewDialog extends StatefulWidget {
-  const ImportReviewDialog({super.key, required this.rows});
+  const ImportReviewDialog({
+    super.key,
+    required this.rows,
+    required this.fallbackType,
+  });
 
   final List<ImportRow> rows;
+
+  /// The activity a route without one is saved with (the last used).
+  final ActivityType fallbackType;
 
   @override
   State<ImportReviewDialog> createState() => _ImportReviewDialogState();
@@ -83,6 +91,23 @@ class _ImportReviewDialogState extends State<ImportReviewDialog> {
                     }),
                     child: Text(
                       allTicked ? l10n.importReviewSelectNone : l10n.selectAll,
+                    ),
+                  ),
+                ),
+              ),
+            if (widget.rows.any(
+              (r) => r.canTick && r.route!.activityType == null,
+            ))
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    l10n.importReviewNoActivity(
+                      widget.fallbackType.label(l10n),
+                    ),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: context.colors.onSurfaceVariant,
                     ),
                   ),
                 ),

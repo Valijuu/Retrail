@@ -68,4 +68,7 @@ class SavedRouteRepository {
   }
 
   Future<void> delete(int id) => _dao.deleteById(id);
+
+  /// Deletes all [ids] in one go.
+  Future<void> deleteMany(Iterable<int> ids) => _dao.deleteByIds(ids);
 }

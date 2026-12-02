@@ -72,6 +72,15 @@ Must:
   The preview of a route that just arrived also offers Save route. A route that names no activity asks for one
     (all activities as chips, the default preselected) before it is saved; a route that names one keeps it. A
     route that is already saved (same title and points) says so and offers no Save.
+  A route that names no activity asks for one with a short line, Select activity, and a dropdown (not a row of
+    chips), the default preselected. The import list says in one line that routes without an activity are saved
+    with the last used one.
+  The Routes view looks like the History list: the saved routes are grouped by the day they were saved, newest
+    day first, under the same date header as History (Today, Yesterday or the full date, with a line), newest
+    first within a day, each in the History card look with its activity, distance and save time.
+  A long press on a saved route starts a selection like History's: a bar with close, the count, select all and
+    delete; a tap toggles a route; delete asks first, naming how many; close or back ends the selection. The
+    import button and the intro text are not shown while selecting.
   Saved routes are not rides: they are their own list and never reach the History list, the stats, the map, the
     filters or a ride count. Saving keeps the whole line exactly.
   The History tab has a third view, Routes, next to List and Map. It lists the saved routes newest first with
@@ -114,6 +123,11 @@ Scenario: saving a route without an activity
   When the rider picks Scooter and taps Save route
   Then the route is stored as a scooter route and listed under Routes in History
 
+Scenario: deleting several saved routes
+  Given `5` saved routes
+  When the rider long-presses one, taps `2` more and confirms delete
+  Then those `3` are gone and `2` remain
+
 Scenario: opening the same file twice
   Given a route was saved
   When the same file is opened again
@@ -140,7 +154,8 @@ Tasks:
   [x] #169 Slice 3: saved routes table, list and duplicate check by fingerprint.
   [!] #169 Slice 1 device check: Share route on an Android and an iOS device, the file opens in another app.
   [x] #169 Slice 2 Android device check (Pixel 7, debug app, 2026-12-01): cold start and warm start with a GPX from a content address show the preview, a second file waits behind it, a file that is no route shows the message, one task and one activity stay, the cache copy is gone.
-  [ ] #169 Import list for several files with Save (n), and the multi-ride share in the History selection mode.
+  [x] #169 Routes view like History (date groups, selection, delete several), activity dropdown.
+  [x] #169 Import list for several files with Save (n), and the multi-ride share in the History selection mode.
   [ ] #169 ZIP: several rides share as one ZIP, the import reads ZIP (see the ZIP rules once they are written).
   [x] #169 Import GPX file button in the Routes view (system picker, same bounded road).
   [!] #169 Device check of the import button on Android and iOS (the iOS picker needs the iOS workflow).

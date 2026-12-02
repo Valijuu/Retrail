@@ -40,15 +40,14 @@ Future<void> showImportBatch(
   }
   if (!context.mounted) return;
 
-  final picked = await showDialog<List<int>>(
-    context: context,
-    builder: (_) => ImportReviewDialog(rows: rows),
-  );
-  if (picked == null || picked.isEmpty) return;
-
   final fallback =
       ActivityType.fromId(preferences.lastActivityTypeNow) ??
       ActivityType.defaultType;
+  final picked = await showDialog<List<int>>(
+    context: context,
+    builder: (_) => ImportReviewDialog(rows: rows, fallbackType: fallback),
+  );
+  if (picked == null || picked.isEmpty) return;
   var saved = 0;
   for (final index in picked) {
     final route = rows[index].route;

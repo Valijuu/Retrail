@@ -249,9 +249,12 @@ void main() {
       final source = await pump(tester);
       final noType = _gpx(30).replaceAll('<type>SKI</type>', '');
       await deliver(tester, source, write('m.gpx', utf8.encode(noType)));
-      expect(find.text('Activity'), findsOneWidget);
-      await tester.tap(find.widgetWithText(ChoiceChip, 'Scooter'));
-      await tester.pump();
+      expect(find.text('Select activity'), findsOneWidget);
+      expect(find.byType(ChoiceChip), findsNothing);
+      await tester.tap(find.byType(DropdownButtonFormField<ActivityType>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Scooter').last);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Save route'));
       await settle(tester);
       final saved = await tester.runAsync(

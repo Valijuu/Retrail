@@ -6,6 +6,8 @@ Purpose:
 Owns:
   ./app_bottom_sheet.dart
   ./app_snack_bar.dart
+  ./date_section_header.dart
+  ./selection_bar.dart
   ./pill_button.dart
   ./sheet_input_field.dart
   ./stacked_dialog_actions.dart
@@ -17,6 +19,9 @@ Must:
     from scrolled content.
   @showAppBottomSheet opens short pickers and forms that hug their content, capped at `90` % and closable by dragging.
   @appSnackBar shows a leading brand icon and a close icon and auto-dismisses even with an action.
+  @DateSectionHeader is the day title above a group of cards, with a line after it: used by History and the saved routes.
+  @SelectionBar is the bar of a multi-selection: close, the count, select all, optional extra actions and delete; delete
+    is disabled while nothing is selected (issue #30). History and the saved routes share it.
   @ThemeStatusBar sets status-bar icons from the app theme; @DarkChromeStatusBar forces light icons.
 
 Must not:

@@ -100,18 +100,29 @@ class _SharedRoutePreviewDialogState extends State<SharedRoutePreviewDialog> {
               Text(details),
               if (canSave && !namesType) ...[
                 const SizedBox(height: 12),
-                Text(l10n.sharedRouteActivityLabel),
-                const SizedBox(height: 4),
-                Wrap(
-                  spacing: 8,
-                  children: [
+                // A dropdown, not a row of chips: nine chips overloaded the
+                // dialog.
+                DropdownButtonFormField<ActivityType>(
+                  initialValue: _type,
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    labelText: l10n.selectActivityHint,
+                    border: const OutlineInputBorder(),
+                  ),
+                  items: [
                     for (final type in ActivityType.values)
-                      ChoiceChip(
-                        label: Text(type.label(l10n)),
-                        selected: type == _type,
-                        onSelected: (_) => setState(() => _type = type),
+                      DropdownMenuItem(
+                        value: type,
+                        child: Row(
+                          children: [
+                            type.glyph(size: 20),
+                            const SizedBox(width: 10),
+                            Text(type.label(l10n)),
+                          ],
+                        ),
                       ),
                   ],
+                  onChanged: (type) => setState(() => _type = type ?? _type),
                 ),
               ],
               if (!widget.previewOnly &&

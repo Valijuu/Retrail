@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:retrail/core/theme/app_theme.dart';
+import 'package:retrail/core/widgets/date_section_header.dart';
+import 'package:retrail/core/widgets/selection_bar.dart';
 import 'package:retrail/data/db/app_database.dart';
 import 'package:retrail/data/repositories/data_providers.dart';
 import 'package:retrail/data/repositories/saved_route_repository.dart';
@@ -145,7 +147,7 @@ void main() {
     expect(source.picks, 2);
   });
 
-  viewTest('saved routes list newest first with type, distance and date', (
+  viewTest('saved routes are grouped by day, newest first, like History', (
     tester,
   ) async {
     await tester.runAsync(() async {
@@ -154,13 +156,100 @@ void main() {
     });
     await pump(tester);
     await settle(tester);
-    final titles = tester
-        .widgetList<ListTile>(find.byType(ListTile))
-        .map((t) => (t.title as Text).data);
-    expect(titles, ['Second', 'First']);
+    expect(find.byType(DateSectionHeader), findsOneWidget);
+    expect(find.text('January 1, 2026'), findsOneWidget);
+    final first = tester.getTopLeft(find.text('First')).dy;
+    final second = tester.getTopLeft(find.text('Second')).dy;
+    expect(second, lessThan(first));
     expect(find.textContaining('Ski'), findsOneWidget);
     expect(find.textContaining('km'), findsNWidgets(2));
-    expect(find.textContaining('1/1/2026'), findsNWidgets(2));
+    // The time it was saved, not only the day.
+    expect(find.textContaining(RegExp(r'\d{1,2}:\d{2}')), findsNWidgets(2));
+  });
+
+  viewTest('a long press starts a selection; the bar replaces the import', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      await repo.save(_route('One'), ActivityType.ski);
+      await repo.save(_route('Two'), ActivityType.ski);
+      await repo.save(_route('Three'), ActivityType.ski);
+    });
+    await pump(tester);
+    await settle(tester);
+    expect(find.byType(SelectionBar), findsNothing);
+    await tester.longPress(find.text('One'));
+    await tester.pump();
+    expect(find.text('1 selected'), findsOneWidget);
+    expect(find.text('Import GPX file'), findsNothing);
+    // A tap now toggles instead of opening the preview.
+    await tester.tap(find.text('Two'));
+    await tester.pump();
+    expect(find.text('2 selected'), findsOneWidget);
+    expect(find.text('Follow route'), findsNothing);
+    await tester.tap(find.text('Two'));
+    await tester.pump();
+    expect(find.text('1 selected'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pump();
+    expect(find.byType(SelectionBar), findsNothing);
+    expect(find.text('Import GPX file'), findsOneWidget);
+  });
+
+  viewTest('delete asks first, then removes exactly the selected routes', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      await repo.save(_route('One'), ActivityType.ski);
+      await repo.save(_route('Two'), ActivityType.ski);
+      await repo.save(_route('Three'), ActivityType.ski);
+    });
+    await pump(tester);
+    await settle(tester);
+    await tester.longPress(find.text('One'));
+    await tester.pump();
+    await tester.tap(find.text('Three'));
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.delete));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete 2 saved routes?'), findsOneWidget);
+    // Cancel keeps everything and the selection.
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 selected'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.delete));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await settle(tester);
+    expect(find.byType(SelectionBar), findsNothing);
+    expect(find.text('Two'), findsOneWidget);
+    expect(find.text('One'), findsNothing);
+    expect(find.text('Three'), findsNothing);
+  });
+
+  viewTest('select all selects every route, again selects none', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      await repo.save(_route('One'), ActivityType.ski);
+      await repo.save(_route('Two'), ActivityType.ski);
+    });
+    await pump(tester);
+    await settle(tester);
+    await tester.longPress(find.text('One'));
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.select_all));
+    await tester.pump();
+    expect(find.text('2 selected'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.select_all));
+    await tester.pump();
+    expect(find.text('0 selected'), findsOneWidget);
+    expect(
+      tester
+          .widget<IconButton>(find.widgetWithIcon(IconButton, Icons.delete))
+          .onPressed,
+      isNull,
+    );
   });
 
   viewTest('a tap opens the preview with Follow and Delete, no Save', (

@@ -76,6 +76,17 @@ void main() {
     expect(await repo.isSaved(_route()), isFalse);
   });
 
+  test('deleteMany removes only the given routes, in one go', () async {
+    final a = await repo.save(_route(title: 'A'), ActivityType.longboard);
+    final b = await repo.save(_route(title: 'B'), ActivityType.longboard);
+    final c = await repo.save(_route(title: 'C'), ActivityType.longboard);
+    await repo.deleteMany([a.id, c.id, 999]);
+    expect((await repo.watchAll().first).map((r) => r.title), ['B']);
+    expect(await repo.load(b.id), isNotNull);
+    await repo.deleteMany(const []);
+    expect(await repo.watchAll().first, hasLength(1));
+  });
+
   test('a route that is gone loads as null', () async {
     expect(await repo.load(999), isNull);
   });

@@ -29,7 +29,8 @@ Must:
     as an empty polyline, so the fill does not pick it again; readers skip empty outlines.
   @SavedRouteRepository saves a shared route under the activity type the rider chose and reports whether it was new
     or already saved (same title and points); it loads a saved route back with exactly the points it stored, and
-    `null` when the route is gone or its bytes are damaged (#169).
+    `null` when the route is gone or its bytes are damaged (#169). It deletes one route or several at once, in
+    one transaction.
   @OutlineRepository.fillNext reads one ride's trackpoints in one query and reports whether more rides wait; it
     asks for at most two waiting ride ids, never the whole backlog (#112).
 

@@ -94,4 +94,8 @@ class SavedRouteDao extends DatabaseAccessor<AppDatabase>
 
   Future<void> deleteById(int id) =>
       (delete(savedRoutes)..where((r) => r.savedRouteId.equals(id))).go();
+
+  /// Deletes all [ids] at once; unknown ids are skipped.
+  Future<void> deleteByIds(Iterable<int> ids) =>
+      (delete(savedRoutes)..where((r) => r.savedRouteId.isIn(ids))).go();
 }

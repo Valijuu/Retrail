@@ -32,6 +32,8 @@ import '../../map/preview_projection.dart';
 import '../active_ride/active_ride_providers.dart';
 import '../../core/theme/theme_context.dart';
 import '../../core/widgets/app_bottom_sheet.dart';
+import '../../core/widgets/date_section_header.dart';
+import '../../core/widgets/selection_bar.dart';
 
 /// The history tab: filtered/sorted/date-grouped list of ride cards with search,
 /// a filter sheet, multi-select + batch delete, per-row edit/delete, a detail
@@ -375,12 +377,31 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
         child: Column(
           children: [
             if (_selectionMode)
-              _SelectionBar(
+              SelectionBar(
                 count: _selectedIds.length,
                 onClose: _exitSelection,
                 onSelectAll: _selectAll,
-                onShare: _shareSelected,
                 onDelete: () => _confirmDelete(batch: true),
+                actions: [
+                  Builder(
+                    builder: (buttonContext) => IconButton(
+                      onPressed: _selectedIds.isNotEmpty
+                          ? () => _shareSelected(_originOf(buttonContext))
+                          : null,
+                      icon: Icon(
+                        Icons.ios_share,
+                        color: _selectedIds.isNotEmpty
+                            ? context.colors.primary
+                            : context.colors.onSurfaceVariant.withValues(
+                                alpha: 0.38,
+                              ),
+                      ),
+                      tooltip: AppLocalizations.of(
+                        context,
+                      ).shareSelectedTooltip,
+                    ),
+                  ),
+                ],
               )
             else if (!showRoutes)
               _FilterBar(
@@ -453,37 +474,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
   Widget _buildItem(HistoryItem item) {
     switch (item) {
       case DateHeaderItem(:final dayKey):
-        final l10n = AppLocalizations.of(context);
-        final colors = context.colors;
-        final label = formatDateLabel(
-          dayKey,
-          todayLabel: l10n.dateToday,
-          yesterdayLabel: l10n.dateYesterday,
-          locale: Localizations.localeOf(context).toString(),
-        );
-        // A section title, not a dimmed label: in labelSmall/onSurfaceVariant
-        // it matched the cards' own metadata line and got lost between them.
-        return Padding(
-          padding: const EdgeInsets.only(left: 4, top: 12, bottom: 4),
-          child: Row(
-            children: [
-              Text(
-                label,
-                style: Theme.of(
-                  context,
-                ).textTheme.titleSmall?.copyWith(color: colors.onSurface),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Divider(
-                  height: 1,
-                  thickness: 1,
-                  color: colors.onSurfaceVariant.withValues(alpha: 0.3),
-                ),
-              ),
-            ],
-          ),
-        );
+        return DateSectionHeader(dayKey: dayKey);
       case RideEntryItem():
         final rideId = item.ride.rideId;
         return HistoryRideCard(
@@ -583,80 +574,6 @@ class _FilterBar extends StatelessWidget {
             ),
           ),
       ],
-    );
-  }
-}
-
-class _SelectionBar extends StatelessWidget {
-  const _SelectionBar({
-    required this.count,
-    required this.onClose,
-    required this.onSelectAll,
-    required this.onShare,
-    required this.onDelete,
-  });
-  final int count;
-  final VoidCallback onClose;
-  final VoidCallback onSelectAll;
-
-  /// Shares the selected rides as GPX files (#169).
-  final ValueChanged<Rect?> onShare;
-  final VoidCallback onDelete;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final colors = context.colors;
-    return Container(
-      color: colors.primaryContainer,
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-      child: Row(
-        children: [
-          IconButton(
-            onPressed: onClose,
-            icon: Icon(Icons.close, color: colors.onSurface),
-            tooltip: l10n.a11yExitSelection,
-          ),
-          Expanded(
-            child: Text(
-              l10n.selectionCount(count),
-              style: Theme.of(
-                context,
-              ).textTheme.titleMedium?.copyWith(color: colors.onSurface),
-            ),
-          ),
-          IconButton(
-            onPressed: onSelectAll,
-            icon: Icon(Icons.select_all, color: colors.primary),
-            tooltip: l10n.selectAll,
-          ),
-          Builder(
-            builder: (buttonContext) => IconButton(
-              onPressed: count > 0
-                  ? () => onShare(_originOf(buttonContext))
-                  : null,
-              icon: Icon(
-                Icons.ios_share,
-                color: count > 0
-                    ? colors.primary
-                    : colors.onSurfaceVariant.withValues(alpha: 0.38),
-              ),
-              tooltip: l10n.shareSelectedTooltip,
-            ),
-          ),
-          IconButton(
-            // Nothing to delete with an empty selection (issue #30).
-            onPressed: count > 0 ? onDelete : null,
-            icon: Icon(
-              Icons.delete,
-              color: count > 0
-                  ? colors.primary
-                  : colors.onSurfaceVariant.withValues(alpha: 0.38),
-            ),
-            tooltip: l10n.actionDelete,
-          ),
-        ],
-      ),
     );
   }
 }
