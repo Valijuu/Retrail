@@ -41,6 +41,12 @@ loops, pauses), and a wrong spoken value is worse than none.
   hint, and a tap asks for the permission or opens the system settings.
 - **The best-ride comparison has its own switch** under the announcements switch (on by default, greyed out
   while the announcements are off), for riders who only want to be guided: off gives distance cues only.
+- **"Finish reached" is spoken within `5` m of the end,** or within the screen's finish radius (`30` m) once
+  the rider stood still for `10` s (stopped a little short). The screen's own radius is too early to speak:
+  a phone walk showed it fires about `20` s before the end at walking pace. Standing still means less than
+  `3` m of progress over `10` s, because a walker adds only about a metre per fix. The gap is left out at the
+  finish when the best ride dwelled more than `5` s over its last metres. After the finish nothing is spoken,
+  also not when the rider rides on.
 - **Language is fixed at the start of the ride.**
 
 ## How it is checked
@@ -49,6 +55,11 @@ The cue simulation (`/test/domain/navigation_cues_scenarios_test.dart`) rides se
 through the real follow tracker and the planner under five GPS noise models, and compares every spoken cue with
 the truth. It showed that GPS noise alone makes a time gap uncertain by about 2 s (median) to 7 s (95 %), so the
 gap is spoken in steps of `5` s with "about", not by the second. It also found the tracker's own inaccuracy on out-and-back routes (#175).
+
+A simulated ride on a phone (mock locations from a recorded walk, debug build) checks what the unit tests
+cannot: the clips play, and fixes arrive with real timing. It found the standstill rule firing too early for a
+slow walker. The mock locations need `forceLocationManager` in the location source: Google's fused provider
+ignores them.
 
 ## Rejected alternatives
 
