@@ -46,7 +46,7 @@ English is the default and should read naturally (not a literal back-translation
 | Off-route hint (comparison row) | +2,4 km abseits der Strecke |
 | Followed from (detail) | Nachgefahren von „Titel“ · Datum |
 | Share routes (selection) / not all can be shared | Strecken teilen / Nicht alle Fahrten können geteilt werden |
-| Share route (detail button) / failed | Strecke teilen / Die Strecke konnte nicht geteilt werden. |
+| Share route (3-dot menu) / failed / only one point | Strecke teilen / Die Strecke konnte nicht geteilt werden. / Diese Fahrt hat nur einen Punkt, ihre Strecke lässt sich nicht teilen. |
 | Shared route (preview title) | Geteilte Strecke |
 | Shared route can't be opened / reasons | Strecke kann nicht geöffnet werden / keine GPX-Streckendatei / zu groß / keine brauchbare Strecke |
 | Import list: n routes found / Save (n) / Select none / saved | n Strecken gefunden / Speichern (n) / Keine auswählen / n Strecken gespeichert |
