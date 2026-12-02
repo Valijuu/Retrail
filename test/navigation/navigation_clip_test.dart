@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:retrail/domain/navigation_cues.dart';
 import 'package:retrail/navigation/navigation_clip.dart';
@@ -34,5 +36,25 @@ void main() {
       navigationClipPath('de', 'finish'),
       'audio/navigation/de/finish.mp3',
     );
+  });
+
+  test('every clip id has its file, in both languages', () {
+    for (final language in ['de', 'en']) {
+      for (final id in navigationClipIds) {
+        final file = File('assets/${navigationClipPath(language, id)}');
+        expect(file.existsSync(), isTrue, reason: file.path);
+        expect(file.lengthSync(), greaterThan(1000), reason: file.path);
+      }
+    }
+  });
+
+  test('no file without a clip id', () {
+    for (final language in ['de', 'en']) {
+      final names = Directory('assets/audio/navigation/$language')
+          .listSync()
+          .map((f) => f.uri.pathSegments.last.replaceAll('.mp3', ''))
+          .toSet();
+      expect(names, navigationClipIds.toSet());
+    }
   });
 }

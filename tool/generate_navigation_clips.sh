@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# Regenerates the navigation clips in assets/audio/navigation/ with Azure AI Speech (S0 tier), the
+# same voices and terms as the countdown (see assets/audio/countdown/README.md). One file per clip id
+# (lib/navigation/navigation_clip.dart); a test keeps the two lists equal.
+# Key: AZURE_SPEECH_KEY, or the keychain entry written by:
+#   secret-tool store --label="retrail azure speech" service retrail-azure-speech account key
+set -euo pipefail
+
+REGION="${AZURE_SPEECH_REGION:-germanywestcentral}"
+KEY="${AZURE_SPEECH_KEY:-$(secret-tool lookup service retrail-azure-speech account key)}"
+OUT="$(cd "$(dirname "$0")/.." && pwd)/assets/audio/navigation"
+
+synth() { # voice lang file text
+  local voice="$1" lang="$2" file="$3" text="$4"
+  curl -sSf -o "$file" -X POST \
+    "https://$REGION.tts.speech.microsoft.com/cognitiveservices/v1" \
+    -H "Ocp-Apim-Subscription-Key: $KEY" \
+    -H "Content-Type: application/ssml+xml" \
+    -H "X-Microsoft-OutputFormat: audio-24khz-96kbitrate-mono-mp3" \
+    -H "User-Agent: retrail-tts" \
+    --data "<speak version='1.0' xml:lang='$lang'><voice xml:lang='$lang' name='$voice'>$text</voice></speak>"
+}
+
+mkdir -p "$OUT/de" "$OUT/en"
+
+# id|German|English
+CLIPS=(
+  'remaining_5000|Noch fünf Kilometer|Five kilometres to go'
+  'remaining_2000|Noch zwei Kilometer|Two kilometres to go'
+  'remaining_1000|Noch ein Kilometer|One kilometre to go'
+  'remaining_500|Noch fünfhundert Meter|Five hundred metres to go'
+  'remaining_100|Noch hundert Meter|One hundred metres to go'
+  'remaining_50|Noch fünfzig Meter|Fifty metres to go'
+  'km_left_10|Noch zehn Kilometer|Ten kilometres to go'
+  'km_left_15|Noch fünfzehn Kilometer|Fifteen kilometres to go'
+  'km_left_20|Noch zwanzig Kilometer|Twenty kilometres to go'
+  'km_left_25|Noch fünfundzwanzig Kilometer|Twenty-five kilometres to go'
+  'km_left_30|Noch dreißig Kilometer|Thirty kilometres to go'
+  'km_left_35|Noch fünfunddreißig Kilometer|Thirty-five kilometres to go'
+  'km_left_40|Noch vierzig Kilometer|Forty kilometres to go'
+  'km_left_45|Noch fünfundvierzig Kilometer|Forty-five kilometres to go'
+  'km_left_50|Noch fünfzig Kilometer|Fifty kilometres to go'
+  'finish|Ziel erreicht|Finish reached'
+  'level|Gleichauf|Level'
+  'ahead_10|Zehn Sekunden schneller|Ten seconds faster'
+  'ahead_20|Zwanzig Sekunden schneller|Twenty seconds faster'
+  'ahead_30|Dreißig Sekunden schneller|Thirty seconds faster'
+  'ahead_40|Vierzig Sekunden schneller|Forty seconds faster'
+  'ahead_50|Fünfzig Sekunden schneller|Fifty seconds faster'
+  'ahead_60|Sechzig Sekunden schneller|Sixty seconds faster'
+  'ahead_more|Über eine Minute schneller|Over a minute faster'
+  'behind_10|Zehn Sekunden langsamer|Ten seconds slower'
+  'behind_20|Zwanzig Sekunden langsamer|Twenty seconds slower'
+  'behind_30|Dreißig Sekunden langsamer|Thirty seconds slower'
+  'behind_40|Vierzig Sekunden langsamer|Forty seconds slower'
+  'behind_50|Fünfzig Sekunden langsamer|Fifty seconds slower'
+  'behind_60|Sechzig Sekunden langsamer|Sixty seconds slower'
+  'behind_more|Über eine Minute langsamer|Over a minute slower'
+  'route_left|Abseits der Strecke|Off route'
+  'route_back|Zurück auf der Strecke|Back on route'
+  'time_off|Zeitvergleich beendet|Time comparison ended'
+)
+
+for row in "${CLIPS[@]}"; do
+  IFS='|' read -r id de en <<<"$row"
+  synth de-DE-KatjaNeural de-DE "$OUT/de/$id.mp3" "$de"
+  synth en-GB-LibbyNeural en-GB "$OUT/en/$id.mp3" "$en"
+done
+echo "Clips written to $OUT"
