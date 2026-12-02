@@ -32,6 +32,7 @@ class SharedRoutePreviewDialog extends StatefulWidget {
     required this.canFollow,
     this.alreadySaved = false,
     this.fromSaved = false,
+    this.previewOnly = false,
   });
 
   final SharedRoute route;
@@ -42,6 +43,9 @@ class SharedRoutePreviewDialog extends StatefulWidget {
 
   /// The route is shown from the saved routes: Delete instead of Save.
   final bool fromSaved;
+
+  /// Only to look at: no Follow, Save or Delete (a row of the import list).
+  final bool previewOnly;
 
   @override
   State<SharedRoutePreviewDialog> createState() =>
@@ -61,7 +65,9 @@ class _SharedRoutePreviewDialogState extends State<SharedRoutePreviewDialog> {
     final locale = Localizations.localeOf(context).toLanguageTag();
     final route = widget.route;
     final namesType = route.activityType != null;
-    final canSave = !widget.fromSaved && !widget.alreadySaved;
+    final canSave =
+        !widget.previewOnly && !widget.fromSaved && !widget.alreadySaved;
+    final canFollow = !widget.previewOnly && widget.canFollow;
     final details = [
       if (namesType) route.activityType!.label(l10n),
       formatDistanceKm(route.distanceM, locale: locale),
@@ -108,11 +114,13 @@ class _SharedRoutePreviewDialogState extends State<SharedRoutePreviewDialog> {
                   ],
                 ),
               ],
-              if (widget.alreadySaved && !widget.fromSaved) ...[
+              if (!widget.previewOnly &&
+                  widget.alreadySaved &&
+                  !widget.fromSaved) ...[
                 const SizedBox(height: 8),
                 Text(l10n.sharedRouteAlreadySaved),
               ],
-              if (!widget.canFollow) ...[
+              if (!widget.previewOnly && !widget.canFollow) ...[
                 const SizedBox(height: 8),
                 Text(l10n.sharedRouteFollowBusy),
               ],
@@ -127,7 +135,7 @@ class _SharedRoutePreviewDialogState extends State<SharedRoutePreviewDialog> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (widget.canFollow)
+            if (canFollow)
               FilledButton(
                 onPressed: () => _pop(SharedRoutePreviewAction.follow),
                 child: Text(l10n.followRouteAction),
@@ -137,7 +145,7 @@ class _SharedRoutePreviewDialogState extends State<SharedRoutePreviewDialog> {
                 onPressed: () => _pop(SharedRoutePreviewAction.save),
                 child: Text(l10n.sharedRouteSave),
               ),
-            if (widget.fromSaved)
+            if (!widget.previewOnly && widget.fromSaved)
               TextButton(
                 onPressed: () => _pop(SharedRoutePreviewAction.delete),
                 style: TextButton.styleFrom(

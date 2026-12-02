@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/gpx/gpx_reader.dart';
+import 'import_batch.dart';
 import 'incoming_route_file.dart';
 import 'read_incoming_route.dart';
 import 'shared_route_actions.dart';
@@ -24,10 +25,14 @@ class IncomingRouteListener extends ConsumerStatefulWidget {
       _IncomingRouteListenerState();
 }
 
+/// How long to wait for more files before a batch is handled.
+const Duration batchSettle = Duration(milliseconds: 600);
+
 class _IncomingRouteListenerState extends ConsumerState<IncomingRouteListener> {
   final Queue<IncomingRouteFile> _waiting = Queue();
   StreamSubscription<IncomingRouteFile>? _subscription;
   var _busy = false;
+  Timer? _settle;
   late final IncomingFileSource _source;
 
   @override
@@ -36,12 +41,15 @@ class _IncomingRouteListenerState extends ConsumerState<IncomingRouteListener> {
     _source = ref.read(incomingFileSourceProvider);
     _subscription = _source.files.listen((file) {
       _waiting.add(file);
-      unawaited(_drain(_source));
+      // Files of one pick arrive one by one: wait until no more follow.
+      _settle?.cancel();
+      _settle = Timer(batchSettle, () => unawaited(_drain(_source)));
     });
   }
 
   @override
   void dispose() {
+    _settle?.cancel();
     _subscription?.cancel();
     // Files that never got their turn: their cache copies go too.
     for (final file in _waiting) {
@@ -65,12 +73,22 @@ class _IncomingRouteListenerState extends ConsumerState<IncomingRouteListener> {
           if (_waiting.isEmpty) break;
           continue;
         }
-        final read = await readIncomingRoute(_waiting.removeFirst());
+        // Everything that has arrived is one batch.
+        final batch = _waiting.toList();
+        _waiting.clear();
+        // Read side by side: each file is parsed in its own isolate.
+        final reads = await Future.wait([
+          for (final file in batch) readIncomingRoute(file),
+        ]);
         if (!mounted) return;
         try {
-          await _show(read);
+          if (reads.length == 1) {
+            await _show(reads.single);
+          } else {
+            await showImportBatch(context, ref, reads);
+          }
         } on Object catch (error) {
-          // One file that fails (a database error, say) must not stop the
+          // One batch that fails (a database error, say) must not stop the
           // ones behind it.
           debugPrint('Shared route not shown: $error');
         }

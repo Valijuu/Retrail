@@ -49,6 +49,7 @@ English is the default and should read naturally (not a literal back-translation
 | Share route (detail button) / failed | Strecke teilen / Die Strecke konnte nicht geteilt werden. |
 | Shared route (preview title) | Geteilte Strecke |
 | Shared route can't be opened / reasons | Strecke kann nicht geöffnet werden / keine GPX-Streckendatei / zu groß / keine brauchbare Strecke |
+| Import list: n routes found / Save (n) / Select none / saved | n Strecken gefunden / Speichern (n) / Keine auswählen / n Strecken gespeichert |
 | Import GPX file (button) | GPX-Datei importieren |
 | Saved routes intro | Strecken anderer Fahrer, die du gespeichert hast. Importiere eine GPX-Datei oder öffne sie mit Retrail. / Noch keine Strecken gespeichert. |
 | Save shared route / saved / already saved | Strecke speichern / Strecke gespeichert / Schon in deinen Strecken gespeichert |

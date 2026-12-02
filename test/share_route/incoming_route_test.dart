@@ -6,9 +6,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:retrail/core/theme/app_theme.dart';
 import 'package:retrail/data/db/app_database.dart';
 import 'package:retrail/data/gpx/gpx_reader.dart';
 import 'package:retrail/data/repositories/data_providers.dart';
+import 'package:retrail/data/repositories/preferences_repository.dart';
+import 'package:retrail/data/repositories/saved_route_repository.dart';
+import 'package:retrail/domain/activity_type.dart';
 import 'package:retrail/features/share_route/incoming_route_file.dart';
 import 'package:retrail/features/share_route/incoming_route_listener.dart';
 import 'package:retrail/features/share_route/read_incoming_route.dart';
@@ -97,8 +102,13 @@ void main() {
 
   group('IncomingRouteListener', () {
     late AppDatabase db;
+    late PreferencesRepository prefs;
 
-    setUp(() => db = AppDatabase.memory());
+    setUp(() async {
+      db = AppDatabase.memory();
+      SharedPreferences.setMockInitialValues({});
+      prefs = PreferencesRepository(await SharedPreferences.getInstance());
+    });
     tearDown(() => db.close());
 
     Future<_FakeSource> pump(
@@ -110,10 +120,12 @@ void main() {
         ProviderScope(
           overrides: [
             appDatabaseProvider.overrideWithValue(db),
+            preferencesRepositoryProvider.overrideWithValue(prefs),
             incomingFileSourceProvider.overrideWithValue(source),
             isTrackingProvider.overrideWithValue(tracking),
           ],
           child: MaterialApp(
+            theme: buildTheme(Brightness.light),
             localizationsDelegates: const [
               AppLocalizations.delegate,
               GlobalMaterialLocalizations.delegate,
@@ -132,11 +144,12 @@ void main() {
     /// Lets the real file read and the parse isolate finish, pumping between
     /// the waits so the widget tree sees the results.
     Future<void> settle(WidgetTester tester) async {
-      for (var i = 0; i < 10; i++) {
+      for (var i = 0; i < 20; i++) {
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 100)),
         );
-        await tester.pump();
+        // The settle timer of a batch runs on the fake clock.
+        await tester.pump(const Duration(milliseconds: 100));
       }
     }
 
@@ -260,54 +273,158 @@ void main() {
       expect(find.text('Follow route'), findsOneWidget);
     });
 
-    testWidgets('the files are released once, after the queue is empty', (
+    IncomingRouteFile arrive(String name, String gpx) => IncomingRouteFile(
+      path: write(name, utf8.encode(gpx)).path,
+      isLocalCopy: true,
+    );
+
+    testWidgets('files that arrive apart are shown one after the other', (
       tester,
     ) async {
       final source = await pump(tester);
-      source.controller
-        ..add(
-          IncomingRouteFile(
-            path: write('p.gpx', utf8.encode(_gpx(30, name: 'P'))).path,
-            isLocalCopy: true,
-          ),
-        )
-        ..add(
-          IncomingRouteFile(
-            path: write('q.gpx', utf8.encode(_gpx(30, name: 'Q'))).path,
-            isLocalCopy: true,
-          ),
-        );
+      source.controller.add(arrive('p.gpx', _gpx(30, name: 'First')));
       await settle(tester);
+      expect(find.text('First'), findsOneWidget);
+      // The second comes while the first preview is open: it waits.
+      source.controller.add(arrive('q.gpx', _gpx(30, name: 'Second')));
+      await settle(tester);
+      expect(find.text('Second'), findsNothing);
       expect(source.released, 0);
       await tester.tap(find.text('Close'));
       await settle(tester);
+      expect(find.text('Second'), findsOneWidget);
       expect(source.released, 0);
       await tester.tap(find.text('Close'));
       await settle(tester);
       expect(source.released, 1);
     });
 
-    testWidgets('two files are shown one after the other', (tester) async {
+    testWidgets('files that arrive together open the import list', (
+      tester,
+    ) async {
       final source = await pump(tester);
       source.controller
-        ..add(
-          IncomingRouteFile(
-            path: write('j.gpx', utf8.encode(_gpx(30, name: 'First'))).path,
-            isLocalCopy: true,
-          ),
-        )
-        ..add(
-          IncomingRouteFile(
-            path: write('k.gpx', utf8.encode(_gpx(30, name: 'Second'))).path,
-            isLocalCopy: true,
-          ),
-        );
+        ..add(arrive('r.gpx', _gpx(30, name: 'First')))
+        ..add(arrive('s.gpx', _gpx(40, name: 'Second')))
+        ..add(arrive('t.gpx', _gpx(50, name: 'Third')));
       await settle(tester);
+      expect(find.text('3 routes found'), findsOneWidget);
       expect(find.text('First'), findsOneWidget);
-      expect(find.text('Second'), findsNothing);
-      await tester.tap(find.text('Close'));
-      await settle(tester);
       expect(find.text('Second'), findsOneWidget);
+      expect(find.text('Third'), findsOneWidget);
+      expect(find.text('Save (3)'), findsOneWidget);
+      // One list, not three previews.
+      expect(find.text('Follow route'), findsNothing);
+    });
+
+    testWidgets('Save (n) stores exactly the ticked routes', (tester) async {
+      final source = await pump(tester);
+      source.controller
+        ..add(arrive('u.gpx', _gpx(30, name: 'First')))
+        ..add(arrive('v.gpx', _gpx(40, name: 'Second')))
+        ..add(arrive('w.gpx', _gpx(50, name: 'Third')));
+      await settle(tester);
+      await tester.tap(find.byType(Checkbox).at(1));
+      await tester.pump();
+      expect(find.text('Save (2)'), findsOneWidget);
+      await tester.tap(find.text('Save (2)'));
+      await settle(tester);
+      expect(find.text('2 routes saved'), findsOneWidget);
+      final saved = await tester.runAsync(
+        () => db.savedRouteDao.watchSummaries().first,
+      );
+      expect(saved!.map((r) => r.title).toSet(), {'First', 'Third'});
+    });
+
+    testWidgets('Select none and Select all toggle every tickable route', (
+      tester,
+    ) async {
+      final source = await pump(tester);
+      source.controller
+        ..add(arrive('x.gpx', _gpx(30, name: 'First')))
+        ..add(arrive('y.gpx', _gpx(40, name: 'Second')));
+      await settle(tester);
+      await tester.tap(find.text('Select none'));
+      await tester.pump();
+      expect(find.text('Save (0)'), findsOneWidget);
+      expect(
+        tester
+            .widget<FilledButton>(find.widgetWithText(FilledButton, 'Save (0)'))
+            .onPressed,
+        isNull,
+      );
+      await tester.tap(find.text('Select all'));
+      await tester.pump();
+      expect(find.text('Save (2)'), findsOneWidget);
+    });
+
+    testWidgets('a saved route and a file that is no route are greyed', (
+      tester,
+    ) async {
+      final source = await pump(tester);
+      await tester.runAsync(
+        () => SavedRouteRepository(db.savedRouteDao).save(
+          (readGpxBytes(utf8.encode(_gpx(30, name: 'Known'))) as GpxRoute)
+              .route,
+          ActivityType.ski,
+        ),
+      );
+      source.controller
+        ..add(arrive('z1.gpx', _gpx(30, name: 'Known')))
+        ..add(arrive('z2.gpx', _gpx(40, name: 'New one')))
+        ..add(arrive('z3.gpx', '{"not": "gpx"}'));
+      await settle(tester);
+      expect(find.textContaining('Already saved'), findsOneWidget);
+      expect(find.text('This file is not a GPX route file.'), findsOneWidget);
+      final boxes = tester.widgetList<Checkbox>(find.byType(Checkbox)).toList();
+      expect(boxes.map((b) => b.onChanged != null), [false, true, false]);
+      expect(find.text('Save (1)'), findsOneWidget);
+    });
+
+    testWidgets('the same route twice in one batch is saved once', (
+      tester,
+    ) async {
+      final source = await pump(tester);
+      source.controller
+        ..add(arrive('d1.gpx', _gpx(30, name: 'Twin')))
+        ..add(arrive('d2.gpx', _gpx(30, name: 'Twin')));
+      await settle(tester);
+      expect(find.text('Save (1)'), findsOneWidget);
+      expect(find.textContaining('Already saved'), findsOneWidget);
+    });
+
+    testWidgets('a route without an activity gets the last used one', (
+      tester,
+    ) async {
+      final source = await pump(tester);
+      final noType = _gpx(30, name: 'Plain').replaceAll('<type>SKI</type>', '');
+      source.controller
+        ..add(arrive('n1.gpx', noType))
+        ..add(arrive('n2.gpx', _gpx(40, name: 'Typed')));
+      await settle(tester);
+      await tester.tap(find.text('Save (2)'));
+      await settle(tester);
+      final saved = await tester.runAsync(
+        () => db.savedRouteDao.watchSummaries().first,
+      );
+      final byTitle = {for (final r in saved!) r.title: r.typ};
+      expect(byTitle['Typed'], 'SKI');
+      expect(byTitle['Plain'], 'LONGBOARD');
+    });
+
+    testWidgets('a tap on a row shows that route, which only closes', (
+      tester,
+    ) async {
+      final source = await pump(tester);
+      source.controller
+        ..add(arrive('v1.gpx', _gpx(30, name: 'First')))
+        ..add(arrive('v2.gpx', _gpx(40, name: 'Second')));
+      await settle(tester);
+      await tester.tap(find.text('Second'));
+      await settle(tester);
+      expect(find.byKey(const ValueKey('stub-map')), findsOneWidget);
+      expect(find.text('Follow route'), findsNothing);
+      expect(find.text('Save route'), findsNothing);
     });
   });
 }

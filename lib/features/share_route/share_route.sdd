@@ -36,8 +36,8 @@ Must:
     With no ride that can be shared, the button does nothing but explain. Selecting and deleting are never limited.
   The share sheet needs no account and the app sends nothing to a server.  The share sheet needs no account and the app sends nothing to a server.
 
-  Retrail offers itself for GPX files: on Android for opening (`application/gpx+xml`, and `.gpx` paths of `content` addresses, also with more dots in the name) and for the
-    share sheet (`application/gpx+xml`); on iOS as a viewer of the type `com.topografix.gpx`, opened in place.
+  Retrail offers itself for GPX files: on Android for opening `content` addresses of the types `application/gpx+xml`, `application/gpx`, `application/x-gpx+xml`, `application/x-gpx`, `text/xml` and `application/xml` (many apps send GPX as plain XML), and `.gpx` paths of any other type, also with more dots in the name and for the
+    share sheet (the same GPX and XML types); on iOS as a viewer of the type `com.topografix.gpx`, opened in place.
   The Routes view has an Import GPX file button, so a route can come in from inside the app, not only through the
     system's open and share handoff. It opens the system's file picker (any file; the content decides, not the
     name) and the chosen file takes the same road as an opened one: the bounded copy, the strict read, the preview.

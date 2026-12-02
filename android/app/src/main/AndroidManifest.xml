@@ -61,7 +61,15 @@
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
+                <data android:scheme="content"/>
+                <!-- What apps call a GPX file: the registered type, the older
+                     spellings, and plain XML (many send GPX as text/xml). -->
                 <data android:mimeType="application/gpx+xml"/>
+                <data android:mimeType="application/gpx"/>
+                <data android:mimeType="application/x-gpx+xml"/>
+                <data android:mimeType="application/x-gpx"/>
+                <data android:mimeType="text/xml"/>
+                <data android:mimeType="application/xml"/>
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
@@ -78,6 +86,11 @@
                 <action android:name="android.intent.action.SEND"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <data android:mimeType="application/gpx+xml"/>
+                <data android:mimeType="application/gpx"/>
+                <data android:mimeType="application/x-gpx+xml"/>
+                <data android:mimeType="application/x-gpx"/>
+                <data android:mimeType="text/xml"/>
+                <data android:mimeType="application/xml"/>
             </intent-filter>
         </activity>
         <!-- flutter_foreground_task recording service. Android 14+ requires the
