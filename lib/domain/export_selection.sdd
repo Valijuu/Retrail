@@ -1,0 +1,30 @@
+Spec: Export selection
+
+Purpose:
+  Which of the selected rides can be shared as GPX files, and which are left out and why (#169).
+
+Owns:
+  ./export_selection.dart
+  /test/domain/export_selection_test.dart
+
+References:
+  /docs/decisions/0003-share-routes-as-gpx.md
+  /lib/features/share_route/share_route.sdd
+
+Must:
+  @ExportSelection.of takes the selected rides in list order, each with its number of route points, and the limit
+    (default `20`, @ExportSelection.maxRides).
+  A ride with fewer than `2` route points is left out as having no usable route, whatever the limit.
+  Of the others, the first `limit` in the given order are shared; every further one is left out as over the limit.
+  The shared rides keep the order they were given in; left-out rides keep it too, in their own two lists.
+  A selection with no shareable ride is empty and tells that nothing can be shared.
+  The result never changes the input and never reads the database.
+
+Must not:
+  Read rides, points, files or the clock.
+
+Example:
+  `3` rides, points `[5, 1, 0]`: shares the first; leaves out the other two as no route
+  `23` rides with routes, limit `20`: shares the first `20`, leaves out `3` as over the limit
+  `0` rides: nothing to share
+  `25` rides of which `4` have `1` point: shares `20` of the `21` usable, leaves out `4` no route and `1` over the limit

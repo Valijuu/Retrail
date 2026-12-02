@@ -28,7 +28,13 @@ Must:
     `40` characters. A ride without a title, or one with nothing usable left, is `retrail-20260616-0830.gpx`.
     The name never holds a separator, dot, colon or control character, so it cannot leave the folder or be hidden.
   The shared route is the full, real line: no trimming of start or end, no hint, no switch (#169).
-  The share sheet needs no account and the app sends nothing to a server.
+  In the History selection mode, a share button next to delete shares the chosen rides, one GPX file per ride, in one
+    share sheet (a single ride as before). At most `20` rides are shared, the first `20` of the selection in list
+    order. A ride that cannot be shared (it has fewer than `2` route points, or no route) is left out. When any ride
+    is left out, a message says so first and lists each one with title and details (activity, distance, date):
+    those over the limit, and those with only one point or no route data. The rider can cancel or share the rest.
+    With no ride that can be shared, the button does nothing but explain. Selecting and deleting are never limited.
+  The share sheet needs no account and the app sends nothing to a server.  The share sheet needs no account and the app sends nothing to a server.
 
   Retrail offers itself for GPX files: on Android for opening (`application/gpx+xml`, and `.gpx` paths of `content` addresses, also with more dots in the name) and for the
     share sheet (`application/gpx+xml`); on iOS as a viewer of the type `com.topografix.gpx`, opened in place.
@@ -38,6 +44,13 @@ Must:
     On Android the app's own picker hands the choice to the bounded copy (`IncomingRouteFiles.kt`), so the `20` MB
     limit holds there too; on iOS the picker of `file_selector` hands over its copy. Several files can be chosen
     at once (at most `20` count); each gets its preview in turn. Cancelling the picker does nothing.
+  Files that arrive close together (a multi-file pick, a ZIP) are collected for `600` ms after the last one and handled
+    as one batch. A batch of one route opens the preview. A batch of two or more opens the import list instead: a
+    scrollable list with one row per file (title, activity, distance) and a checkbox, all routes ticked at first. A
+    route that is already saved (also by an earlier row of the batch) and a file that cannot be read stay in the list,
+    greyed, with the reason, and cannot be ticked. A tap on a row opens that route's preview, which only closes.
+    Save (n) stores exactly the ticked routes: a route without an activity gets the last used one, no question per
+    route. Afterwards one line says how many were saved. Select none / all toggles every route that can be ticked.
   A file that opens or is sent to the app is read once with @readGpxStream. On Android the app copies it itself
     (`IncomingRouteFiles.kt`), only from `content` addresses, into a new uniquely named cache file of at most
     `20` MB + `1` byte, so a huge file never fills the cache and two files with the same name never meet; an
@@ -86,6 +99,16 @@ Scenario: opening a shared route
   When the shell is showing
   Then a preview shows the title, the distance and the whole line, and Follow route starts following it
 
+Scenario: importing three files at once
+  Given the rider picked `3` GPX files, one of them already saved
+  When they arrive
+  Then the import list shows `3` rows, the saved one greyed and not tickable, and Save (2) stores the other two
+
+Scenario: sharing more rides than the limit
+  Given `23` rides with routes are selected in History
+  When the rider taps the share button
+  Then a message lists the `3` rides that are not included, with title and details, and Share sends the first `20`
+
 Scenario: saving a route without an activity
   Given a GPX file whose track names no activity is opened
   When the rider picks Scooter and taps Save route
@@ -117,6 +140,8 @@ Tasks:
   [x] #169 Slice 3: saved routes table, list and duplicate check by fingerprint.
   [!] #169 Slice 1 device check: Share route on an Android and an iOS device, the file opens in another app.
   [x] #169 Slice 2 Android device check (Pixel 7, debug app, 2026-12-01): cold start and warm start with a GPX from a content address show the preview, a second file waits behind it, a file that is no route shows the message, one task and one activity stay, the cache copy is gone.
+  [ ] #169 Import list for several files with Save (n), and the multi-ride share in the History selection mode.
+  [ ] #169 ZIP: several rides share as one ZIP, the import reads ZIP (see the ZIP rules once they are written).
   [x] #169 Import GPX file button in the Routes view (system picker, same bounded road).
   [!] #169 Device check of the import button on Android and iOS (the iOS picker needs the iOS workflow).
   [ ] #171 iOS: a file that is not opened in place is copied by the plugin without a size limit before the Dart cap.

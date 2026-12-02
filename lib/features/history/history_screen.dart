@@ -16,6 +16,7 @@ import '../history_map/outline_fill.dart';
 import '../history_map/history_map_view.dart';
 import '../history_map/widgets/history_view_switch.dart';
 import '../history_map/widgets/map_preview_card.dart';
+import '../share_route/share_selected_rides.dart';
 import '../share_route/widgets/saved_routes_view.dart';
 import '../shell/main_shell.dart';
 import 'confirm_delete_dialog.dart';
@@ -107,6 +108,25 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
     _selectedIds = {..._selectedIds};
     if (!_selectedIds.remove(rideId)) _selectedIds.add(rideId);
   });
+
+  /// Shares the selected rides (#169): one GPX file each, at most 20; the
+  /// ones that cannot go are listed first. The selection ends once shared.
+  Future<void> _shareSelected(Rect? origin) async {
+    final items = ref.read(historyItemsProvider).asData?.value ?? const [];
+    // In list order, whatever order the rides were ticked in.
+    final rides = <SelectedRide>[
+      for (final item in items)
+        if (item is RideEntryItem && _selectedIds.contains(item.ride.rideId))
+          (ride: item.ride, stats: item.stats),
+    ];
+    final shared = await shareSelectedRides(
+      context,
+      ref,
+      rides: rides,
+      origin: origin,
+    );
+    if (shared && mounted) _exitSelection();
+  }
 
   /// Selects every currently visible (i.e. already filtered) ride, or — if
   /// all of them are already selected — deselects everything (toggle).
@@ -359,6 +379,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
                 count: _selectedIds.length,
                 onClose: _exitSelection,
                 onSelectAll: _selectAll,
+                onShare: _shareSelected,
                 onDelete: () => _confirmDelete(batch: true),
               )
             else if (!showRoutes)
@@ -571,11 +592,15 @@ class _SelectionBar extends StatelessWidget {
     required this.count,
     required this.onClose,
     required this.onSelectAll,
+    required this.onShare,
     required this.onDelete,
   });
   final int count;
   final VoidCallback onClose;
   final VoidCallback onSelectAll;
+
+  /// Shares the selected rides as GPX files (#169).
+  final ValueChanged<Rect?> onShare;
   final VoidCallback onDelete;
 
   @override
@@ -605,6 +630,20 @@ class _SelectionBar extends StatelessWidget {
             icon: Icon(Icons.select_all, color: colors.primary),
             tooltip: l10n.selectAll,
           ),
+          Builder(
+            builder: (buttonContext) => IconButton(
+              onPressed: count > 0
+                  ? () => onShare(_originOf(buttonContext))
+                  : null,
+              icon: Icon(
+                Icons.ios_share,
+                color: count > 0
+                    ? colors.primary
+                    : colors.onSurfaceVariant.withValues(alpha: 0.38),
+              ),
+              tooltip: l10n.shareSelectedTooltip,
+            ),
+          ),
           IconButton(
             // Nothing to delete with an empty selection (issue #30).
             onPressed: count > 0 ? onDelete : null,
@@ -620,4 +659,11 @@ class _SelectionBar extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The screen rectangle of the widget at [context], for an iPad share popover.
+Rect? _originOf(BuildContext context) {
+  final box = context.findRenderObject();
+  if (box is! RenderBox || !box.hasSize) return null;
+  return box.localToGlobal(Offset.zero) & box.size;
 }

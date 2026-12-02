@@ -5,9 +5,9 @@ import 'package:share_plus/share_plus.dart';
 
 /// Hands a file to the system share sheet. A seam so tests need no platform.
 abstract interface class RouteFileSharer {
-  /// Opens the share sheet for the file at [path]; [origin] anchors the
+  /// Opens one share sheet for all the files in [paths]; [origin] anchors the
   /// popover on an iPad.
-  Future<void> shareFile(String path, {Rect? origin});
+  Future<void> shareFiles(List<String> paths, {Rect? origin});
 }
 
 /// The share sheet of the platform (`share_plus`). Nothing is sent by the app
@@ -16,9 +16,12 @@ class SystemRouteFileSharer implements RouteFileSharer {
   const SystemRouteFileSharer();
 
   @override
-  Future<void> shareFile(String path, {Rect? origin}) async {
+  Future<void> shareFiles(List<String> paths, {Rect? origin}) async {
     await SharePlus.instance.share(
-      ShareParams(files: [XFile(path)], sharePositionOrigin: origin),
+      ShareParams(
+        files: [for (final path in paths) XFile(path)],
+        sharePositionOrigin: origin,
+      ),
     );
   }
 }

@@ -45,9 +45,9 @@ class _FakeSharer implements RouteFileSharer {
   bool fail = false;
 
   @override
-  Future<void> shareFile(String path, {Rect? origin}) async {
+  Future<void> shareFiles(List<String> paths, {Rect? origin}) async {
     if (fail) throw StateError('no share sheet');
-    shared.add(path);
+    shared.addAll(paths);
     this.origin = origin;
   }
 }

@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../data/db/app_database.dart' show Ride, Trackpoint;
 import '../../data/gpx/gpx_writer.dart';
 import '../../domain/activity_type.dart';
+import '../../domain/heading.dart' show LatLng;
 import '../../domain/ride_title.dart';
 import '../../domain/shared_route.dart';
 
@@ -15,10 +16,19 @@ SharedRoute sharedRouteOf(
   Ride ride,
   List<Trackpoint> trackpoints, {
   String? locale,
+}) => sharedRouteFromPoints(ride, [
+  for (final tp in trackpoints) (lat: tp.latitude, lng: tp.longitude),
+], locale: locale);
+
+/// [sharedRouteOf] for points that are already read.
+SharedRoute sharedRouteFromPoints(
+  Ride ride,
+  List<LatLng> points, {
+  String? locale,
 }) => SharedRoute(
   title: rideDisplayTitle(ride, locale: locale),
   activityType: ActivityType.fromId(ride.typ),
-  points: [for (final tp in trackpoints) (lat: tp.latitude, lng: tp.longitude)],
+  points: points,
 );
 
 /// The longest title part of a file name, in characters.
@@ -61,16 +71,32 @@ Future<String> writeRideRouteFile({
   required List<Trackpoint> trackpoints,
   required Directory directory,
   String? locale,
+}) => writeRideRouteFileFromPoints(
+  ride: ride,
+  points: [for (final tp in trackpoints) (lat: tp.latitude, lng: tp.longitude)],
+  directory: directory,
+  locale: locale,
+);
+
+/// [writeRideRouteFile] for points that are already read.
+Future<String> writeRideRouteFileFromPoints({
+  required Ride ride,
+  required List<LatLng> points,
+  required Directory directory,
+  String? locale,
 }) async {
   // Its own folder per export: two rides with the same title in the same
   // minute never share a path while a share target still reads the first.
   final folder = await Directory(
-    '${directory.path}/route_${DateTime.now().microsecondsSinceEpoch}',
+    '${directory.path}/route_${_exportCounter++}_${DateTime.now().microsecondsSinceEpoch}',
   ).create(recursive: true);
   final file = File('${folder.path}/${routeFileName(ride)}');
   await file.writeAsBytes(
-    utf8.encode(writeGpx(sharedRouteOf(ride, trackpoints, locale: locale))),
+    utf8.encode(writeGpx(sharedRouteFromPoints(ride, points, locale: locale))),
     flush: true,
   );
   return file.path;
 }
+
+/// Makes the folders of one batch differ even within one microsecond.
+int _exportCounter = 0;

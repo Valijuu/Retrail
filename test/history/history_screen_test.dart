@@ -673,6 +673,18 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('the selection bar has a share button next to delete (#169)', (
+    tester,
+  ) async {
+    await pump(tester, [_entry(1), _entry(2)]);
+    expect(find.byIcon(Icons.ios_share), findsNothing);
+    await tester.longPress(find.byType(HistoryRideCard).first);
+    await tester.pump();
+    expect(find.byIcon(Icons.ios_share), findsOneWidget);
+    expect(find.byIcon(Icons.delete), findsOneWidget);
+    expect(find.byTooltip('Share routes'), findsOneWidget);
+  });
+
   testWidgets('long-press enters selection; batch delete confirms', (
     tester,
   ) async {

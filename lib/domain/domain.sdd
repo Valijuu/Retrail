@@ -31,6 +31,7 @@ Structure:
   ./area_filter.dart: Rides within a radius of a pinned point
   ./shared_route.dart: A route shared as a file: validation, title cleaning, fingerprint
   ./route_points_codec.dart: A saved route's points as plain bytes
+  ./export_selection.dart: Which selected rides can be shared as GPX, and which are left out
 
 Owns:
   /test/domain/domain_test_helpers.dart

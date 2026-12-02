@@ -31,7 +31,7 @@ Future<void> shareRideRoute(
       directory: directory ?? await getTemporaryDirectory(),
       locale: locale,
     );
-    await sharer.shareFile(path, origin: origin);
+    await sharer.shareFiles([path], origin: origin);
   } on Object {
     messenger?.showSnackBar(SnackBar(content: Text(l10n.shareRouteFailed)));
   }
