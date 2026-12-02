@@ -64,7 +64,7 @@ const int cueCatchUpMs = 180000;
 
 /// "Finish reached" is spoken within this of the route's end, not at the
 /// finish radius of the screen: at walking pace that radius is 20 s early.
-const double navigationFinishRadiusM = 10;
+const double navigationFinishRadiusM = 5;
 
 /// At the finish, the gap is left out when the best ride took longer than
 /// this for the last metres.

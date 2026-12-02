@@ -364,11 +364,11 @@ void main() {
       expect(rig.at(5979, atMs: 597900, finished: true), isEmpty);
     });
 
-    test('spoken within 10 m of the end, with the gap', () {
+    test('spoken within 5 m of the end, with the gap', () {
       final rig = _Rig(6000, best: true)..at(5900);
       rig.at(5971, atMs: 597100, finished: true);
 
-      expect(rig.at(5990, atMs: 599000, routeTimeMs: 612000, finished: true), [
+      expect(rig.at(5995, atMs: 599500, routeTimeMs: 612000, finished: true), [
         'finish',
         'behind_15',
       ]);
