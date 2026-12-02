@@ -95,6 +95,34 @@ void main() {
     });
   });
 
+  group('navigation announcements switch (#166)', () {
+    test('is off by default', () async {
+      final prefs = await build();
+      expect(await prefs.navigationAnnouncementsEnabled.first, isFalse);
+      expect(prefs.navigationAnnouncementsEnabledNow, isFalse);
+    });
+
+    test('persists on and re-emits', () async {
+      final prefs = await build();
+      final future = prefs.navigationAnnouncementsEnabled.take(2).toList();
+      await Future<void>.delayed(Duration.zero);
+      await prefs.setNavigationAnnouncementsEnabled(true);
+      expect(await future, [false, true]);
+      expect(prefs.navigationAnnouncementsEnabledNow, isTrue);
+    });
+  });
+
+  group('navigation best-time switch (#166)', () {
+    test('is on by default and persists off', () async {
+      final prefs = await build();
+      expect(prefs.navigationBestTimeEnabledNow, isTrue);
+      final future = prefs.navigationBestTimeEnabled.take(2).toList();
+      await Future<void>.delayed(Duration.zero);
+      await prefs.setNavigationBestTimeEnabled(false);
+      expect(await future, [true, false]);
+    });
+  });
+
   // Issue #134: on iOS the app container path changes with an update, so a
   // stored absolute photo path pointed nowhere and the avatar went black.
   group('profile photo paths (#134)', () {

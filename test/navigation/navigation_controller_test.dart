@@ -1,0 +1,305 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart' show Locale;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:retrail/data/repositories/data_providers.dart';
+import 'package:retrail/data/repositories/preferences_repository.dart';
+import 'package:retrail/domain/follow_direction.dart';
+import 'package:retrail/domain/heading.dart' show LatLng;
+import 'package:retrail/domain/navigation_cues.dart';
+import 'package:retrail/domain/route_progress.dart';
+import 'package:retrail/features/follow/route_follow_providers.dart';
+import 'package:retrail/features/settings/settings_providers.dart';
+import 'package:retrail/navigation/navigation_announcer.dart';
+import 'package:retrail/navigation/navigation_providers.dart';
+import 'package:retrail/tracking/location_fix.dart';
+import 'package:retrail/tracking/ride_tracking_state.dart';
+import 'package:retrail/tracking/tracking_providers.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class _Player implements NavigationClipPlayer {
+  _Player(this.language);
+  final String language;
+  final played = <String>[];
+  int stops = 0;
+
+  @override
+  Future<void> play(String clip) async => played.add(clip);
+
+  @override
+  Future<void> stop() async => stops++;
+}
+
+/// A follow whose state the test sets directly.
+class _Follow extends RouteFollowNotifier {
+  @override
+  RouteFollowState? build() => null;
+
+  void set(RouteFollowState? next) => state = next;
+}
+
+const double _mPerDeg = 111194.9;
+LatLng _north(double m) => (lat: 48 + m / _mPerDeg, lng: 11);
+
+final _track = RouteTrack([_north(0), _north(6000)]);
+
+RouteProgress _at(double along) => RouteProgress(
+  alongM: along,
+  remainingM: 6000 - along,
+  offsetM: 2,
+  isOffRoute: false,
+  isFinished: false,
+  hasJoined: true,
+);
+
+var _fixes = 0;
+
+/// A fresh fix object each call (the controller tells fixes apart by identity).
+LocationFix _fix() => LocationFix(
+  latitude: 48,
+  longitude: 11,
+  accuracy: 5 + (_fixes++ % 10) / 100,
+  hasSpeed: false,
+  speed: 0,
+  elapsedRealtimeNanos: 0,
+);
+
+void main() {
+  late ProviderContainer c;
+  late StreamController<RideTrackingState> recorder;
+  late PreferencesRepository prefs;
+  late List<_Player> players;
+  late List<int> candidateReads;
+  var elapsed = 0;
+
+  Future<void> build({
+    bool announcements = true,
+    bool bestTime = true,
+    String language = 'en',
+    bool permitted = true,
+  }) async {
+    SharedPreferences.setMockInitialValues({
+      'navigation_announcements_enabled': announcements,
+      'navigation_best_time_enabled': bestTime,
+    });
+    prefs = PreferencesRepository(await SharedPreferences.getInstance());
+    recorder = StreamController<RideTrackingState>.broadcast();
+    players = [];
+    candidateReads = [];
+    elapsed = 0;
+    c = ProviderContainer(
+      overrides: [
+        preferencesRepositoryProvider.overrideWithValue(prefs),
+        routeFollowProvider.overrideWith(_Follow.new),
+        rideTrackingStateProvider.overrideWith((ref) => recorder.stream),
+        effectiveLocaleProvider.overrideWithValue(Locale(language)),
+        followNowNanosProvider.overrideWithValue(() => 0),
+        navigationNowMsProvider.overrideWithValue(() => 0),
+        navigationPermittedProvider.overrideWithValue(permitted),
+        navigationClipPlayerFactoryProvider.overrideWithValue((lang) {
+          final p = _Player(lang);
+          players.add(p);
+          return p;
+        }),
+        navigationCandidatesProvider.overrideWithValue((id, track) async {
+          candidateReads.add(id);
+          return const [];
+        }),
+      ],
+    );
+    c.listen(routeFollowProvider, (_, _) {});
+    c.listen(navigationControllerProvider, (_, _) {});
+  }
+
+  tearDown(() async {
+    c.dispose();
+    await recorder.close();
+  });
+
+  _Follow follow() => c.read(routeFollowProvider.notifier) as _Follow;
+
+  RouteFollowState state(
+    double along, {
+    bool recording = true,
+    int? sourceRideId = 7,
+    LocationFix? fix,
+  }) => RouteFollowState(
+    track: _track,
+    recording: recording,
+    sourceRideId: sourceRideId,
+    direction: FollowDirection.forward,
+    progress: _at(along),
+    lastFix: fix ?? _fix(),
+  );
+
+  Future<void> settle() async {
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
+  }
+
+  /// One fix [secs] after the last: the recorder's clock moves, then the follow.
+  Future<void> feed(
+    double along, {
+    int secs = 5,
+    bool recording = true,
+    int? sourceRideId = 7,
+  }) async {
+    elapsed += secs;
+    recorder.add(RideTrackingState(isTracking: true, elapsedSeconds: elapsed));
+    await settle();
+    follow().set(
+      state(along, recording: recording, sourceRideId: sourceRideId),
+    );
+    await settle();
+  }
+
+  test('a recorded follow with the switch on speaks its marks', () async {
+    await build();
+
+    await feed(900);
+    await feed(950);
+    await feed(1000);
+
+    expect(players.single.played, ['remaining_5000']);
+  });
+
+  test('the switch off — no session, no player', () async {
+    await build(announcements: false);
+
+    await feed(950);
+    await feed(1000);
+
+    expect(players, isEmpty);
+  });
+
+  test('just follow (no recording) — nothing', () async {
+    await build();
+
+    await feed(950, recording: false);
+    await feed(1000, recording: false);
+
+    expect(players, isEmpty);
+  });
+
+  test('the platform does not allow it — nothing', () async {
+    await build(permitted: false);
+
+    await feed(950);
+    await feed(1000);
+
+    expect(players, isEmpty);
+  });
+
+  test('the clips are in the app language, German here', () async {
+    await build(language: 'de');
+
+    await feed(950);
+
+    expect(players.single.language, 'de');
+  });
+
+  test('an unknown language falls back to English', () async {
+    await build(language: 'fr');
+
+    await feed(950);
+
+    expect(players.single.language, 'en');
+  });
+
+  test('the rides of the original are read once per follow', () async {
+    await build();
+
+    await feed(950);
+    await feed(1000);
+
+    expect(candidateReads, [7]);
+  });
+
+  test('the best-ride switch off — the rides are not read', () async {
+    await build(bestTime: false);
+
+    await feed(900);
+    await feed(950);
+
+    expect(candidateReads, isEmpty);
+    expect(
+      c.read(navigationControllerProvider).comparison,
+      TimeComparison.unavailable,
+    );
+  });
+
+  test('a follow without an original — no comparison', () async {
+    await build();
+
+    await feed(900, sourceRideId: null);
+    await feed(950, sourceRideId: null);
+
+    expect(candidateReads, isEmpty);
+    expect(
+      c.read(navigationControllerProvider).comparison,
+      TimeComparison.unavailable,
+    );
+  });
+
+  test('ending the follow cuts the player', () async {
+    await build();
+    await feed(950);
+
+    follow().set(null);
+    await settle();
+
+    expect(players.single.stops, 1);
+    expect(c.read(navigationControllerProvider).comparison, isNull);
+  });
+
+  test('the same fix twice is fed once', () async {
+    await build();
+    final fix = _fix();
+    await feed(900);
+
+    follow().set(state(950, fix: fix));
+    await settle();
+    follow().set(state(1000, fix: fix));
+    await settle();
+
+    expect(players.single.played, isEmpty);
+  });
+
+  test(
+    'a ride paused and resumed — the mark reached meanwhile is silent',
+    () async {
+      await build();
+      await feed(900);
+      await feed(950);
+      recorder.add(
+        RideTrackingState(
+          isTracking: true,
+          isPaused: true,
+          elapsedSeconds: elapsed,
+        ),
+      );
+      await settle();
+      recorder.add(
+        RideTrackingState(isTracking: true, elapsedSeconds: elapsed),
+      );
+      await settle();
+
+      await feed(1100, secs: 1);
+
+      expect(players.single.played, isEmpty);
+    },
+  );
+
+  test('without a best ride there is nothing to end', () async {
+    await build();
+
+    await feed(2800);
+    await feed(2900);
+    await feed(3400);
+    final s = c.read(navigationControllerProvider);
+
+    expect(s.comparison, TimeComparison.unavailable);
+    expect(s.endedCount, 0);
+  });
+}

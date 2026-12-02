@@ -7,6 +7,7 @@ import 'core/widgets/status_bar_style.dart';
 import 'features/settings/settings_providers.dart';
 import 'features/shell/app_router.dart';
 import 'features/shell/theme_mode_provider.dart';
+import 'navigation/navigation_providers.dart';
 import 'l10n/app_localizations.dart';
 
 /// Root widget for Retrail: Material 3 theming (mode from the user's preference),
@@ -20,6 +21,8 @@ class RetrailApp extends ConsumerWidget {
     final themeMode =
         ref.watch(themeModeProvider).asData?.value ?? ThemeMode.system;
     final locale = ref.watch(localeProvider);
+    // Keeps the navigation announcements alive for the whole process.
+    ref.listen(navigationControllerProvider, (_, _) {});
 
     return MaterialApp.router(
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,

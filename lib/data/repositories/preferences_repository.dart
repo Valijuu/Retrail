@@ -31,6 +31,8 @@ class PreferencesRepository {
   static const _kPendingRideDetails = 'pending_ride_details';
   static const _kBatteryHintDismissed = 'battery_hint_dismissed';
   static const _kCountdownCueEnabled = 'countdown_cue_enabled';
+  static const _kNavigationAnnouncements = 'navigation_announcements_enabled';
+  static const _kNavigationBestTime = 'navigation_best_time_enabled';
   static const _kHistoryView = 'history_view';
   static const _kHistoryMapMode = 'history_map_mode';
 
@@ -117,6 +119,33 @@ class PreferencesRepository {
 
   Future<void> setCountdownCueEnabled(bool enabled) async {
     await _prefs.setBool(_kCountdownCueEnabled, enabled);
+    _notify();
+  }
+
+  /// Spoken distance and time cues while following a route with recording
+  /// (#166). Off unless switched on in the settings.
+  Stream<bool> get navigationAnnouncementsEnabled =>
+      _watch(() => navigationAnnouncementsEnabledNow);
+
+  bool get navigationAnnouncementsEnabledNow =>
+      _prefs.getBool(_kNavigationAnnouncements) ?? false;
+
+  Future<void> setNavigationAnnouncementsEnabled(bool enabled) async {
+    await _prefs.setBool(_kNavigationAnnouncements, enabled);
+    _notify();
+  }
+
+  /// The best-time comparison inside the navigation announcements (#166). On
+  /// by default; off means distance cues only. Only meaningful while the
+  /// announcements are on.
+  Stream<bool> get navigationBestTimeEnabled =>
+      _watch(() => navigationBestTimeEnabledNow);
+
+  bool get navigationBestTimeEnabledNow =>
+      _prefs.getBool(_kNavigationBestTime) ?? true;
+
+  Future<void> setNavigationBestTimeEnabled(bool enabled) async {
+    await _prefs.setBool(_kNavigationBestTime, enabled);
     _notify();
   }
 

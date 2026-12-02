@@ -38,6 +38,8 @@ loops, pauses), and a wrong spoken value is worse than none.
 - **Own switch, default off,** under the countdown switch. On Android it needs the notification
   permission (the foreground service's notification); while that is refused the switch is greyed out with a
   hint, and a tap asks for the permission or opens the system settings.
+- **The best-ride comparison has its own switch** under the announcements switch (on by default, greyed out
+  while the announcements are off), for riders who only want to be guided: off gives distance cues only.
 - **Language is fixed at the start of the ride.**
 
 ## How it is checked

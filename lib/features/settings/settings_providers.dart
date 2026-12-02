@@ -82,6 +82,17 @@ final countdownCueEnabledProvider = StreamProvider<bool>(
   (ref) => ref.watch(preferencesRepositoryProvider).countdownCueEnabled,
 );
 
+/// Whether the navigation announcements are switched on (#166).
+final navigationAnnouncementsEnabledProvider = StreamProvider<bool>(
+  (ref) =>
+      ref.watch(preferencesRepositoryProvider).navigationAnnouncementsEnabled,
+);
+
+/// Whether the navigation announcements compare with the best ride (#166).
+final navigationBestTimeEnabledProvider = StreamProvider<bool>(
+  (ref) => ref.watch(preferencesRepositoryProvider).navigationBestTimeEnabled,
+);
+
 /// Thin testable seam over the preference writers (mirrors `SettingsViewModel`).
 /// DataStore stays the single source of truth — the screen reads the live
 /// providers and the controller only writes back.
@@ -104,6 +115,12 @@ class SettingsController {
 
   Future<void> setCountdownCue(bool enabled) =>
       _prefs.setCountdownCueEnabled(enabled);
+
+  Future<void> setNavigationAnnouncements(bool enabled) =>
+      _prefs.setNavigationAnnouncementsEnabled(enabled);
+
+  Future<void> setNavigationBestTime(bool enabled) =>
+      _prefs.setNavigationBestTimeEnabled(enabled);
 }
 
 final settingsControllerProvider = Provider<SettingsController>(
