@@ -366,14 +366,17 @@ class NavigationCuePlanner {
     if (frame.atMs - fromMs > cueFixGapMs) _lastGapAtMs = frame.atMs;
     final inCatchUp =
         _lastGapAtMs != null && frame.atMs - _lastGapAtMs! <= cueCatchUpMs;
-    final tooFast = advanceM > plausibleSpeedMaxMps * seconds && !inCatchUp;
+    final tooFast = advanceM > plausibleSpeedMaxMps * seconds;
     final cutShort =
         _wasOff &&
         advanceM > rejoinMaxAdvanceM + rejoinPaceFactor * _paceMps * seconds;
-    if (tooFast || cutShort) {
+    // Too fast is always a jump; while the tracker catches up after a gap it
+    // keeps the time comparison.
+    if ((tooFast && !inCatchUp) || cutShort) {
       _endTime(TimeOffReason.shortcut);
       return true;
     }
+    if (tooFast) return true;
     return _wasOff || frame.atMs - fromMs > cueFixGapMs;
   }
 

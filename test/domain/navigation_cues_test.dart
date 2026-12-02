@@ -201,6 +201,17 @@ void main() {
       expect(rig.at(500, atMs: 20000, off: true), isEmpty);
     });
 
+    test('a too-fast step while the tracker catches up after a gap is a jump '
+        'that keeps the comparison', () {
+      final rig = _Rig(6000, best: true)..at(800, atMs: 80000);
+      rig.at(850, atMs: 85000);
+      rig.at(870, atMs: 125000); // 40 s gap: a jump
+      final said = rig.at(1070, atMs: 126000); // +200 m in 1 s, over 1000 m
+
+      expect(said, isEmpty);
+      expect(rig.planner.timeComparison, TimeComparison.running);
+    });
+
     test(
       'a GPS gap does not count as time off route (fresh 10 s after it)',
       () {

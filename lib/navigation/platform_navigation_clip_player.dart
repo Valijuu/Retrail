@@ -34,19 +34,28 @@ class PlatformNavigationClipPlayer implements NavigationClipPlayer {
   /// Completed by [stop], so a cut clip ends its [play] at once.
   Completer<void>? _cut;
 
+  /// Bumped by [stop]: a [play] still preparing when it came gives up.
+  int _stops = 0;
+
   @override
   Future<void> play(String clip) async {
+    final stops = _stops;
     if (!await _maySpeak()) return;
     if (!_prepared) {
       await _player.setAudioContext(speechAudioContext);
       _prepared = true;
     }
+    if (stops != _stops) return;
     final cut = _cut = Completer<void>();
     final ended = _player.onPlayerComplete.first;
     await _player.play(
       AssetSource(navigationClipPath(language, clip)),
       volume: 1,
     );
+    if (stops != _stops) {
+      await _silence();
+      return;
+    }
     await Future.any([ended, cut.future]).timeout(navigationClipMaxLength);
   }
 
@@ -55,10 +64,13 @@ class PlatformNavigationClipPlayer implements NavigationClipPlayer {
   /// stopped clip would keep the rider's music ducked.
   @override
   Future<void> stop() async {
+    _stops++;
     final cut = _cut;
     if (cut != null && !cut.isCompleted) cut.complete();
-    await (_isIos ? _player.setVolume(0) : _player.stop());
+    await _silence();
   }
+
+  Future<void> _silence() => _isIos ? _player.setVolume(0) : _player.stop();
 
   /// iOS first lets a muted clip run out, for the reason given at [stop].
   @override

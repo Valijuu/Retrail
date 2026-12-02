@@ -40,7 +40,8 @@ Must:
     `10` s is dropped, and a newer cue of the same kind replaces an older one still waiting.
   Playback uses the countdown's audio settings: music ducks for one sentence and the clip plays at the media
     volume; there is no volume setting of its own.
-  Ending the follow or the ride cuts a clip still playing and empties the queue; the audio session is released.
+  Ending the follow or the ride silences a clip still playing (Android cuts it; iOS mutes it and lets it run out,
+    so the music is not left ducked) and empties the queue; the audio session is released.
   Resuming the ride after a pause is reported to the planner.
   The best ride and its splits are computed once when the follow's direction is decided, from rides and trackpoints read through
     a repository.

@@ -86,7 +86,8 @@ Scenario: loop start
   Then no finish and no mark is announced
 
 Example:
-  The gap `+3` s: level
+  The gap `+2` s: level
+  The gap `+3` s: behind by `5` s
   The gap `+12` s: behind by `10` s
   The gap `-58` s: ahead by `60` s
   The gap `+61` s: behind by more than a minute

@@ -11,14 +11,19 @@ KEY="${AZURE_SPEECH_KEY:-$(secret-tool lookup service retrail-azure-speech accou
 OUT="$(cd "$(dirname "$0")/.." && pwd)/assets/audio/navigation"
 
 synth() { # voice lang file text
-  local voice="$1" lang="$2" file="$3" text="$4"
-  curl -sSf -o "$file" -X POST \
+  local voice="$1" lang="$2" file="$3" text="$4" tmp
+  # Write next to the clip and move it in only when complete, so a failed
+  # download never leaves a broken clip behind.
+  tmp="$(mktemp "$file.XXXXXX")"
+  curl -sSf -o "$tmp" -X POST \
     "https://$REGION.tts.speech.microsoft.com/cognitiveservices/v1" \
     -H "Ocp-Apim-Subscription-Key: $KEY" \
     -H "Content-Type: application/ssml+xml" \
     -H "X-Microsoft-OutputFormat: audio-24khz-96kbitrate-mono-mp3" \
     -H "User-Agent: retrail-tts" \
-    --data "<speak version='1.0' xml:lang='$lang'><voice xml:lang='$lang' name='$voice'>$text</voice></speak>"
+    --data "<speak version='1.0' xml:lang='$lang'><voice xml:lang='$lang' name='$voice'>$text</voice></speak>" \
+    || { rm -f "$tmp"; return 1; }
+  mv "$tmp" "$file"
 }
 
 mkdir -p "$OUT/de" "$OUT/en"
