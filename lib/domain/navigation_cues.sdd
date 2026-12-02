@@ -97,5 +97,6 @@ Done when:
     Every spoken mark lies within `40` m (`70` m on a route whose road runs both ways, #175) of the true remaining
     distance, none is spoken twice, the finish is never early, a spoken gap is within `15` s of the true gap (95 %
     of them within `8` s) and none is spoken after a shortcut, a turnaround or on a loop. The share of failing
-    runs stays within the follow suite's thresholds, and on clean open routes every time mark is spoken.
+    runs stays within the follow suite's thresholds, and on clean open routes at least `80` % of the time marks are spoken (GPS noise can make a
+    step a jump, which is silent by the rules above).
   The local replay of real rides (`test/fixtures/real_rides.json`, gitignored) passes.

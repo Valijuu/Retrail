@@ -149,7 +149,20 @@ String gapClip(int gapMs) {
 class _RouteChangeTracker {
   int? _offSinceMs;
   int? _onSinceMs;
+  int? _lastFixAtMs;
   bool _leftAnnounced = false;
+
+  /// A usable fix at [atMs]. After a gap the unconfirmed off- or on-route time
+  /// starts again: what happened in the gap is unknown. An announced "route
+  /// left" stays, so a later confirmed return is still told.
+  void fixAt(int atMs) {
+    final last = _lastFixAtMs;
+    if (last != null && atMs - last > cueFixGapMs) {
+      _offSinceMs = null;
+      _onSinceMs = null;
+    }
+    _lastFixAtMs = atMs;
+  }
 
   /// True once, when the rider has been off the route for long enough.
   bool leftDue(int atMs) {
@@ -237,6 +250,7 @@ class NavigationCuePlanner {
   List<NavigationCue> update(NavigationFrame frame) {
     if (_finished || !_usable(frame)) return const [];
     final progress = frame.progress;
+    _routeChange.fixAt(frame.atMs);
     _endedNow = false;
     lastUpdateJumped = false;
     if (progress.isOffRoute) return _whileOff(frame);

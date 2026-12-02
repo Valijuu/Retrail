@@ -322,4 +322,36 @@ void main() {
     expect(s.comparison, TimeComparison.unavailable);
     expect(s.endedCount, 0);
   });
+
+  test('fixes while paused are not announced', () async {
+    await build();
+    await feed(900);
+    await feed(950);
+    recorder.add(
+      RideTrackingState(
+        isTracking: true,
+        isPaused: true,
+        elapsedSeconds: elapsed,
+      ),
+    );
+    await settle();
+    follow().set(state(1000, fix: _fix(fixAtMs += 5000)));
+    await settle();
+    follow().set(state(1010, fix: _fix(fixAtMs += 5000)));
+    await settle();
+
+    expect(players.single.played, isEmpty);
+  });
+
+  test('stopping the recording ends the announcements', () async {
+    await build();
+    await feed(900);
+    recorder.add(const RideTrackingState(isTracking: false));
+    await settle();
+    follow().set(state(1000, fix: _fix(fixAtMs += 5000)));
+    await settle();
+
+    expect(players.single.played, isEmpty);
+    expect(players.single.disposes, 1);
+  });
 }

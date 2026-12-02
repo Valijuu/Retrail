@@ -201,21 +201,36 @@ void main() {
       expect(rig.at(500, atMs: 20000, off: true), isEmpty);
     });
 
+    test(
+      'a GPS gap does not count as time off route (fresh 10 s after it)',
+      () {
+        final rig = _Rig(6000)..at(500, atMs: 0);
+        rig.at(500, atMs: 1000, off: true);
+
+        expect(rig.at(500, atMs: 12500, off: true), isEmpty);
+        expect(rig.at(500, atMs: 18000, off: true), isEmpty);
+        expect(rig.at(500, atMs: 22600, off: true), ['route_left']);
+      },
+    );
+
     test('a break in the off-route stretch restarts the 10 s', () {
       final rig = _Rig(6000)..at(500, atMs: 0);
 
       rig.at(500, atMs: 1000, off: true);
       rig.at(500, atMs: 9000);
       expect(rig.at(500, atMs: 15000, off: true), isEmpty);
+      expect(rig.at(500, atMs: 20000, off: true), isEmpty);
       expect(rig.at(500, atMs: 25001, off: true), ['route_left']);
     });
 
     test('back on route for more than 10 s — "route back" once', () {
       final rig = _Rig(6000)..at(500, atMs: 0);
       rig.at(500, atMs: 1000, off: true);
+      rig.at(500, atMs: 6000, off: true);
       rig.at(500, atMs: 12000, off: true);
 
       expect(rig.at(500, atMs: 13000), isEmpty);
+      expect(rig.at(500, atMs: 18000), isEmpty);
       expect(rig.at(500, atMs: 23000), isEmpty);
       expect(rig.at(500, atMs: 23001), ['route_back']);
       expect(rig.at(500, atMs: 30000), isEmpty);
@@ -231,6 +246,8 @@ void main() {
     test('a mark passed while off route is not announced later', () {
       final rig = _Rig(6000)..at(900, atMs: 0);
       rig.at(900, atMs: 1000, off: true);
+      rig.at(900, atMs: 6000, off: true);
+      rig.at(1050, atMs: 6000, off: true);
 
       expect(rig.at(1200, atMs: 12000, off: true), ['route_left']);
       expect(rig.at(1250, atMs: 13000), isEmpty);
@@ -534,6 +551,7 @@ void main() {
     test('rejoining after "route left" — time off, distance marks go on', () {
       final rig = _Rig(6000, best: true)..at(900, atMs: 0);
       rig.at(900, atMs: 1000, off: true);
+      rig.at(900, atMs: 6000, off: true);
       rig.at(900, atMs: 12000, off: true);
       rig.at(1500, atMs: 13000);
 
@@ -644,6 +662,7 @@ void main() {
     test('route left with a best ride — told once, with the reason', () {
       final rig = _Rig(6000, best: true)..at(900, atMs: 0);
       rig.at(900, atMs: 1000, off: true);
+      rig.at(900, atMs: 6000, off: true);
 
       expect(rig.at(900, atMs: 12000, off: true), ['route_left', 'time_off']);
       expect(rig.planner.timeComparison, TimeComparison.off);
@@ -654,6 +673,7 @@ void main() {
     test('route left without a best ride — no time hint', () {
       final rig = _Rig(6000)..at(900, atMs: 0);
       rig.at(900, atMs: 1000, off: true);
+      rig.at(900, atMs: 6000, off: true);
 
       expect(rig.at(900, atMs: 12000, off: true), ['route_left']);
       expect(rig.planner.timeComparison, TimeComparison.unavailable);
@@ -691,6 +711,7 @@ void main() {
     test('already ended — a second reason says nothing more', () {
       final rig = _Rig(6000, best: true)..at(900, atMs: 0);
       rig.at(900, atMs: 1000, off: true);
+      rig.at(900, atMs: 6000, off: true);
       rig.at(900, atMs: 12000, off: true);
       rig.at(1500, atMs: 13000);
 

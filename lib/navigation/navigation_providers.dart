@@ -3,6 +3,7 @@ import 'dart:isolate';
 import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/db/ride_with_trackpoints.dart';
 import '../data/repositories/data_providers.dart';
 import '../domain/best_splits.dart';
 import '../domain/navigation_cues.dart';
@@ -50,15 +51,25 @@ final navigationCandidatesProvider =
     Provider<
       Future<List<BestCandidate>> Function(int originalId, RouteTrack track)
     >(
-      (ref) => (originalId, track) async {
-        final group = await ref
-            .read(rideRepositoryProvider)
-            .routeGroupWithTrackpoints(originalId);
-        // Projecting every trackpoint of every ride is heavy on a big group:
-        // off the UI isolate, so the first fixes are not held up.
-        return Isolate.run(() => bestCandidatesOf(group, originalId, track));
-      },
+      (ref) =>
+          (originalId, track) async => candidatesOffIsolate(
+            await ref
+                .read(rideRepositoryProvider)
+                .routeGroupWithTrackpoints(originalId),
+            originalId,
+            track,
+          ),
     );
+
+/// [bestCandidatesOf] off the UI isolate: projecting every trackpoint of every
+/// ride is heavy on a big group, and the first fixes must not wait. Top-level,
+/// so the closure sent to the isolate holds only these values (a closure
+/// nested in a provider would carry its `ref`, which cannot be sent).
+Future<List<BestCandidate>> candidatesOffIsolate(
+  List<RideWithTrackpoints> group,
+  int originalId,
+  RouteTrack track,
+) => Isolate.run(() => bestCandidatesOf(group, originalId, track));
 
 /// Whether the platform allows the announcements to run (Android: the
 /// notification permission, which keeps the recording service alive). True
@@ -96,6 +107,13 @@ class NavigationController extends Notifier<NavigationState> {
     });
     ref.listen(routeFollowProvider, (_, next) => _onFollow(next));
     ref.listen(rideTrackingStateProvider, (_, next) {
+      final tracking = next.asData?.value.isTracking ?? false;
+      if (!tracking) {
+        // Recording stopped: the follow may stay for the summary, the
+        // announcements end now.
+        _end();
+        return;
+      }
       final paused = next.asData?.value.isPaused ?? false;
       final now = ref.read(followNowNanosProvider)();
       if (!_wasPaused && paused) {
@@ -120,7 +138,9 @@ class NavigationController extends Notifier<NavigationState> {
       ref.read(navigationPermittedProvider);
 
   void _onFollow(RouteFollowState? follow) {
-    if (follow == null || !follow.recording || !_enabled) {
+    final tracking =
+        ref.read(rideTrackingStateProvider).asData?.value.isTracking ?? false;
+    if (follow == null || !follow.recording || !tracking || !_enabled) {
       _end();
       return;
     }
@@ -130,6 +150,8 @@ class NavigationController extends Notifier<NavigationState> {
     }
     final fix = follow.lastFix, progress = follow.progress;
     if (fix == null || progress == null || identical(fix, _lastFix)) return;
+    // Paused: nothing is announced; resuming makes the next fix a jump.
+    if (_wasPaused) return;
     _lastFix = fix;
     final recorder = ref.read(rideTrackingStateProvider).asData?.value;
     final nowNanos = ref.read(followNowNanosProvider)();

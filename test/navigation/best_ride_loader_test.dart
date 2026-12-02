@@ -7,6 +7,7 @@ import 'package:retrail/domain/follow_direction.dart';
 import 'package:retrail/domain/heading.dart' show LatLng;
 import 'package:retrail/domain/route_progress.dart';
 import 'package:retrail/navigation/best_ride_loader.dart';
+import 'package:retrail/navigation/navigation_providers.dart';
 
 /// Metres per degree of latitude for the Haversine radius.
 const _mPerDeg = 111194.9;
@@ -151,5 +152,18 @@ void main() {
     );
 
     expect(candidates.single.samples, hasLength(2));
+  });
+
+  test('the projection runs on another isolate with the real group', () async {
+    final original = await ride(durationMs: 120000);
+    await points(original, [(0, 0), (500, 60000), (1000, 120000)]);
+
+    final candidates = await candidatesOffIsolate(
+      await repo.routeGroupWithTrackpoints(original),
+      original,
+      track,
+    );
+
+    expect(candidates.single.samples, hasLength(3));
   });
 }
