@@ -173,13 +173,13 @@ void main() {
     expect(players.single.played, ['remaining_5000']);
   });
 
-  test('two fixes within one tick of the ride clock still speak the mark '
-      '(the time comes from the fix, not the 1 s clock)', () async {
+  test('two fixes within one tick of the ride clock: the mark is still '
+      'spoken (the time comes from the fix, not the 1 s clock)', () async {
     await build();
 
-    await feed(990, secs: 1, fixMs: 400);
-    await feed(995, secs: 0, fixMs: 600);
-    await feed(1002, secs: 1, fixMs: 1000);
+    await feed(985, secs: 1);
+    await feed(995, secs: 1, fixMs: 400);
+    await feed(1002, secs: 0, fixMs: 600);
 
     expect(players.single.played, ['remaining_5000']);
   });
@@ -353,5 +353,29 @@ void main() {
 
     expect(players.single.played, isEmpty);
     expect(players.single.disposes, 1);
+  });
+
+  test('a session started while paused: the mark crossed in the pause is '
+      'silent after resuming', () async {
+    await build(announcements: false);
+    await feed(900);
+    recorder.add(
+      RideTrackingState(
+        isTracking: true,
+        isPaused: true,
+        elapsedSeconds: elapsed,
+      ),
+    );
+    await settle();
+    await prefs.setNavigationAnnouncementsEnabled(true);
+    follow().set(state(950, fix: _fix(fixAtMs += 5000)));
+    await settle();
+    follow().set(state(980, fix: _fix(fixAtMs += 5000)));
+    await settle();
+    recorder.add(RideTrackingState(isTracking: true, elapsedSeconds: elapsed));
+    await settle();
+    await feed(1040, secs: 5);
+
+    expect(players.single.played, isEmpty);
   });
 }

@@ -248,11 +248,11 @@ class NavigationCuePlanner {
 
   /// The cues due after [frame]; empty when nothing is sure or due.
   List<NavigationCue> update(NavigationFrame frame) {
+    lastUpdateJumped = false;
     if (_finished || !_usable(frame)) return const [];
     final progress = frame.progress;
     _routeChange.fixAt(frame.atMs);
     _endedNow = false;
-    lastUpdateJumped = false;
     if (progress.isOffRoute) return _whileOff(frame);
     final cues = <NavigationCue>[
       if (_routeChange.backDue(frame.atMs)) _routeBackCue,

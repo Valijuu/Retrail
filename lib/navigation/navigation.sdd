@@ -28,8 +28,9 @@ Exposes:
   @navigationControllerProvider: runs for the length of a recorded follow and speaks its cues
 
 Must:
-  Announcements run only while a follow records (@RouteFollowState `recording`) and the switch is on; "Just follow"
-    and a ride without a reference get none.
+  Announcements run only while a follow records (@RouteFollowState `recording`), the recorder is tracking and the
+    switch is on; "Just follow" and a ride without a reference get none. Stopping the recording ends them even while
+    the follow stays for the summary. Fixes during a pause are not passed to the planner.
   The announcer lives in the main isolate, which the recording foreground service keeps alive; it adds no service,
     no permission and no network use.
   Clips are the bundled files under `/assets/audio/navigation` in `de` or `en`; the language is fixed when the ride
@@ -89,7 +90,8 @@ Tasks:
   [x] #166 Clips generator `/tool/generate_navigation_clips.sh` and the clips in both languages.
   [x] #166 Switches, hint and permission handling in Settings; the refusal dialog text.
   [!] #166 Device check: a short recorded follow with Bluetooth headphones, music, screen off, a deliberate shortcut,
-    a GPS gap and notifications refused (Android and iOS).
+    a GPS gap and notifications refused (Android and iOS); on iOS also two follows right after each other (the
+    first player lets its muted clip run out while the next one may already speak).
 
 Done when:
   `flutter analyze` is clean, `flutter test` passes and `specdd lint` passes.

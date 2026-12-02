@@ -110,8 +110,10 @@ class NavigationController extends Notifier<NavigationState> {
       final tracking = next.asData?.value.isTracking ?? false;
       if (!tracking) {
         // Recording stopped: the follow may stay for the summary, the
-        // announcements end now.
+        // announcements end now; the ride's pause bookkeeping goes with it.
         _end();
+        _wasPaused = false;
+        _pausedSinceNanos = null;
         return;
       }
       final paused = next.asData?.value.isPaused ?? false;
@@ -155,9 +157,14 @@ class NavigationController extends Notifier<NavigationState> {
     _lastFix = fix;
     final recorder = ref.read(rideTrackingStateProvider).asData?.value;
     final nowNanos = ref.read(followNowNanosProvider)();
-    final origin = _originNanos ??=
-        fix.elapsedRealtimeNanos -
-        (recorder?.elapsedSeconds ?? 0) * _nanosPerSecond;
+    var origin = _originNanos;
+    if (origin == null) {
+      // The recorder's elapsed time already leaves out earlier pauses.
+      origin = _originNanos =
+          fix.elapsedRealtimeNanos -
+          (recorder?.elapsedSeconds ?? 0) * _nanosPerSecond;
+      _pausedNanos = 0;
+    }
     _session!.onFix(
       progress: progress,
       direction: follow.direction,
@@ -224,8 +231,10 @@ class NavigationController extends Notifier<NavigationState> {
     _lastFix = null;
     _originNanos = null;
     _pausedNanos = 0;
-    _pausedSinceNanos = null;
-    _wasPaused = false;
+    // A ride still paused stays paused: a session started now must see it.
+    if (_pausedSinceNanos != null) {
+      _pausedSinceNanos = ref.read(followNowNanosProvider)();
+    }
     if (!_disposed && state.comparison != null) {
       state = NavigationState(endedCount: state.endedCount);
     }

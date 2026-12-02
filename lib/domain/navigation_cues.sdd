@@ -37,8 +37,9 @@ Must:
   Silence while the direction is undecided, before the route is joined, while the fix is older than `10` s or
     worse than `30` m, and while a mark has no split.
   Leaving the route is announced once, after more than `10` s off route without a break, only when the rider
-    had joined; rejoining is announced once, after more than `10` s on route without a break. Marks and the time
-    comparison stay silent while off route.
+    had joined; rejoining is announced once, after more than `10` s on route without a break; more than `10` s
+    between two usable fixes is a break (what happened in it is unknown). Marks and the time comparison stay
+    silent while off route.
   The first usable fix is only a baseline: marks already passed at that point are not announced.
   A step that crosses several marks announces only the last one.
   Marks passed in a jump of progress (after a gap in the fixes, or by a shortcut) are not announced later.

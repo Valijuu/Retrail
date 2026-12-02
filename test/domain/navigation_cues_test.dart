@@ -490,6 +490,15 @@ void main() {
       }
     });
 
+    test('an unusable fix after a jump does not report the jump again', () {
+      final rig = _Rig(6000)..at(900, atMs: 90000);
+      rig.at(1500, atMs: 91000);
+      expect(rig.planner.lastUpdateJumped, isTrue);
+
+      rig.at(1501, atMs: 92000, accuracyM: 80);
+      expect(rig.planner.lastUpdateJumped, isFalse);
+    });
+
     test('a jump is reported, a normal step is not', () {
       final rig = _Rig(6000)..at(900);
       rig.at(950, atMs: 95000);
