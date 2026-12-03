@@ -344,6 +344,7 @@ final _scenarios = <CueScenario>[
   ),
   for (final loop in [_square, _loop2k, _outAndBack1k]) ...[
     _whole(loop, _fwd),
+    _whole(loop, _rev),
     _mid(loop, _fwd),
     _mid(loop, _rev),
   ],

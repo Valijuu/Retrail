@@ -290,16 +290,53 @@ void main() {
         accuracyM: 5,
       );
 
-      planner.update(frame(at(340, remaining: 60), 340000));
+      planner.update(frame(at(10, remaining: 390), 300000));
+      planner.update(frame(at(100, remaining: 300), 309000));
+      planner.update(frame(at(200, remaining: 200), 318000));
+      planner.update(frame(at(300, remaining: 100), 327000));
+      planner.update(frame(at(340, remaining: 60), 331000));
       // The tracker already shows 0 left at 380 m of 400.
       expect(
-        planner.update(frame(at(380), 341000)).expand((c) => c.clips),
+        planner.update(frame(at(380), 335000)).expand((c) => c.clips),
         isNot(contains('finish')),
       );
       expect(
-        planner.update(frame(at(397), 342000)).expand((c) => c.clips),
+        planner.update(frame(at(397), 337000)).expand((c) => c.clips),
         contains('finish'),
       );
+    });
+
+    test('ridden in reverse, the join falls on the second laid-out lap: '
+        'still counted from the start', () {
+      final planner = NavigationCuePlanner(
+        routeLengthM: 400,
+        isLoop: false,
+        lapFromStart: true,
+      );
+      RouteProgress at(double along) => RouteProgress(
+        alongM: along,
+        remainingM: 400,
+        offsetM: 2,
+        isOffRoute: false,
+        isFinished: false,
+        hasJoined: true,
+      );
+      NavigationFrame frame(double along, int atMs) => NavigationFrame(
+        progress: at(along),
+        direction: FollowDirection.reverse,
+        atMs: atMs,
+        routeTimeMs: atMs,
+        fixAgeMs: 0,
+        accuracyM: 5,
+      );
+
+      planner.update(frame(415, 0));
+      planner.update(frame(500, 10000));
+      planner.update(frame(600, 20000));
+      // 300 m from the start: the 100 m mark is due, not a finish.
+      expect(planner.update(frame(715, 29000)).expand((c) => c.clips), [
+        'remaining_100',
+      ]);
     });
   });
 

@@ -269,7 +269,7 @@ class NavigationCuePlanner {
       if (_routeChange.backDue(frame.atMs)) _routeBackCue,
     ];
     final doneM = lapFromStart
-        ? progress.alongM.clamp(0.0, routeLengthM)
+        ? _lapDoneM(progress.alongM)
         : routeLengthM - progress.remainingM;
     if (_direction != null && frame.direction != _direction) _flipped();
     _direction = frame.direction;
@@ -392,6 +392,17 @@ class NavigationCuePlanner {
     if (tooFast) return true;
     return _wasOff || frame.atMs - fromMs > cueFixGapMs;
   }
+
+  /// On a loop compared from its start: metres since the start. The tracker
+  /// lays a loop out twice, and which lap the join falls in depends on the
+  /// direction (riding it in reverse starts on the second), so the lap the
+  /// first fix is nearest to the start of counts as zero.
+  double _lapDoneM(double alongM) {
+    final base = _lapBaseM ??= (alongM / routeLengthM).round() * routeLengthM;
+    return (alongM - base).clamp(0.0, routeLengthM);
+  }
+
+  double? _lapBaseM;
 
   /// The rider is at the end for the voice: within [navigationFinishRadiusM] of
   /// it, or within the finish radius and standing still for [navigationSettleMs]
