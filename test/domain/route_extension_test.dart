@@ -110,11 +110,29 @@ void main() {
     expect(split.onRoute.single, follow);
   });
 
-  test('a follow with fewer than two points has no runs to draw', () {
+  test('a follow with one point keeps it on the route', () {
     final split = splitOnRoute([_p(0, 0)], route);
 
     expect(split.beyond, isEmpty);
+    expect(split.onRoute.single, [_p(0, 0)]);
+  });
+
+  test('an empty follow has no runs', () {
+    final split = splitOnRoute(const [], route);
+
+    expect(split.beyond, isEmpty);
     expect(split.onRoute, isEmpty);
+  });
+
+  test('a 19 m segment gets a middle point (ceil, not floor)', () {
+    // A U-shaped route with legs 76 m apart; the follow's ends are 28.5 m
+    // from a leg, its middle 38 m from both.
+    final u = [_p(0, 0), _p(100, 0), _p(100, 76), _p(0, 76)];
+    final follow = [_p(50, 28.5), _p(50, 47.5)];
+
+    final split = splitOnRoute(follow, u);
+
+    expect(split.beyond, isNotEmpty);
   });
 
   test('a follow across the antimeridian stays on a route that crosses it', () {

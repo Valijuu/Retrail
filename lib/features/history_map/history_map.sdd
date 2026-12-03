@@ -225,7 +225,7 @@ Scenario: a follow that rode past the route
     beyond it, with its own start and finish markers
 
 Scenario: the shared stretch
-  Given the same two rides
+  Given the same two rides, the original being the route's best ride
   When the rider taps the part of the route both rode
   Then the route's best ride is selected, as before, and no accent colour shows
 

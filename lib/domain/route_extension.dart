@@ -21,10 +21,10 @@ RouteSplit splitOnRoute(
   List<LatLng> route, {
   DistanceCalculator distance = const HaversineDistanceCalculator(),
 }) {
-  if (follow.length < 2) {
+  if (follow.isEmpty) {
     return (onRoute: const [], beyond: const []);
   }
-  if (route.length < 2) {
+  if (follow.length < 2 || route.length < 2) {
     return (onRoute: [follow], beyond: const []);
   }
   final onRoute = <List<LatLng>>[];
@@ -103,7 +103,7 @@ List<LatLng> _densified(List<LatLng> points, DistanceCalculator distance) {
   for (var i = 1; i < points.length; i++) {
     final a = points[i - 1], b = points[i];
     final steps =
-        (distance.distanceBetween(a.lat, a.lng, b.lat, b.lng) / _stepM).floor();
+        (distance.distanceBetween(a.lat, a.lng, b.lat, b.lng) / _stepM).ceil();
     for (var k = 1; k < steps; k++) {
       final t = k / steps;
       final bLng = unwrapLongitude(b.lng, a.lng);
