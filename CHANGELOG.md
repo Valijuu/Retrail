@@ -23,6 +23,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions as in
 - Navigation announcements: spoken turn hints ("in fifty metres, turn left", "turn left now") while you follow a saved route with recording. Switch it on in Settings under the announcements; it is off by default. Routes with long gaps between points get no hints and say so on the follow screen (#193).
 
 ### Changed
+- Navigation announcements: the distance left is spoken every kilometre (from 9 km), and the comparison with the best ride follows it at every kilometre left. "Time comparison ended" is no longer cut off when you stop the recording at the finish (#166).
 - iOS: the app needs iOS 16.0 or newer (before: iOS 15), because opening GPX files with Retrail needs it (#185).
 - Recorded lines follow bends more closely while you are moving: a point is stored about every 3 m instead of 8 m (#176).
 

@@ -81,11 +81,25 @@ const double settleProgressM = 2;
 /// Longer than this between two usable fixes is a gap, and a jump.
 const int cueFixGapMs = 10000;
 
-/// Remaining distances announced on every route that is long enough.
-const List<int> distanceMarksM = [5000, 2000, 1000, 500, 100, 50];
+/// Remaining distances announced on every route that is long enough: every
+/// kilometre from 9 km left, then 500, 100 and 50 m.
+const List<int> distanceMarksM = [
+  9000,
+  8000,
+  7000,
+  6000,
+  5000,
+  4000,
+  3000,
+  2000,
+  1000,
+  500,
+  100,
+  50,
+];
 
-/// "Kilometres left" marks of a route without a best ride: from 50 km left
-/// down to 10 km left in steps of 5 km.
+/// "Kilometres left" marks of a route over 10 km: from 50 km left down to
+/// 10 km left in steps of 5 km.
 const List<int> kmLeftMarksM = [
   50000,
   45000,
@@ -101,7 +115,8 @@ const List<int> kmLeftMarksM = [
 /// A route this long or shorter gets no "kilometres left" cues.
 const double kmLeftMinRouteM = 10000;
 
-/// The time comparison runs every kilometre, every half on a short route.
+/// The time comparison runs at every kilometre left (right after that
+/// distance), every half on a short route.
 const double timeMarkM = 1000;
 const double shortTimeMarkM = 500;
 const double shortRouteM = 3000;
@@ -438,7 +453,7 @@ class NavigationCuePlanner {
     final marks = [
       for (final m in distanceMarksM)
         if (m < routeLengthM) (m, '$remainingClipPrefix$m'),
-      if (best == null && routeLengthM > kmLeftMinRouteM)
+      if (routeLengthM > kmLeftMinRouteM)
         for (final m in kmLeftMarksM)
           if (m < routeLengthM) (m, '$kmLeftClipPrefix${m ~/ mPerKm}'),
     ];
@@ -456,12 +471,19 @@ class NavigationCuePlanner {
   }
 
   NavigationCue? _timeMark(double fromM, double toM, NavigationFrame frame) {
-    final every = routeLengthM < halfwayRouteM
-        ? routeLengthM / 2
-        : routeLengthM < shortRouteM
-        ? shortTimeMarkM
-        : timeMarkM;
-    final markM = (toM / every).floor() * every;
+    final double markM;
+    if (routeLengthM >= shortRouteM) {
+      // At each kilometre left: the distance cue comes first, then the gap.
+      final leftBefore = routeLengthM - fromM, leftAfter = routeLengthM - toM;
+      final kmLeft = (leftBefore / timeMarkM).ceil() - 1;
+      if (kmLeft < 1 || kmLeft * timeMarkM < leftAfter) return null;
+      markM = routeLengthM - kmLeft * timeMarkM;
+    } else {
+      final every = routeLengthM < halfwayRouteM
+          ? routeLengthM / 2
+          : shortTimeMarkM;
+      markM = (toM / every).floor() * every;
+    }
     if (markM <= fromM || markM <= 0 || markM >= routeLengthM) return null;
     final gap = _gapAt(toM, frame);
     return gap == null

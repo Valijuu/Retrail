@@ -113,12 +113,41 @@ void main() {
 
       expect(rig.ride(0, 6000), [
         'remaining_5000',
+        'remaining_4000',
+        'remaining_3000',
         'remaining_2000',
         'remaining_1000',
         'remaining_500',
         'remaining_100',
         'remaining_50',
         'finish',
+      ]);
+    });
+
+    test('every kilometre left, each followed by the gap (a best ride)', () {
+      final rig = _Rig(7000, best: true)..at(0);
+
+      final spoken = rig.ride(0, 7000);
+
+      expect(spoken, [
+        'remaining_6000',
+        'level',
+        'remaining_5000',
+        'level',
+        'remaining_4000',
+        'level',
+        'remaining_3000',
+        'level',
+        'remaining_2000',
+        'level',
+        'remaining_1000',
+        'level',
+        'remaining_500',
+        'remaining_100',
+        'remaining_50',
+        'finish',
+        'level',
+        'time_off',
       ]);
     });
 
@@ -430,7 +459,8 @@ void main() {
     test('no split at the mark — silent', () {
       final rig = _Rig(6000, bestSplits: _shortBestRide())..at(2900);
 
-      expect(rig.at(3000, atMs: 300000), isEmpty);
+      // The distance is spoken, the gap is not (no split there).
+      expect(rig.at(3000, atMs: 300000), ['remaining_3000']);
     });
   });
 
@@ -453,13 +483,13 @@ void main() {
       expect(rig.at(5000, atMs: 500000), ['remaining_5000']);
     });
 
-    test('with a best ride — none', () {
+    test('with a best ride too, and the gap right after it', () {
       final rig = _Rig(12000, best: true)..at(1900);
 
-      expect(
-        rig.at(2000, atMs: 200000, routeTimeMs: 200000),
-        isNot(contains('km_left_10')),
-      );
+      expect(rig.at(2000, atMs: 200000, routeTimeMs: 200000), [
+        'km_left_10',
+        'level',
+      ]);
     });
   });
 
@@ -645,7 +675,10 @@ void main() {
       for (var m = 1450.0; m < 2000; m += 50) {
         rig.at(m, atMs: 150000 + ((m - 1400) * 100).round());
       }
-      expect(rig.at(2000, atMs: 210000, routeTimeMs: 222000), ['behind_10']);
+      expect(rig.at(2000, atMs: 210000, routeTimeMs: 222000), [
+        'remaining_4000',
+        'behind_10',
+      ]);
     });
 
     test('a jump faster than 50 m/s — time is off to the finish', () {
@@ -664,7 +697,7 @@ void main() {
 
       expect(rig.at(2100, atMs: 166000), ['time_off']);
       rig.at(2950, atMs: 251000);
-      expect(rig.at(3000, atMs: 256000), isEmpty);
+      expect(rig.at(3000, atMs: 256000), ['remaining_3000']);
     });
 
     test('a short off-route moment — the rejoin keeps the time comparison', () {
@@ -712,7 +745,7 @@ void main() {
         rig.at(m, atMs: 109000 + ((m - 1250) * 100).round());
       }
 
-      expect(rig.at(2000, atMs: 184000), isEmpty);
+      expect(rig.at(2000, atMs: 184000), ['remaining_4000']);
     });
 
     test('turning around — no time comparison, a fresh baseline', () {
@@ -774,7 +807,7 @@ void main() {
       for (var m = 1050.0; m < 2000; m += 50) {
         rig.at(m, atMs: 95000 + ((m - 1000) * 100).round());
       }
-      expect(rig.at(2000, atMs: 195000), ['level']);
+      expect(rig.at(2000, atMs: 195000), ['remaining_4000', 'level']);
     });
   });
 

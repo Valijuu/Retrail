@@ -20,6 +20,11 @@ abstract interface class NavigationClipPlayer {
 /// A cue waiting longer than this is stale and dropped.
 const int navigationCueMaxWaitMs = 10000;
 
+/// A finish sentence still being said when the ride ends is let finish for at
+/// most this long, so "Ziel erreicht, Zeitvergleich beendet" is not cut when the
+/// rider stops the recording right at the finish.
+const Duration navigationFinishGrace = Duration(seconds: 8);
+
 /// A turn hint is time-critical: waiting longer than this makes it stale.
 const int navigationTurnMaxWaitMs = 3000;
 
@@ -48,6 +53,9 @@ class NavigationAnnouncer {
   Future<void>? _draining;
   bool _stopped = false;
 
+  /// [stop] was called and waits for a finish sentence: nothing new is queued.
+  bool _ending = false;
+
   /// Bumped by [clear]: a cue being spoken stops after its current clip.
   int _generation = 0;
 
@@ -55,7 +63,7 @@ class NavigationAnnouncer {
   Future<void> get idle => _draining ?? Future<void>.value();
 
   void enqueue(NavigationCue cue) {
-    if (_stopped) return;
+    if (_stopped || _ending) return;
     // A newer cue replaces a waiting one of its kind, but a turn's "now" is
     // never replaced: the next turn's advance hint must not hide it (#193).
     _waiting.removeWhere(
@@ -112,6 +120,10 @@ class NavigationAnnouncer {
   /// Ends the ride's announcements: empties the queue, cuts the clip and
   /// releases the player.
   Future<void> stop() async {
+    _ending = true;
+    if (_finishPending) {
+      await idle.timeout(navigationFinishGrace, onTimeout: () {});
+    }
     _stopped = true;
     await clear();
     await idle;
@@ -137,7 +149,23 @@ class NavigationAnnouncer {
     _draining = null;
   }
 
+  /// A finish sentence is waiting or being said.
+  bool get _finishPending =>
+      _speakingFinish || _waiting.any((entry) => _isFinish(entry.cue));
+  bool _speakingFinish = false;
+
+  static bool _isFinish(NavigationCue cue) => cue.clips.contains(finishClip);
+
   Future<void> _speak(NavigationCue cue) async {
+    _speakingFinish = _isFinish(cue);
+    try {
+      await _speakClips(cue);
+    } finally {
+      _speakingFinish = false;
+    }
+  }
+
+  Future<void> _speakClips(NavigationCue cue) async {
     final generation = _generation;
     for (final clip in cue.clips) {
       if (_stopped || generation != _generation) return;

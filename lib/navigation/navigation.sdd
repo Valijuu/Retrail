@@ -53,6 +53,8 @@ Must:
   On Android the announcer is silent while the notification permission is refused; on iOS it needs nothing.
   Fix age and accuracy are handed to the planner, which decides to stay silent (see @NavigationCuePlanner); the
     announcer adds no rule of its own about them.
+  When the follow ends while a finish sentence ("Ziel erreicht", the gap, "Zeitvergleich beendet") is queued or being
+    said, the announcer lets it finish, for at most `8` s, and queues nothing new meanwhile; every other cue is cut as before.
   Turn hints (#193): behind their own switch (settings, off by default, under the announcements switch and
     independent of the best-ride switch) the session also speaks turn hints: `turn` cues come first in the queue
     and wait at most `3` s (other cues `10` s); an advance hint that waited is dropped, never spoken late. A sentence that is playing runs out.

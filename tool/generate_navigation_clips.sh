@@ -31,6 +31,12 @@ mkdir -p "$OUT/de" "$OUT/en"
 # id|German|English
 CLIPS=(
   'remaining_5000|Noch fünf Kilometer|Five kilometres to go'
+  'remaining_9000|Noch neun Kilometer|Nine kilometres to go'
+  'remaining_8000|Noch acht Kilometer|Eight kilometres to go'
+  'remaining_7000|Noch sieben Kilometer|Seven kilometres to go'
+  'remaining_6000|Noch sechs Kilometer|Six kilometres to go'
+  'remaining_4000|Noch vier Kilometer|Four kilometres to go'
+  'remaining_3000|Noch drei Kilometer|Three kilometres to go'
   'remaining_2000|Noch zwei Kilometer|Two kilometres to go'
   'remaining_1000|Noch ein Kilometer|One kilometre to go'
   'remaining_500|Noch fünfhundert Meter|Five hundred metres to go'

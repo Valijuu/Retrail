@@ -17,10 +17,11 @@ Must:
     and whether the fix is usable, and gives cues of the kind `turn`; it keeps its own state.
   The advance hint comes at `100`, `50` or `30` m before the turn: the pace times `8` s, kept between `30` and `100` m,
     picks the largest of the three that fits (`75` m or more: `100`; `40` m or more: `50`; else `30`). The "now" hint
-    comes at `10` m before the turn. At most two sentences per turn.
+    comes `2.5` s before the turn at the rider's pace, kept between `10` and `20` m (the sentence takes a second to
+    say, a car needs more room than a walker). At most two sentences per turn.
   An advance hint comes when the rider crosses its distance on the way (the fix before was further away); a rider first
     seen closer than that hears no advance hint. A hint is spoken once. A turn whose advance point the rider passed in a jump (a GPS gap, a rejoin, a pause, too
-    fast) or while off the route is not announced late; the "now" hint still comes when the rider is within `10` m
+    fast) or while off the route is not announced late; the "now" hint still comes when the rider is within its "now" distance
     of it on the route.
   Two turns less than `40` m apart: the second gets only its "now" hint.
   Silent while the direction is undecided, before the route is joined, while the fix is poor or old, while off the

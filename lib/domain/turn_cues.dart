@@ -4,8 +4,12 @@ import 'turn_hints.dart';
 /// The distances of the advance hint, metres, nearest last.
 const List<int> turnAdvanceMarksM = [100, 50, 30];
 
-/// The "now" hint comes this many metres before the turn.
-const double turnNowM = 10;
+/// The "now" hint comes this many seconds before the turn at the rider's
+/// pace, kept between [turnNowMinM] and [turnNowMaxM] metres: the sentence
+/// takes a second to say, so a car needs more room than a walker.
+const double turnNowLookaheadS = 2.5;
+const double turnNowMinM = 10;
+const double turnNowMaxM = 20;
 
 /// The advance hint looks this many seconds ahead at the rider's pace.
 const double turnLookaheadS = 8;
@@ -73,7 +77,7 @@ class TurnCuePlanner {
   /// The cues due at [doneM], the metres done so far. [speedMps] is the
   /// rider's pace. An unusable fix (off the route, poor, old) says nothing;
   /// after a [jumped] fix (gap, rejoin, pause, too fast) no advance hint is
-  /// spoken late, but a turn within [turnNowM] still gets its "now".
+  /// spoken late, but a turn within its "now" distance still gets its "now".
   List<NavigationCue> update({
     required double doneM,
     required double speedMps,
@@ -87,6 +91,7 @@ class TurnCuePlanner {
     if (!usable) return const [];
     final cues = <NavigationCue>[];
     final advanceM = _advanceMarkFor(speedMps);
+    final nowM = _nowMarkFor(speedMps);
     for (var i = 0; i < _turns.length; i++) {
       final turn = _turns[i];
       final ahead = turn.alongM - doneM;
@@ -106,7 +111,7 @@ class TurnCuePlanner {
                         m <= advanceM &&
                         before > m &&
                         ahead <= m &&
-                        ahead > turnNowM,
+                        ahead > nowM,
                   )
                   .firstOrNull;
         if (crossed != null) {
@@ -114,7 +119,7 @@ class TurnCuePlanner {
           cues.add(_cue(turn, '$crossed'));
         }
       }
-      if (!_nowDone[i] && ahead <= turnNowM && ahead > 0) {
+      if (!_nowDone[i] && ahead <= nowM && ahead > 0) {
         _advanceDone[i] = _nowDone[i] = true;
         cues.add(_cue(turn, _nowSuffix));
       }
@@ -124,6 +129,9 @@ class TurnCuePlanner {
 
   bool _closeToPrevious(int i) =>
       i > 0 && _turns[i].alongM - _turns[i - 1].alongM < turnCloseM;
+
+  double _nowMarkFor(double speedMps) =>
+      (speedMps * turnNowLookaheadS).clamp(turnNowMinM, turnNowMaxM);
 
   int _advanceMarkFor(double speedMps) {
     final reachM = speedMps * turnLookaheadS;

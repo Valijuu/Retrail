@@ -251,4 +251,37 @@ void main() {
 
     expect(planner.update(doneM: 460, speedMps: 5, usable: true), isEmpty);
   });
+
+  group('the now distance follows the pace', () {
+    List<String> spokenAt(double speed, List<double> positions) {
+      final planner = TurnCuePlanner([_turn(500)]);
+      final spoken = <String>[];
+      for (final d in positions) {
+        for (final clip in _clips(
+          planner.update(doneM: d, speedMps: speed, usable: true),
+        )) {
+          spoken.add('$clip@${(500 - d).round()}');
+        }
+      }
+      return spoken;
+    }
+
+    test('walking: 10 m before the turn', () {
+      final spoken = spokenAt(1.4, [for (var d = 460.0; d < 500; d += 1) d]);
+
+      expect(spoken.last, 'turn_right_now@10');
+    });
+
+    test('at 5 m/s: 12.5 m, so 13 m before the turn', () {
+      final spoken = spokenAt(5, [for (var d = 440.0; d < 500; d += 1) d]);
+
+      expect(spoken.last, 'turn_right_now@12');
+    });
+
+    test('in a car at 14 m/s: 20 m before the turn', () {
+      final spoken = spokenAt(14, [for (var d = 380.0; d < 500; d += 1) d]);
+
+      expect(spoken.last, 'turn_right_now@20');
+    });
+  });
 }
