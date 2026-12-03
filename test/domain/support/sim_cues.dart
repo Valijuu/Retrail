@@ -328,6 +328,12 @@ CueRun runCues({
           }
         } else if (clip == routeLeftClip) {
           routeLeftSpoken = true;
+        } else if (clip == timeOffClip && cue.clips.first == finishClip) {
+          // The finish ends a comparison that still runs: once, with a best ride.
+          // Not counted as the comparison ending on the way (mustEnd below).
+          if (best == null || route.isLoop || timeOffSpoken > 0) {
+            run.fail(CueFailure.badTimeOff, '$where, at the finish');
+          }
         } else if (clip == timeOffClip) {
           timeOffSpoken++;
           final allowed =

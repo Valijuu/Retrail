@@ -105,6 +105,10 @@ const double timeMarkM = 1000;
 const double shortTimeMarkM = 500;
 const double shortRouteM = 3000;
 
+/// A route shorter than this compares once, at half its length: every 500 m
+/// would fall on the finish.
+const double halfwayRouteM = 1000;
+
 /// A gap under this is "level"; up to [gapMaxMs] it is spoken in steps of
 /// [gapStepMs]; above it, "more than a minute".
 const int levelBelowMs = 2500;
@@ -424,7 +428,11 @@ class NavigationCuePlanner {
   }
 
   NavigationCue? _timeMark(double fromM, double toM, NavigationFrame frame) {
-    final every = routeLengthM < shortRouteM ? shortTimeMarkM : timeMarkM;
+    final every = routeLengthM < halfwayRouteM
+        ? routeLengthM / 2
+        : routeLengthM < shortRouteM
+        ? shortTimeMarkM
+        : timeMarkM;
     final markM = (toM / every).floor() * every;
     if (markM <= fromM || markM <= 0 || markM >= routeLengthM) return null;
     final gap = _gapAt(toM, frame);
@@ -440,9 +448,12 @@ class NavigationCuePlanner {
     final gap = dwellMs != null && dwellMs > navigationFinishDwellMs
         ? null
         : _gapAt(doneM, frame);
+    // The finish also ends a running comparison, and says so (#166).
+    final comparing = timeComparison == TimeComparison.running;
     return NavigationCue(NavigationCueKind.distance, [
       finishClip,
       if (gap != null) gapClip(gap),
+      if (comparing) timeOffClip,
     ], gapMs: gap);
   }
 

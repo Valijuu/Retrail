@@ -25,7 +25,8 @@ Must:
   Distance marks are the remaining `5000`, `2000`, `1000`, `500`, `100` and `50` m and the finish; a mark at
     or beyond the route length is skipped. Each mark is announced once.
   With a best ride, the time comparison is due at every full kilometre along the route (every `500` m when
-    the route is shorter than `3` km) and at the finish. Without one, a route longer than `10` km gets
+    the route is shorter than `3` km, once at half its length when it is shorter than `1` km) and at the
+    finish. Without one, a route longer than `10` km gets
     "kilometres left" every `5` km, from `50` km left down to `10` km left.
   The gap is the rider's route time since the origin minus the best ride's elapsed time over the same stretch;
     the origin is the first point reached in a normal step at which the best ride has a split. A loop gets no
@@ -54,7 +55,8 @@ Must:
     within the finish radius and stood still for `10` s (stopped a little short); the screen's finish radius
     alone (`30` m) is too early to speak. It replaces any mark of that step; with a best ride it carries the
     gap, except when that ride took more than `5` s for its last metres (it dwelled), without one only the
-    finish. Nothing is announced after it.
+    finish. A comparison still running at the finish ends there: the finish cue closes with "time comparison
+    ended" (not when it had already ended on the way). Nothing is announced after it.
   When the time comparison ends in the middle of a ride (route left, a shortcut, a turnaround), the rider is
     told once: the clip `time_off`, appended to "route left" when that is the reason. It is not told when there
     was no comparison to end (a loop, no best ride) or when it had already ended. The planner exposes the state

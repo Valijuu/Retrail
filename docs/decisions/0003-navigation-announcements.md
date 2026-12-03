@@ -19,7 +19,8 @@ loops, pauses), and a wrong spoken value is worse than none.
 - **Silence unless sure.** Every doubt (off route, unknown direction, stale or poor fix, a missing clip)
   ends in silence, never in a guess.
 - **Fixed marks, whole-sentence clips.** Distance marks `5` km, `2` km, `1` km, `500` m, `100` m, `50` m and
-  the finish; the time comparison every kilometre (every `500` m on a route under `3` km) and at the
+  the finish; the time comparison every kilometre (every `500` m on a route under `3` km, once at half the route under `1` km, where every `500` m would
+  fall on the finish) and at the
   finish. The gap to the best ride is spoken in `5` s steps up to `60` s, as "about x seconds" (the voice says it is a
   rounded value), then "more than a minute", and "level" under `2.5` s (GPS noise makes finer steps untrue,
   see the cue simulation; the user chose `5` s with "about" over `10` s and over one-second steps). Without a best ride, long routes get "x kilometres left" every `5` km instead. About `45`
@@ -45,8 +46,9 @@ loops, pauses), and a wrong spoken value is worse than none.
   the rider stood still for `10` s (stopped a little short). The screen's own radius is too early to speak:
   a phone walk showed it fires about `20` s before the end at walking pace. Standing still means less than
   `3` m of progress over `10` s, because a walker adds only about a metre per fix. The gap is left out at the
-  finish when the best ride dwelled more than `5` s over its last metres. After the finish nothing is spoken,
-  also not when the rider rides on.
+  finish when the best ride dwelled more than `5` s over its last metres. The finish closes a running comparison
+  with "time comparison ended", so the rider hears that it is over. After the finish nothing is spoken, also
+  not when the rider rides on.
 - **Language is fixed at the start of the ride.**
 
 ## How it is checked

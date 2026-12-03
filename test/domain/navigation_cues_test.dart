@@ -318,6 +318,13 @@ void main() {
       expect(gap(107500), ['behind_10']);
     });
 
+    test('a route under 1 km compares once, at half its length', () {
+      final rig = _Rig(800, best: true)..at(350, atMs: 35000);
+
+      expect(rig.at(410, atMs: 41000, routeTimeMs: 41000), ['level']);
+      expect(rig.at(600, atMs: 60000, routeTimeMs: 60000), isEmpty);
+    });
+
     test('a route under 3 km compares every 500 m', () {
       final rig = _Rig(2000, best: true)..at(400);
 
@@ -379,10 +386,25 @@ void main() {
       expect(rig.at(6000), ['finish']);
     });
 
-    test('with a best ride — the finish and its gap', () {
+    test('with a best ride — the finish, its gap and the comparison ended', () {
       final rig = _Rig(6000, best: true)..at(5900);
 
-      expect(rig.at(6000, routeTimeMs: 612000), ['finish', 'behind_10']);
+      expect(rig.at(6000, routeTimeMs: 612000), [
+        'finish',
+        'behind_10',
+        'time_off',
+      ]);
+    });
+
+    test('a comparison already ended — the finish does not say it again', () {
+      final rig = _Rig(6000, best: true)..at(4900, atMs: 490000);
+      rig.at(4900, atMs: 495000, off: true);
+      rig.at(4900, atMs: 500000, off: true);
+      rig.at(4900, atMs: 506000, off: true);
+      rig.at(4950, atMs: 511000);
+      rig.at(5900, atMs: 600000);
+
+      expect(rig.at(6000, atMs: 610000, routeTimeMs: 610000), ['finish']);
     });
 
     test('the screen\'s finish radius is too early to speak (29 m left)', () {
@@ -399,6 +421,7 @@ void main() {
       expect(rig.at(5995, atMs: 599500, routeTimeMs: 612000, finished: true), [
         'finish',
         'behind_15',
+        'time_off',
       ]);
     });
 
@@ -432,7 +455,7 @@ void main() {
 
         expect(
           rig.at(5985, atMs: 610000, routeTimeMs: 610000, finished: true),
-          ['finish'],
+          ['finish', 'time_off'],
         );
       },
     );
