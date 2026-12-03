@@ -86,4 +86,5 @@ Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributor
 ## License
 
 **All rights reserved.** © 2026 Valeri Justus. The repository is public for viewing only. See
-[`LICENSE`](LICENSE).
+[`LICENSE`](LICENSE). This includes the spoken clips in `assets/audio/`: they are part of the app and may not
+be copied or reused.
