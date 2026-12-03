@@ -145,5 +145,5 @@ trigger from `ios-screenshots.yml`, then frame the shots with `tool/render_ios_s
 - Trader status (DSA) is asked in App Store Connect for EU distribution (#67).
 - Live Activity buttons need iOS 17 and cannot be tested on the iPhone 8 (iOS 16.7); check them
   on a newer device or the Simulator before submitting.
-- Deployment target: the app is iOS 15.0 (Apple requires 15.0+ for uploads from April 2027,
-  ITMS-90068), the extension is 16.1.
+- Deployment target: the app is iOS 16.0 (Apple requires 15.0+ for uploads from April 2027,
+  ITMS-90068; `open_file_handler` needs 16.0, #185), the extension is 16.1.
