@@ -76,10 +76,41 @@ CLIPS=(
   'route_left|Abseits der Strecke|Off route'
   'route_back|Zurück auf der Strecke|Back on route'
   'time_off|Zeitvergleich beendet|Time comparison ended'
+  # Turn hints (#193): kind, distance or now
+  'turn_slight_left_100|In hundert Metern leicht links|In one hundred metres, slight left'
+  'turn_slight_left_50|In fünfzig Metern leicht links|In fifty metres, slight left'
+  'turn_slight_left_30|In dreißig Metern leicht links|In thirty metres, slight left'
+  'turn_slight_left_now|Jetzt leicht links|Slight left now'
+  'turn_left_100|In hundert Metern links|In one hundred metres, turn left'
+  'turn_left_50|In fünfzig Metern links|In fifty metres, turn left'
+  'turn_left_30|In dreißig Metern links|In thirty metres, turn left'
+  'turn_left_now|Jetzt links|Turn left now'
+  'turn_sharp_left_100|In hundert Metern scharf links|In one hundred metres, sharp left'
+  'turn_sharp_left_50|In fünfzig Metern scharf links|In fifty metres, sharp left'
+  'turn_sharp_left_30|In dreißig Metern scharf links|In thirty metres, sharp left'
+  'turn_sharp_left_now|Jetzt scharf links|Sharp left now'
+  'turn_slight_right_100|In hundert Metern leicht rechts|In one hundred metres, slight right'
+  'turn_slight_right_50|In fünfzig Metern leicht rechts|In fifty metres, slight right'
+  'turn_slight_right_30|In dreißig Metern leicht rechts|In thirty metres, slight right'
+  'turn_slight_right_now|Jetzt leicht rechts|Slight right now'
+  'turn_right_100|In hundert Metern rechts|In one hundred metres, turn right'
+  'turn_right_50|In fünfzig Metern rechts|In fifty metres, turn right'
+  'turn_right_30|In dreißig Metern rechts|In thirty metres, turn right'
+  'turn_right_now|Jetzt rechts|Turn right now'
+  'turn_sharp_right_100|In hundert Metern scharf rechts|In one hundred metres, sharp right'
+  'turn_sharp_right_50|In fünfzig Metern scharf rechts|In fifty metres, sharp right'
+  'turn_sharp_right_30|In dreißig Metern scharf rechts|In thirty metres, sharp right'
+  'turn_sharp_right_now|Jetzt scharf rechts|Sharp right now'
+  'turn_u_turn_100|In hundert Metern wenden|In one hundred metres, make a U-turn'
+  'turn_u_turn_50|In fünfzig Metern wenden|In fifty metres, make a U-turn'
+  'turn_u_turn_30|In dreißig Metern wenden|In thirty metres, make a U-turn'
+  'turn_u_turn_now|Jetzt wenden|Make a U-turn now'
 )
 
 for row in "${CLIPS[@]}"; do
   IFS='|' read -r id de en <<<"$row"
+  # SKIP_EXISTING=1 only makes the clips that are not there yet.
+  if [[ "${SKIP_EXISTING:-}" == 1 && -s "$OUT/de/$id.mp3" && -s "$OUT/en/$id.mp3" ]]; then continue; fi
   synth de-DE-KatjaNeural de-DE "$OUT/de/$id.mp3" "$de"
   synth en-GB-LibbyNeural en-GB "$OUT/en/$id.mp3" "$en"
 done

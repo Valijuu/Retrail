@@ -57,4 +57,15 @@ void main() {
       expect(names, navigationClipIds.toSet());
     }
   });
+
+  test('the generator script lists exactly the clip ids', () {
+    final script = File('tool/generate_navigation_clips.sh').readAsStringSync();
+    final ids = RegExp(
+      r"^\s+'([a-z0-9_]+)\|",
+      multiLine: true,
+    ).allMatches(script).map((m) => m.group(1)!).toList();
+
+    expect(ids.toSet(), navigationClipIds.toSet());
+    expect(ids, hasLength(navigationClipIds.length));
+  });
 }

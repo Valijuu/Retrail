@@ -1,4 +1,5 @@
 import '../domain/navigation_cues.dart';
+import '../domain/turn_cues.dart';
 
 /// Every clip the planner can speak, by id: the clip set one language must have
 /// (`assets/audio/navigation/<language>/<id>.mp3`).
@@ -17,6 +18,7 @@ final List<String> navigationClipIds = List.unmodifiable([
   routeLeftClip,
   routeBackClip,
   timeOffClip,
+  ...turnClipIds,
 ]);
 
 /// The bundle path of [clip] in [language] (`de` or `en`).
