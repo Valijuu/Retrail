@@ -37,13 +37,29 @@ class PlatformNavigationClipPlayer implements NavigationClipPlayer {
   /// Bumped by [stop]: a [play] still preparing when it came gives up.
   int _stops = 0;
 
+  Future<void>? _preparing;
+
+  @override
+  Future<void> prepare() => _preparing ??= _prepare();
+
+  Future<void> _prepare() async {
+    await _player.setAudioContext(speechAudioContext);
+    _prepared = true;
+    // Copies the clips out of the bundle now, so no sentence waits for it.
+    try {
+      await _player.audioCache.loadAll([
+        for (final clip in navigationClipIds)
+          navigationClipPath(language, clip),
+      ]);
+    } catch (_) {}
+  }
+
   @override
   Future<void> play(String clip) async {
     final stops = _stops;
     if (!await _maySpeak()) return;
     if (!_prepared) {
-      await _player.setAudioContext(speechAudioContext);
-      _prepared = true;
+      await prepare();
     }
     if (stops != _stops) return;
     final cut = _cut = Completer<void>();

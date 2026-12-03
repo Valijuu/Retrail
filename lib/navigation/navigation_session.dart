@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../domain/best_splits.dart';
 import '../domain/follow_direction.dart';
 import '../domain/navigation_cues.dart';
@@ -20,6 +22,9 @@ class NavigationSession {
       (loaded) => _loaded = loaded,
       onError: (Object _) => _loaded = const [],
     );
+    // The first cue may come within minutes; its clip must not wait for the
+    // player's set-up (#191).
+    unawaited(announcer.prepare());
   }
 
   final double routeLengthM;

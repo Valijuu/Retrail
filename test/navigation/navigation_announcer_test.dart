@@ -11,7 +11,9 @@ class _FakePlayer implements NavigationClipPlayer {
   final _gates = <Completer<void>>[];
   int stops = 0;
   int disposes = 0;
+  int prepares = 0;
   bool holdClips = false;
+  bool failPrepare = false;
 
   @override
   Future<void> play(String clip) async {
@@ -32,6 +34,12 @@ class _FakePlayer implements NavigationClipPlayer {
     for (final gate in _gates) {
       if (!gate.isCompleted) gate.complete();
     }
+  }
+
+  @override
+  Future<void> prepare() async {
+    prepares++;
+    if (failPrepare) throw StateError('no prepare');
   }
 
   @override
@@ -213,4 +221,17 @@ void main() {
 
     expect(player.disposes, 1);
   });
+
+  test(
+    'a player that cannot prepare is logged and the cues still play',
+    () async {
+      player.failPrepare = true;
+      await announcer.prepare();
+      announcer.enqueue(_distance('remaining_50'));
+      await announcer.idle;
+
+      expect(log, contains('prepare failed: Bad state: no prepare'));
+      expect(player.played, ['remaining_50']);
+    },
+  );
 }
