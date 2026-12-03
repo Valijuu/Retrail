@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import '../../l10n/app_localizations.dart';
 import '../theme/theme_context.dart';
 
-/// The bar of a multi-selection: close, the count, select all, optional extra
-/// actions and delete. Delete (and the extra actions, which add their own
+/// The bar of a multi-selection: close, the count, optional extra actions
+/// (such as share), select all and delete. Delete (and the extra actions, which add their own
 /// state) stay off while nothing is selected (issue #30). History and the
 /// saved routes share it.
 class SelectionBar extends StatelessWidget {
@@ -22,7 +22,7 @@ class SelectionBar extends StatelessWidget {
   final VoidCallback onSelectAll;
   final VoidCallback onDelete;
 
-  /// Buttons between select all and delete, such as share.
+  /// Buttons before select all, such as share.
   final List<Widget> actions;
 
   @override
@@ -47,12 +47,12 @@ class SelectionBar extends StatelessWidget {
               ).textTheme.titleMedium?.copyWith(color: colors.onSurface),
             ),
           ),
+          ...actions,
           IconButton(
             onPressed: onSelectAll,
             icon: Icon(Icons.select_all, color: colors.primary),
             tooltip: l10n.selectAll,
           ),
-          ...actions,
           IconButton(
             // Nothing to delete with an empty selection (issue #30).
             onPressed: count > 0 ? onDelete : null,

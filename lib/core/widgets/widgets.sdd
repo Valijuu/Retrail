@@ -20,7 +20,7 @@ Must:
   @showAppBottomSheet opens short pickers and forms that hug their content, capped at `90` % and closable by dragging.
   @appSnackBar shows a leading brand icon and a close icon and auto-dismisses even with an action.
   @DateSectionHeader is the day title above a group of cards, with a line after it: used by History and the saved routes.
-  @SelectionBar is the bar of a multi-selection: close, the count, select all, optional extra actions and delete; delete
+  @SelectionBar is the bar of a multi-selection: close, the count, optional extra actions (share comes before select all), select all and delete; delete
     is disabled while nothing is selected (issue #30). History and the saved routes share it.
   @ThemeStatusBar sets status-bar icons from the app theme; @DarkChromeStatusBar forces light icons.
 
