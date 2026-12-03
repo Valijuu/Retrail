@@ -207,4 +207,40 @@ void main() {
       expect(planner.update(doneM: 100, speedMps: 5, usable: true), isEmpty);
     });
   });
+
+  group('review findings', () {
+    test('a pace that rises past a threshold still gets the nearer mark', () {
+      final planner = TurnCuePlanner([_turn(500)]);
+      planner.update(doneM: 440, speedMps: 4.9, usable: true); // mark 30
+      planner.update(doneM: 455, speedMps: 4.9, usable: true); // passed 50
+
+      final cues = planner.update(doneM: 472, speedMps: 5.1, usable: true);
+
+      expect(_clips(cues), ['turn_right_30']);
+    });
+
+    test('no "now" for a turn the rider has passed', () {
+      final planner = TurnCuePlanner([_turn(500)]);
+      planner.update(doneM: 380, speedMps: 5, usable: true);
+
+      final cues = planner.update(
+        doneM: 503,
+        speedMps: 5,
+        usable: true,
+        jumped: true,
+      );
+
+      expect(cues, isEmpty);
+    });
+
+    test('turns arriving late keep the last fix: the advance still comes', () {
+      final planner = TurnCuePlanner(const []);
+      planner.update(doneM: 440, speedMps: 5, usable: true);
+
+      planner.setTurns([_turn(500)], keepPosition: true);
+      final cues = planner.update(doneM: 452, speedMps: 5, usable: true);
+
+      expect(_clips(cues), ['turn_right_50']);
+    });
+  });
 }

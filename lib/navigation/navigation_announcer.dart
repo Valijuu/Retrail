@@ -1,4 +1,5 @@
 import '../domain/navigation_cues.dart';
+import '../domain/turn_cues.dart' show turnNowClipSuffix;
 
 /// Plays one bundled clip. A platform seam: tests swap in a fake.
 abstract interface class NavigationClipPlayer {
@@ -55,12 +56,28 @@ class NavigationAnnouncer {
 
   void enqueue(NavigationCue cue) {
     if (_stopped) return;
-    _waiting.removeWhere((entry) => entry.cue.kind == cue.kind);
+    // A newer cue replaces a waiting one of its kind, but a turn's "now" is
+    // never replaced: the next turn's advance hint must not hide it (#193).
+    _waiting.removeWhere(
+      (entry) => entry.cue.kind == cue.kind && !_isTurnNow(entry.cue),
+    );
     trace('queued ${cue.kind.name} ${cue.clips.join('+')}');
-    _waiting.add((cue: cue, atMs: nowMs()));
-    _waiting.sort((a, b) => a.cue.kind.index.compareTo(b.cue.kind.index));
+    // Kind order, first come first served within a kind.
+    final at = _waiting.indexWhere(
+      (entry) => entry.cue.kind.index > cue.kind.index,
+    );
+    final entry = (cue: cue, atMs: nowMs());
+    if (at < 0) {
+      _waiting.add(entry);
+    } else {
+      _waiting.insert(at, entry);
+    }
     _draining ??= _drain();
   }
+
+  static bool _isTurnNow(NavigationCue cue) =>
+      cue.kind == NavigationCueKind.turn &&
+      cue.clips.any((clip) => clip.endsWith(turnNowClipSuffix));
 
   /// Readies the player; a failure is logged and the cues play anyway.
   Future<void> prepare() async {

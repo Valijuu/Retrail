@@ -70,3 +70,4 @@ Example:
 Tasks:
   [x] #193 EXACT tests and `turn_hints.dart`.
   [ ] #193 Thresholds checked against the owner's real rides and the cue simulation.
+  [ ] #194 Close opposite turns (under 70 m) and turns beside a U-turn are dropped.

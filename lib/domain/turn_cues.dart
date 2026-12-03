@@ -18,11 +18,11 @@ const double turnMidFromM = 40;
 /// The second of two turns closer than this together gets only its "now" hint.
 const double turnCloseM = 40;
 
-/// A turn this far behind the rider counts as passed.
-const double _passedM = 5;
-
 const String turnClipPrefix = 'turn_';
 const String _nowSuffix = 'now';
+
+/// The end of every "now" clip id.
+const String turnNowClipSuffix = '_$_nowSuffix';
 
 /// The id part of each kind, as in the clip names.
 const Map<TurnKind, String> _kindIds = {
@@ -56,12 +56,14 @@ class TurnCuePlanner {
   List<bool> _nowDone = const [];
   double? _previousM;
 
-  /// Starts over with [turns] (another direction, another route).
-  void setTurns(List<Turn> turns) {
+  /// Starts over with [turns] (another direction, another route). With
+  /// [keepPosition] the last fix still counts: the turns of the same
+  /// direction arrived late, the rider did not move elsewhere.
+  void setTurns(List<Turn> turns, {bool keepPosition = false}) {
     _turns = List.unmodifiable(turns);
     _advanceDone = List.filled(turns.length, false);
     _nowDone = List.filled(turns.length, false);
-    _previousM = null;
+    if (!keepPosition) _previousM = null;
   }
 
   /// A fix that cannot be used (off the route, poor, old): what was crossed
@@ -86,22 +88,31 @@ class TurnCuePlanner {
     for (var i = 0; i < _turns.length; i++) {
       final turn = _turns[i];
       final ahead = turn.alongM - doneM;
-      if (ahead < -_passedM) {
+      if (ahead <= 0) {
         _advanceDone[i] = _nowDone[i] = true;
         continue;
       }
       if (!_advanceDone[i] && !_closeToPrevious(i)) {
         final before = previousM == null ? null : turn.alongM - previousM;
-        if (!jumped &&
-            before != null &&
-            before > advanceM &&
-            ahead <= advanceM &&
-            ahead > turnNowM) {
+        // The mark crossed now, if the pace allows it: a pace that rises past
+        // a threshold between two fixes still gets the nearer mark.
+        final crossed = before == null || jumped
+            ? null
+            : turnAdvanceMarksM
+                  .where(
+                    (m) =>
+                        m <= advanceM &&
+                        before > m &&
+                        ahead <= m &&
+                        ahead > turnNowM,
+                  )
+                  .firstOrNull;
+        if (crossed != null) {
           _advanceDone[i] = true;
-          cues.add(_cue(turn, '$advanceM'));
+          cues.add(_cue(turn, '$crossed'));
         }
       }
-      if (!_nowDone[i] && ahead <= turnNowM) {
+      if (!_nowDone[i] && ahead <= turnNowM && ahead > 0) {
         _advanceDone[i] = _nowDone[i] = true;
         cues.add(_cue(turn, _nowSuffix));
       }

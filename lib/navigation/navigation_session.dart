@@ -39,6 +39,9 @@ class NavigationSession {
   final TurnCuePlanner _turnPlanner = TurnCuePlanner(const []);
   FollowDirection? _turnsDirection;
 
+  /// Bumped by every request for turns: only the latest result counts.
+  int _turnsRequest = 0;
+
   /// The route has more than `50` m between points: no turn hints (#193).
   bool turnsTooCoarse = false;
 
@@ -153,16 +156,17 @@ class NavigationSession {
     if (direction != _turnsDirection) {
       _turnsDirection = direction;
       _turnPlanner.setTurns(const []);
+      final request = ++_turnsRequest;
       turnsFor(direction).then((turns) {
-        if (_turnsDirection != direction) return;
+        if (request != _turnsRequest) return;
         final coarse = turns == null;
-        _turnPlanner.setTurns(turns ?? const []);
+        _turnPlanner.setTurns(turns ?? const [], keepPosition: true);
         if (coarse != turnsTooCoarse) {
           turnsTooCoarse = coarse;
           onChanged?.call();
         }
         trace?.call('turns: ${turns?.length ?? 'too coarse'}');
-      }, onError: (Object _) {});
+      }, onError: (Object error) => trace?.call('turns failed: $error'));
     }
     final doneM = planner.lastDoneM;
     if (doneM == null) {
