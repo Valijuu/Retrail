@@ -3,5 +3,6 @@ Neu:
 • GPX-Dateien öffnen: Strecke als Vorschau, folgen und speichern
 • Gespeicherte Strecken im Bereich „Strecken“ im Verlauf, mit Mehrfachauswahl zum Löschen
 • Mehrere GPX-Dateien auf einmal importieren
+• Gespeicherte Strecken durchsuchen und filtern
 • Sprachansagen bei gespeicherten Strecken: Restdistanz und Vergleich mit der besten Fahrt (in den Einstellungen)
 Android: GPX-Dateien aus WhatsApp und anderen Apps lassen sich mit Retrail öffnen.

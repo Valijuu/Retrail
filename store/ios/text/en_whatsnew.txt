@@ -3,5 +3,6 @@ New:
 • Open GPX files: preview a route, follow it and save it
 • Saved routes in the Routes view in History, with multi-select to delete
 • Import several GPX files at once
+• Search and filter saved routes
 • Spoken announcements for saved routes: distance left and comparison with your best ride (in Settings)
 Android: GPX files from WhatsApp and other apps can be opened with Retrail.
