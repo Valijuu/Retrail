@@ -38,6 +38,8 @@ Must:
   In the Runner target, "Embed Foundation Extensions" comes before "Run Script".
   Background modes include `location` and `audio`.
   The app targets iPhone only (`TARGETED_DEVICE_FAMILY = 1`).
+  The app's deployment target is iOS `16.0` (needed by `open_file_handler`, #185); the extension's
+    is `16.1` (ActivityKit). Raising either is a user-visible change with a `/CHANGELOG.md` line.
   `Runner/PrivacyInfo.xcprivacy` declares no tracking and only coarse location for map tiles, matching
     the privacy policy and /docs/app-store.md.
 
