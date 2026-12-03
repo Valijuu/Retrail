@@ -53,6 +53,7 @@ English is the default and should read naturally (not a literal back-translation
 | Select activity (hint) | Aktivität auswählen |
 | Delete n saved routes? | n gespeicherte Strecken löschen? |
 | Import GPX file (button) | GPX-Datei importieren |
+| Saved routes: search / no match for the filter | Strecken suchen… / Keine gespeicherte Strecke passt zum Filter. |
 | Saved routes intro | Strecken anderer Fahrer, die du gespeichert hast. Importiere eine GPX-Datei oder öffne sie mit Retrail. / Noch keine Strecken gespeichert. |
 | Save shared route / saved / already saved | Strecke speichern / Strecke gespeichert / Schon in deinen Strecken gespeichert |
 | Delete saved route | Strecke löschen / Gespeicherte Strecke löschen? |

@@ -1,5 +1,6 @@
 import '../../data/db/saved_route_dao.dart';
 import '../../domain/formatters.dart';
+import 'saved_route_filter.dart';
 
 /// One row of the saved routes list: a day header or a route.
 sealed class SavedRouteListItem {
@@ -40,3 +41,12 @@ int _newestFirst(SavedRouteSummary a, SavedRouteSummary b) {
   final byTime = b.savedAt.compareTo(a.savedAt);
   return byTime != 0 ? byTime : b.id.compareTo(a.id);
 }
+
+/// The rows of the list for [routes], already in the order of [sort]: by day
+/// with headers for the date order, a plain list for the distance order.
+List<SavedRouteListItem> savedRouteItems(
+  List<SavedRouteSummary> routes,
+  SavedRouteSort sort,
+) => sort == SavedRouteSort.newest
+    ? groupSavedRoutes(routes)
+    : [for (final route in routes) SavedRouteEntry(route)];

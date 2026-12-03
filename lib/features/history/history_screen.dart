@@ -17,6 +17,9 @@ import '../history_map/history_map_view.dart';
 import '../history_map/widgets/history_view_switch.dart';
 import '../history_map/widgets/map_preview_card.dart';
 import '../share_route/share_selected_rides.dart';
+import '../share_route/saved_route_filter.dart';
+import '../share_route/saved_route_filter_providers.dart';
+import '../share_route/widgets/saved_routes_filter_sheet.dart';
 import '../share_route/widgets/saved_routes_view.dart';
 import '../shell/main_shell.dart';
 import 'confirm_delete_dialog.dart';
@@ -302,15 +305,15 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
     // Closing the sheet would hand the focus (and the keyboard) back to the
     // header search (#117).
     FocusManager.instance.primaryFocus?.unfocus();
-    final forMap =
-        (ref.read(historyViewProvider).value ?? HistoryView.list) ==
-        HistoryView.map;
+    final view = ref.read(historyViewProvider).value ?? HistoryView.list;
     return showAppScrollableSheet<void>(
       context: context,
-      builder: (_, scrollController) => HistoryFilterSheet(
-        scrollController: scrollController,
-        forMap: forMap,
-      ),
+      builder: (_, scrollController) => view == HistoryView.routes
+          ? SavedRoutesFilterSheet(scrollController: scrollController)
+          : HistoryFilterSheet(
+              scrollController: scrollController,
+              forMap: view == HistoryView.map,
+            ),
     );
   }
 
@@ -379,7 +382,10 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
     }
 
     // Keep the search field in sync with the filter (e.g. Reset clears query).
-    final query = ref.watch(historyFilterProvider).query;
+    // The saved routes have their own filter and search.
+    final query = showRoutes
+        ? ref.watch(savedRouteFilterProvider.select((f) => f.query))
+        : ref.watch(historyFilterProvider).query;
     if (_searchController.text != query) {
       _searchController.value = TextEditingValue(
         text: query,
@@ -419,17 +425,27 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
                   ),
                 ],
               )
-            else if (!showRoutes)
+            else
               _FilterBar(
                 searchController: _searchController,
                 showSearch: _showSearch,
-                activeFilterCount: showMap
+                searchHint: showRoutes
+                    ? AppLocalizations.of(context).savedRoutesSearchPlaceholder
+                    : AppLocalizations.of(context).historySearchPlaceholder,
+                activeFilterCount: showRoutes
+                    ? ref.watch(
+                        savedRouteFilterProvider.select(
+                          (f) => activeSavedFilterCount(f),
+                        ),
+                      )
+                    : showMap
                     ? ref.watch(activeMapFilterCountProvider)
                     : ref.watch(activeFilterCountProvider),
                 onToggleSearch: () =>
                     setState(() => _showSearch = !_showSearch),
-                onSearchChange: (q) =>
-                    ref.read(historyFilterProvider.notifier).setQuery(q),
+                onSearchChange: (q) => showRoutes
+                    ? ref.read(savedRouteFilterProvider.notifier).setQuery(q)
+                    : ref.read(historyFilterProvider.notifier).setQuery(q),
                 onOpenFilters: _openFilters,
               ),
             if (!_selectionMode) const HistoryViewSwitch(),
@@ -522,6 +538,7 @@ class _FilterBar extends StatelessWidget {
   const _FilterBar({
     required this.searchController,
     required this.showSearch,
+    required this.searchHint,
     required this.activeFilterCount,
     required this.onToggleSearch,
     required this.onSearchChange,
@@ -530,6 +547,7 @@ class _FilterBar extends StatelessWidget {
 
   final TextEditingController searchController;
   final bool showSearch;
+  final String searchHint;
   final int activeFilterCount;
   final VoidCallback onToggleSearch;
   final ValueChanged<String> onSearchChange;
@@ -578,7 +596,7 @@ class _FilterBar extends StatelessWidget {
               controller: searchController,
               onChanged: onSearchChange,
               decoration: InputDecoration(
-                hintText: l10n.historySearchPlaceholder,
+                hintText: searchHint,
                 isDense: true,
                 border: const OutlineInputBorder(borderRadius: AppShapes.card),
                 suffixIcon: searchController.text.isEmpty

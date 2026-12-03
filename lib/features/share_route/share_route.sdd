@@ -85,6 +85,12 @@ Must:
   The Routes view looks like the History list: the saved routes are grouped by the day they were saved, newest
     day first, under the same date header as History (Today, Yesterday or the full date, with a line), newest
     first within a day, each in the History card look with its activity, distance and save time.
+  The Routes view has the header search and a filter sheet of its own, apart from the ride filters (changing one
+    never changes the other): a search in the title, the activities (any of), the year and the month range the
+    route was saved in (months without a year mean those months of every year, as in History), and the order,
+    newest or longest first. Longest first lists the routes without day headers. The badge counts the changed
+    sections. A filter that matches nothing says so; "no routes yet" is said only when none is saved. There are no
+    favourites and no followed routes here.
   A long press on a saved route starts a selection like History's: a bar with close, the count, select all and
     delete; a tap toggles a route; delete asks first, naming how many; close or back ends the selection. The
     import button and the intro text are not shown while selecting.

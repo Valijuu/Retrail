@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/theme_context.dart';
+import '../theme/theme_context.dart';
 
 /// A filled "pill"-styled dropdown: `surfaceContainer` background, rounded
 /// corners, a `primary`-colored chevron, no underline. Used for the history

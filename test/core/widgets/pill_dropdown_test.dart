@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:retrail/core/theme/app_theme.dart';
-import 'package:retrail/features/history/widgets/pill_dropdown.dart';
+import 'package:retrail/core/widgets/pill_dropdown.dart';
 
 void main() {
   Future<void> pump(

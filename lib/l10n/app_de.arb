@@ -120,6 +120,8 @@
   "sharedRoutesDeleteTitle": "{count, plural, =1{1 gespeicherte Strecke löschen?} other{{count} gespeicherte Strecken löschen?}}",
   "@sharedRoutesDeleteTitle": {"placeholders": {"count": {"type": "int"}}},
   "sharedRouteFailedArchive": "Dieses ZIP enthält zu viele Dateien oder ist zu groß (höchstens 20 Strecken).",
+  "savedRoutesSearchPlaceholder": "Strecken suchen…",
+  "savedRoutesNoMatch": "Keine gespeicherte Strecke passt zum Filter.",
   "savedRoutesEmpty": "Noch keine Strecken gespeichert.",
   "historyViewRoutes": "Strecken",
   "followRouteRecordTitle": "Fahrt aufzeichnen?",

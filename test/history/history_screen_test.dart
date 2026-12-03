@@ -24,6 +24,7 @@ import 'package:retrail/features/onboarding/activity_type_ui.dart';
 import 'package:retrail/domain/ride_stats.dart';
 import 'package:retrail/features/active_ride/active_ride_providers.dart';
 import 'package:retrail/features/share_route/route_file_sharer.dart';
+import 'package:retrail/features/share_route/saved_route_filter_providers.dart';
 import 'package:retrail/features/share_route/saved_routes_providers.dart';
 import 'package:retrail/features/history/history_controller.dart';
 import 'package:retrail/features/history/edit_ride_sheet.dart';
@@ -970,6 +971,26 @@ void main() {
     container.read(historyTargetRideProvider.notifier).set(1);
     await tester.pump();
     verify(() => mapController.setView(HistoryView.list)).called(1);
+  });
+
+  // #169: the saved routes have a search and a filter of their own.
+  testWidgets('the Routes view has the search and the routes filter sheet', (
+    tester,
+  ) async {
+    await pump(tester, [_entry(1, desc: 'A')], view: HistoryView.routes);
+    await tester.pump();
+    expect(find.byIcon(Icons.search), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.search));
+    await tester.pump();
+    expect(find.text('Search routes…'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'loop');
+    expect(container.read(savedRouteFilterProvider).query, 'loop');
+    expect(container.read(historyFilterProvider).query, isEmpty);
+    await tester.tap(find.byIcon(Icons.filter_list));
+    await tester.pumpAndSettle();
+    expect(find.text('Longest distance'), findsOneWidget);
+    // Only what saved routes have: no favourites, no followed routes.
+    expect(find.text('Favorites only'), findsNothing);
   });
 
   testWidgets('honours a jump target parked before the screen mounts', (

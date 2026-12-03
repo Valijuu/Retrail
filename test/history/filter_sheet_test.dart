@@ -9,7 +9,7 @@ import 'package:retrail/data/db/followed_route.dart';
 import 'package:retrail/features/history/history_providers.dart';
 import 'package:retrail/features/history/route_group_providers.dart';
 import 'package:retrail/features/history/widgets/route_picker_sheet.dart';
-import 'package:retrail/features/history/widgets/pill_dropdown.dart';
+import 'package:retrail/core/widgets/pill_dropdown.dart';
 import 'package:retrail/l10n/app_localizations.dart';
 
 /// Standalone widget tests for the year picker and Von/Bis month-range

@@ -16,6 +16,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions as in
 - History: select several rides and share them at once, up to 20 (a GPX file, or one ZIP for several), and rides that cannot be shared are listed first (#169).
 - Routes: pick several GPX files at once (or open several) and choose which to save from a list. A ZIP of GPX files opens the same list (#169).
 - Routes: the saved routes are grouped by day like History, and a long press selects several to delete (#169).
+- Routes: search the saved routes by title and filter them by activity, year and month they were saved, or sort them by length (#169).
 - Routes: GPX files from WhatsApp and other apps that send them as plain XML or "any file" now offer Retrail (#169).
 - Navigation announcements: when you follow a saved route with recording, the app says how far is left, and how many seconds faster or slower you are than your best ride on that route. Switch it on in Settings; the comparison with the best ride has its own switch (#166). On a round, the comparison works when you start at its start.
 

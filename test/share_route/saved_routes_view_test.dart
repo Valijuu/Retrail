@@ -12,6 +12,8 @@ import 'package:retrail/data/repositories/saved_route_repository.dart';
 import 'package:retrail/domain/activity_type.dart';
 import 'package:retrail/domain/shared_route.dart';
 import 'package:retrail/features/share_route/incoming_route_file.dart';
+import 'package:retrail/features/share_route/saved_route_filter.dart';
+import 'package:retrail/features/share_route/saved_route_filter_providers.dart';
 import 'package:retrail/features/share_route/widgets/saved_routes_view.dart';
 import 'package:retrail/l10n/app_localizations.dart';
 import 'package:retrail/tracking/tracking_providers.dart';
@@ -134,6 +136,36 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Loop'), findsOneWidget);
+  });
+
+  viewTest('a filter that matches nothing says so, not "no routes yet"', (
+    tester,
+  ) async {
+    await pump(tester);
+    await tester.runAsync(() => repo.save(_route('Loop'), ActivityType.ski));
+    await settle(tester);
+    ProviderScope.containerOf(
+      tester.element(find.byType(SavedRoutesView)),
+    ).read(savedRouteFilterProvider.notifier).setQuery('zzz');
+    await settle(tester);
+    expect(find.text('Loop'), findsNothing);
+    expect(find.text('No saved route matches the filter.'), findsOneWidget);
+    expect(find.text('No saved routes yet.'), findsNothing);
+  });
+
+  viewTest('the distance order lists the routes without day headers', (
+    tester,
+  ) async {
+    await pump(tester);
+    await tester.runAsync(() => repo.save(_route('Loop'), ActivityType.ski));
+    await settle(tester);
+    expect(find.byType(DateSectionHeader), findsOneWidget);
+    ProviderScope.containerOf(
+      tester.element(find.byType(SavedRoutesView)),
+    ).read(savedRouteFilterProvider.notifier).setSort(SavedRouteSort.distance);
+    await settle(tester);
+    expect(find.text('Loop'), findsOneWidget);
+    expect(find.byType(DateSectionHeader), findsNothing);
   });
 
   viewTest('the Import button opens the file picker, with and without routes', (

@@ -13,6 +13,8 @@ import '../../../domain/formatters.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../onboarding/activity_type_ui.dart';
 import '../incoming_route_file.dart';
+import '../saved_route_filter.dart';
+import '../saved_route_filter_providers.dart';
 import '../saved_route_items.dart';
 import '../saved_routes_providers.dart';
 import '../shared_route_actions.dart';
@@ -85,12 +87,17 @@ class _SavedRoutesViewState extends ConsumerState<SavedRoutesView> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final routes = ref.watch(savedRoutesProvider);
+    final routes = ref.watch(filteredSavedRoutesProvider);
+    final filter = ref.watch(savedRouteFilterProvider);
+    // Nothing saved at all, or nothing that passes the filter.
+    final noneSaved =
+        (ref.watch(savedRoutesProvider).asData?.value.isEmpty ?? true) &&
+        !narrowsSavedRoutes(filter);
     return routes.when(
       loading: () => const SizedBox.shrink(),
       error: (_, _) => const SizedBox.shrink(),
       data: (list) {
-        final items = groupSavedRoutes(list);
+        final items = savedRouteItems(list, filter.sort);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -131,7 +138,9 @@ class _SavedRoutesViewState extends ConsumerState<SavedRoutesView> {
                       child: Padding(
                         padding: const EdgeInsets.all(24),
                         child: Text(
-                          l10n.savedRoutesEmpty,
+                          noneSaved
+                              ? l10n.savedRoutesEmpty
+                              : l10n.savedRoutesNoMatch,
                           textAlign: TextAlign.center,
                           style: Theme.of(context).textTheme.bodyMedium
                               ?.copyWith(
