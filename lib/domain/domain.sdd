@@ -29,6 +29,7 @@ Structure:
   ./elevation.dart: Ascent and descent from recorded altitudes
   ./ride_outline.dart: Simplified, encoded geometry of one ride
   ./outline_hit.dart: Rides under a tap on the overview map
+  ./route_extension.dart: A follow's line split into the part on the followed route and the part beyond it
   ./heat_points.dart: Heatmap points along ride outlines
   ./area_filter.dart: Rides within a radius of a pinned point
   ./shared_route.dart: A route shared as a file: validation, title cleaning, fingerprint

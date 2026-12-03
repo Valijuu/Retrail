@@ -15,6 +15,7 @@ References:
   /lib/map/map.sdd
   /lib/domain/ride_outline.sdd
   /lib/domain/outline_hit.sdd
+  /lib/domain/route_extension.sdd
   /lib/domain/heat_points.sdd
   /lib/domain/area_filter.sdd
   /lib/domain/route_group.sdd
@@ -109,6 +110,15 @@ Must:
     hit when the best ride was not hit; equally near hits go to the newest), with the best-time badge and the
     count "n rides" (the tooltip says "n rides on this route"); the label stays on one line; tapping the count opens the group's rides as History does. Rides outside a
     group have no badge.
+  A tap on a stretch that only one follow covers (the part of its line beyond the route) selects that follow:
+    when the route's best ride is not among the hits, the card is the nearest hit's; hits within `10` m of the
+    nearest count as equally near and the newest ride wins, so overlapping extensions of several follows give one
+    card (#190).
+  The highlight of a selected follow draws the part of its line on the route in the main highlight colour and the part
+    beyond the route (@splitOnRoute against the followed ride's outline) in the accent colour; arrowheads and the
+    start and finish markers stay those of the whole selected ride. Only the selected ride's own extension is
+    marked, never that of other follows. Without the followed ride's outline (not on the map, deleted) the whole line
+    is drawn in the main colour.
   Tapping the card opens the ride detail as History does. Tapping empty map or the close control hides the card.
   The my-location button asks for location while the app is in use, never for Always and never for
     notifications. Granted: it shows the position, sets the pin there and shows the pin's whole circle, like a long
@@ -204,3 +214,18 @@ Scenario: nothing ticked
   When every type is unticked in the activity menu
   Then the map shows no ride, the button reads `0/2`, and the History list still shows all rides
 
+
+Scenario: a follow that rode past the route
+  Given a route ridden once and followed by a ride that went `300` m past its end
+  When the rider taps the `300` m
+  Then the follow is selected: its line is highlighted in the main colour on the route and in the accent colour
+    beyond it, with its own start and finish markers
+
+Scenario: the shared stretch
+  Given the same two rides
+  When the rider taps the part of the route both rode
+  Then the route's best ride is selected, as before, and no accent colour shows
+
+Tasks:
+  [ ] #190 Selection by the nearest hit when the best ride was not hit; highlight in two colours; device check with a
+    follow that rode past the route.
