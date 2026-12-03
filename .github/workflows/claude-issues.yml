@@ -1,5 +1,6 @@
-# Every 3 hours: hands up to 3 of the oldest open issues labelled `claude` to
-# Claude Code and opens one PR per issue. Full description: docs/claude-issues.md.
+# Starts when the owner sets the label `claude` (and every 2 hours as a fallback, because
+# GitHub often drops scheduled runs): hands up to 3 of the oldest open issues labelled
+# `claude` to Claude Code and opens one PR per issue. Full description: docs/claude-issues.md.
 #
 # Safety model in one line per rule:
 #  - only issues written and labelled by the owner are picked (pick);
@@ -17,12 +18,15 @@ name: Claude issues
 on:
   schedule:
     - cron: "52 */2 * * *"
+  issues:
+    types: [labeled]
   workflow_dispatch:
 
 permissions: {}
 
 concurrency:
-  group: claude-issues
+  # A label event for any other label gets its own group, so it cannot replace a waiting run.
+  group: ${{ (github.event_name == 'issues' && github.event.label.name != 'claude') && format('claude-issues-ignored-{0}', github.run_id) || 'claude-issues' }}
   cancel-in-progress: false
 
 env:
@@ -31,7 +35,7 @@ env:
 
 jobs:
   pick:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && (github.event_name != 'issues' || github.event.label.name == 'claude')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

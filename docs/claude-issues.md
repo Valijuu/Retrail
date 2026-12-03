@@ -11,8 +11,10 @@ not deleted), which had no Flutter and pushed with the owner's admin token.
 1. Write the issue yourself. Describe the task fully. Do not paste text from other people, web
    pages or logs into it; paraphrase instead, because owner text is trusted.
 2. Set the label `claude`.
-3. Wait. Every 2 hours (minute 52, UTC) the workflow takes up to 3 issues, oldest first. To start at
-   once: Actions → "Claude issues" → "Run workflow" on `main`, or `gh workflow run claude-issues.yml`.
+3. Wait. Setting the label starts the workflow at once; it takes up to 3 issues, oldest first. As a
+   fallback it also runs every 2 hours (minute 52, UTC), but GitHub often skips scheduled runs. To
+   start by hand: Actions → "Claude issues" → "Run workflow" on `main`, or
+   `gh workflow run claude-issues.yml`.
 4. Look at the result:
    - a **PR** (draft when a check failed) with a summary, test result and review comment;
    - or a **question** in the issue.
