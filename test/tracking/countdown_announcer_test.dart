@@ -187,6 +187,38 @@ void main() {
       verify(() => player.resume()).called(1);
     });
 
+    test('a 5 that was silent (ringer) and a 4 that played: the 5 after +5 '
+        'plays its own clip, not the replaced source', () async {
+      final a = announcer();
+      await a.prepare(const Locale('en'));
+      ringerNormal = false;
+      await a.count(5);
+      ringerNormal = true;
+      await a.count(4);
+      await a.count(5);
+
+      verifyNever(() => player.resume());
+      final played = verify(
+        () => player.play(captureAny(), volume: 1),
+      ).captured.map((s) => (s as AssetSource).path).toList();
+      expect(played, ['audio/countdown/en/4.mp3', 'audio/countdown/en/5.mp3']);
+    });
+
+    test('a cue still waiting for prepare when the countdown is left stays '
+        'silent', () async {
+      final ready = Completer<void>();
+      when(() => player.setAudioContext(any())).thenAnswer((_) => ready.future);
+      final a = announcer();
+      unawaited(a.prepare(const Locale('en')));
+      final cue = a.count(5);
+      await a.stop();
+      ready.complete();
+      await cue;
+
+      verifyNever(() => player.resume());
+      verifyNever(() => player.play(any(), volume: any(named: 'volume')));
+    });
+
     test(
       'a shorter countdown starting at 3: the 3 plays its own clip',
       () async {

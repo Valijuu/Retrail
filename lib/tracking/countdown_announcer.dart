@@ -79,6 +79,9 @@ class PlatformCountdownAnnouncer implements CountdownAnnouncer {
   /// The clip already set as the player's source by [prepare].
   String? _loadedClip;
 
+  /// Bumped by [stop]: a cue that was still waiting for [prepare] gives up.
+  int _stops = 0;
+
   @override
   Future<void> prepare(Locale locale) => _ready = _prepare(locale);
 
@@ -111,13 +114,16 @@ class PlatformCountdownAnnouncer implements CountdownAnnouncer {
   /// end (audioplayers_darwin `onSoundComplete`); a stopped clip would keep
   /// the rider's music ducked. So iOS mutes the clip and lets it run out.
   @override
-  Future<void> stop() =>
-      _quietly(() => _isIos ? _player.setVolume(0) : _player.stop());
+  Future<void> stop() {
+    _stops++;
+    return _quietly(() => _isIos ? _player.setVolume(0) : _player.stop());
+  }
 
   Future<void> _cue(String clip, int buzzMs) async {
+    final stops = _stops;
     await _quietly(() => _vibrate(buzzMs));
     await _ready;
-    if (!await _maySpeak()) return;
+    if (!await _maySpeak() || stops != _stops) return;
     if (clip == _loadedClip) {
       _loadedClip = null;
       await _quietly(() async {
@@ -126,6 +132,8 @@ class PlatformCountdownAnnouncer implements CountdownAnnouncer {
       });
       return;
     }
+    // Any other source replaces the prepared one.
+    _loadedClip = null;
     await _quietly(() => _player.play(AssetSource(_clipPath(clip)), volume: 1));
   }
 
