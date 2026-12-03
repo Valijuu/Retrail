@@ -227,5 +227,4 @@ Scenario: the shared stretch
   Then the route's best ride is selected, as before, and no accent colour shows
 
 Tasks:
-  [ ] #190 Selection by the nearest hit when the best ride was not hit; highlight in two colours; device check with a
-    follow that rode past the route.
+  [ ] #190 Device check with a follow that rode past the route (selection and the two colours are built and tested).

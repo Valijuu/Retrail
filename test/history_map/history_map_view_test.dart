@@ -74,6 +74,7 @@ Future<int> _ride(
   int date = 1,
   String? type,
   double? lat,
+  double lngEnd = 11.01,
 }) async {
   final id = await db.rideDao.insert(
     RidesCompanion.insert(
@@ -94,7 +95,7 @@ Future<int> _ride(
   // Rides on the same line count as one route (#114): by default every ride
   // gets a line of its own, one date step (0.1°) further north.
   final y = lat ?? 48 + (date - 1) * 0.1;
-  final o = RideOutline([(lat: y, lng: 11.0), (lat: y, lng: 11.01)]);
+  final o = RideOutline([(lat: y, lng: 11.0), (lat: y, lng: lngEnd)]);
   final b = o.bounds!;
   await db.outlineDao.upsert(
     RideOutlinesCompanion.insert(
@@ -457,6 +458,77 @@ void main() {
       map(tester).onTap!((lat: 48.01, lng: 11.0), 15);
       await tester.pump();
       expect(map(tester).area, isNull);
+      await finish(tester);
+    });
+  });
+
+  // #190: the part of a follow beyond its route is drawn in a second colour.
+  group('a follow beyond its route (#190)', () {
+    OverviewMap map(WidgetTester tester) =>
+        tester.widget<OverviewMap>(find.byType(OverviewMap));
+
+    Future<void> twoRides(WidgetTester tester) async {
+      final original = await _ride(db, lat: 48.0, durationMs: 800);
+      await _ride(
+        db,
+        lat: 48.0,
+        date: 2,
+        followed: original,
+        coverage: 1,
+        durationMs: 1000,
+        lngEnd: 11.02,
+      );
+      await pump(tester, view: 'map');
+      await settle(tester);
+    }
+
+    testWidgets('a tap on the stretch beyond marks it in the second layer', (
+      tester,
+    ) async {
+      await twoRides(tester);
+
+      map(tester).onTap!((lat: 48.0, lng: 11.015), 14);
+      await tester.pump();
+
+      final beyond = map(tester).highlightBeyond;
+      expect(beyond, isNotNull);
+      expect(beyond, contains('11.02'));
+      expect(beyond, isNot(contains('[[[11.0,48.0]')));
+      await finish(tester);
+    });
+
+    testWidgets('a tap on the shared stretch marks no extension', (
+      tester,
+    ) async {
+      await twoRides(tester);
+
+      map(tester).onTap!((lat: 48.0, lng: 11.005), 14);
+      await tester.pump();
+
+      expect(map(tester).highlight, isNotNull);
+      expect(map(tester).highlightBeyond, isNull);
+      await finish(tester);
+    });
+
+    testWidgets('a follow that stayed on its route marks no extension', (
+      tester,
+    ) async {
+      final original = await _ride(db, lat: 48.0, durationMs: 800);
+      await _ride(
+        db,
+        lat: 48.0,
+        date: 2,
+        followed: original,
+        coverage: 1,
+        durationMs: 1000,
+      );
+      await pump(tester, view: 'map');
+      await settle(tester);
+
+      map(tester).onTap!((lat: 48.0, lng: 11.005), 14);
+      await tester.pump();
+
+      expect(map(tester).highlightBeyond, isNull);
       await finish(tester);
     });
   });

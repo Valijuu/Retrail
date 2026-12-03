@@ -17,7 +17,7 @@ Must:
   @splitOnRoute takes the follow's outline points and the followed ride's outline points and returns two lists of
     runs: the runs `onRoute` and the runs `beyond`. A point is on the route when it lies within `30` m (the
     @RouteMatch tolerance) of any segment of the followed outline, otherwise beyond.
-  Each run is a list of consecutive points of one kind; the runs together keep every point of the follow, in order. A
+  The follow gets a point every `10` m along each of its segments first, so a simplified outline (two points on a straight) changes kind where it leaves the route. Each run is a list of consecutive points of one kind; the runs together keep every original point of the follow, in order. A
     run that changes kind shares its border point with the neighbouring run, so the drawn line has no gap.
   A follow with no point beyond has no `beyond` runs; a follow with no point on the route has only `beyond` runs.
   Fewer than two points on either outline give no `beyond` runs (the whole line is `onRoute`): nothing is guessed.
@@ -42,4 +42,4 @@ Scenario: a parallel path
   Then everything is `onRoute`
 
 Tasks:
-  [ ] #190 EXACT tests and `route_extension.dart`.
+  [x] #190 EXACT tests and `route_extension.dart`.

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/heading.dart' show LatLng;
@@ -13,9 +15,17 @@ import 'route_lines.dart';
 
 /// The rides under the last tap, nearest first (#96).
 class MapSelection {
-  const MapSelection({this.rideIds = const [], this.exact = false});
+  const MapSelection({
+    this.rideIds = const [],
+    this.distancesM = const [],
+    this.exact = false,
+  });
 
   final List<int> rideIds;
+
+  /// How far each of [rideIds] lies from the tap, metres; empty when the
+  /// selection did not come from a tap.
+  final List<double> distancesM;
 
   /// The card shows exactly the first of [rideIds], not the route's best ride
   /// (set by "Show on map", #151).
@@ -46,7 +56,10 @@ class MapSelectionNotifier extends Notifier<MapSelection> {
       ],
       bestRideIds: ref.read(routeBadgesProvider).value?.bestRideIds ?? const {},
     );
-    state = MapSelection(rideIds: [for (final h in hits) h.rideId]);
+    state = MapSelection(
+      rideIds: [for (final h in hits) h.rideId],
+      distancesM: [for (final h in hits) h.distanceM],
+    );
   }
 
   Map<int, int> _timestamps() => {
@@ -120,14 +133,49 @@ final selectedRideProvider = Provider<SelectedRide?>((ref) {
           (onMapIds == null || onMapIds.contains(id)))
         item,
   ]..sort((a, b) => fastestFirst(routeGroupRideOf(a), routeGroupRideOf(b)));
+  // The route's best ride when the tap touched it; else the nearest hit, the
+  // newest of the equally near ones: a stretch only one follow covers (beyond
+  // the route) selects that follow (#190).
+  final hitBests = [
+    for (final b in bests)
+      if (sameRoute.contains(b.ride.rideId)) b,
+  ];
   final id = selection.exact
       ? hits.first
-      : bests.isNotEmpty
-      ? bests.first.ride.rideId
-      : sameRoute.first;
+      : hitBests.isNotEmpty
+      ? hitBests.first.ride.rideId
+      : _nearestNewest(selection, sameRoute, byId);
   return SelectedRide(
     byId[id]!,
     isBest: badges.bestRideIds.contains(id),
     groupSize: routeSizeOf(id, lines, badges),
   );
 });
+
+/// Hits within this many metres of the nearest one count as equally near.
+const double _equallyNearM = 10;
+
+/// The nearest of [ids]; of those within [_equallyNearM] of it, the newest.
+int _nearestNewest(
+  MapSelection selection,
+  List<int> ids,
+  Map<int, RideEntryItem> byId,
+) {
+  final distances = {
+    for (var i = 0; i < selection.rideIds.length; i++)
+      selection.rideIds[i]: i < selection.distancesM.length
+          ? selection.distancesM[i]
+          : 0.0,
+  };
+  final nearest = ids.map((id) => distances[id] ?? 0.0).reduce(math.min);
+  final close = [
+    for (final id in ids)
+      if ((distances[id] ?? 0.0) <= nearest + _equallyNearM) id,
+  ];
+  int dateOf(int id) {
+    final ride = byId[id]!.ride;
+    return ride.date ?? ride.startTime ?? 0;
+  }
+
+  return close.reduce((a, b) => dateOf(b) > dateOf(a) ? b : a);
+}

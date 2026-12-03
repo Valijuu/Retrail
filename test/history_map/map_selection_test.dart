@@ -153,6 +153,108 @@ void main() {
     },
   );
 
+  // #190: a follow that rode past the route's end.
+  group('a follow beyond the route (#190)', () {
+    const beyondTap = (lat: 48.0, lng: 11.015);
+    final extended = [(lat: 48.0, lng: 11.0), (lat: 48.0, lng: 11.02)];
+
+    test(
+      'a tap on the extension selects that follow, not the best ride',
+      () async {
+        final original = await _ride(db, durationMs: 800, date: 1);
+        final follow = await _ride(
+          db,
+          followed: original,
+          durationMs: 1000,
+          coverage: 1,
+          date: 2,
+          line: extended,
+        );
+        await settle();
+        await linesKeyed(2);
+
+        c.read(mapSelectionProvider.notifier).tap(beyondTap, 14);
+
+        final card = c.read(selectedRideProvider)!;
+        expect(card.entry.ride.rideId, follow);
+        expect(card.isBest, isFalse);
+        expect(card.groupSize, 2);
+      },
+    );
+
+    test('a tap on the shared stretch still selects the best ride', () async {
+      final original = await _ride(db, durationMs: 800, date: 1);
+      await _ride(
+        db,
+        followed: original,
+        durationMs: 1000,
+        coverage: 1,
+        date: 2,
+        line: extended,
+      );
+      await settle();
+      await linesKeyed(2);
+
+      c.read(mapSelectionProvider.notifier).tap(_tap, 14);
+
+      expect(c.read(selectedRideProvider)!.entry.ride.rideId, original);
+    });
+
+    test('two follows with the same extension: the newest wins', () async {
+      final original = await _ride(db, durationMs: 800, date: 1);
+      await _ride(
+        db,
+        followed: original,
+        durationMs: 1000,
+        coverage: 1,
+        date: 2,
+        line: extended,
+      );
+      final newer = await _ride(
+        db,
+        followed: original,
+        durationMs: 1100,
+        coverage: 1,
+        date: 3,
+        // 3 m beside the first one: not exactly equally near.
+        line: [(lat: 48.00003, lng: 11.0), (lat: 48.00003, lng: 11.02)],
+      );
+      await settle();
+      await linesKeyed(3);
+
+      c.read(mapSelectionProvider.notifier).tap(beyondTap, 14);
+
+      expect(c.read(selectedRideProvider)!.entry.ride.rideId, newer);
+    });
+
+    test('a follow far nearer than the other: the nearer one wins', () async {
+      final original = await _ride(db, durationMs: 800, date: 1);
+      final near = await _ride(
+        db,
+        followed: original,
+        durationMs: 1000,
+        coverage: 1,
+        date: 2,
+        line: extended,
+      );
+      await _ride(
+        db,
+        followed: original,
+        durationMs: 1100,
+        coverage: 1,
+        date: 3,
+        // 20 m further from the tap: not equally near.
+        line: [(lat: 48.0002, lng: 11.0), (lat: 48.0002, lng: 11.02)],
+      );
+      await settle();
+      await linesKeyed(3);
+
+      c.read(mapSelectionProvider.notifier).tap(beyondTap, 14);
+
+      expect(c.read(selectedRideProvider)!.entry.ride.rideId, near);
+    });
+  });
+
   // #151: "Show on map" selects the ride without a tap on its line.
   test('showRide opens the card of exactly that ride', () async {
     await _ride(db, date: 1);

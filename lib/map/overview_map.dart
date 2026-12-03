@@ -55,6 +55,7 @@ class OverviewMap extends StatefulWidget {
     required this.frameToken,
     this.frameInsetTop = 0,
     this.highlight,
+    this.highlightBeyond,
     this.highlightEnds,
     this.area,
     this.position,
@@ -89,6 +90,10 @@ class OverviewMap extends StatefulWidget {
 
   /// GeoJSON of the tapped ride, drawn on top.
   final String? highlight;
+
+  /// GeoJSON of the stretches of the tapped ride beyond the route it followed,
+  /// drawn in the accent colour over [highlight] (#190); null draws none.
+  final String? highlightBeyond;
 
   /// Start and finish markers of the tapped ride; null draws none.
   final OverviewEnds? highlightEnds;
@@ -266,6 +271,10 @@ class _OverviewMapState extends State<OverviewMap> {
     }
     _push(overviewHeatSource, heat ?? emptyGeoJson);
     _push(overviewHighlightSource, widget.highlight ?? emptyGeoJson);
+    _push(
+      overviewHighlightBeyondSource,
+      widget.highlightBeyond ?? emptyGeoJson,
+    );
     final ends = widget.highlightEnds;
     _push(overviewStartSource, overviewPointGeoJson(ends?.start));
     _push(overviewFinishSource, overviewPointGeoJson(ends?.finish));

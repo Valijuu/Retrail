@@ -25,6 +25,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions as in
 - Recorded lines follow bends more closely while you are moving: a point is stored about every 3 m instead of 8 m (#176).
 
 ### Fixed
+- Map: tapping the stretch where a repeat ride went beyond its route now selects that ride, and its line shows the part beyond the route in a second colour (#190).
 - Countdown: the spoken 5 now comes on time, like the other numbers (#191).
 
 ## 1.6.0+18 — 2026-11-26

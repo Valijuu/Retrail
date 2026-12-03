@@ -24,6 +24,7 @@ String overviewSourceId(ActivityType type) => 'rides-${type.id}';
 
 const String overviewHeatSource = 'heat';
 const String overviewHighlightSource = 'highlight';
+const String overviewHighlightBeyondSource = 'highlight-beyond';
 const String overviewAreaSource = 'area';
 const String overviewPositionSource = 'position';
 const String overviewPinSource = 'pin';
@@ -251,6 +252,21 @@ Future<void> addOverviewLayers(
       layout: round,
       paint: {
         'line-color': overviewHex(colors.primary),
+        'line-width': _highlightWidth,
+      },
+    ),
+  )) {
+    return;
+  }
+  // The part beyond the route the tapped ride followed, over the main line (#190).
+  if (!await source(overviewHighlightBeyondSource)) return;
+  if (!await layer(
+    LineStyleLayer(
+      id: 'highlight-beyond',
+      sourceId: overviewHighlightBeyondSource,
+      layout: round,
+      paint: {
+        'line-color': overviewHex(colors.routeLineBlue),
         'line-width': _highlightWidth,
       },
     ),

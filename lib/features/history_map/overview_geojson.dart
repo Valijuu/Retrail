@@ -47,6 +47,11 @@ String lineFragment(String polyline) {
   return _coordinates(points);
 }
 
+/// One MultiLineString of [runs] (the stretches of a follow beyond its route,
+/// #190), or `null` when there are none.
+String? runsGeoJson(List<List<LatLng>> runs) =>
+    runs.isEmpty ? null : linesGeoJson([for (final r in runs) _coordinates(r)]);
+
 /// The heat coordinates (`[[lng,lat],…]`) of one encoded outline.
 String heatFragment(String polyline) =>
     _coordinates(HeatPoints.along(RideOutline.decode(polyline)));

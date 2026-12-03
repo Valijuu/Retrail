@@ -15,6 +15,11 @@ class OutlineEntry {
   /// GeoJSON heat coordinates of this ride, built once.
   String? heatFragment;
 
+  /// The stretches of this ride beyond the route it followed (#190), as
+  /// GeoJSON, with the row of the followed ride they were computed against;
+  /// recomputed when that row changes.
+  ({RideOutlineRow against, String? geoJson})? beyond;
+
   /// A route that gave no outline (fewer than two points) is stored empty.
   bool get isEmpty => row.polyline.isEmpty;
 

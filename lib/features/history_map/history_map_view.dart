@@ -7,6 +7,7 @@ import '../../core/widgets/app_snack_bar.dart';
 import '../../domain/activity_type.dart';
 import '../../domain/heading.dart' show LatLng;
 import '../../domain/ride_outline.dart' show OutlineBounds;
+import '../../domain/route_extension.dart';
 import '../../domain/route_markers.dart'
     show RouteEndpointStyle, routeEndpointStyle;
 import '../../map/overview_layers.dart' show OverviewEnds;
@@ -425,6 +426,9 @@ class _HistoryMapViewState extends ConsumerState<HistoryMapView> {
     final highlight = shown == null
         ? null
         : _highlightOf(ref.read(outlineStoreProvider), shown);
+    final highlightBeyond = shown == null
+        ? null
+        : _beyondOf(ref.read(outlineStoreProvider), shown);
     final ends = shown == null
         ? null
         : _endsOf(ref.read(outlineStoreProvider), shown);
@@ -448,6 +452,7 @@ class _HistoryMapViewState extends ConsumerState<HistoryMapView> {
               _panelGap +
               (area == null ? 0 : _areaPanelInset),
           highlight: highlight,
+          highlightBeyond: highlightBeyond,
           highlightEnds: ends,
           area: area,
           position: position,
@@ -569,6 +574,28 @@ class _HistoryMapViewState extends ConsumerState<HistoryMapView> {
       case RouteEndpointStyle.open:
         return OverviewEnds(start: points.first, finish: points.last);
     }
+  }
+
+  /// The part of the tapped follow's line beyond the route it followed, as
+  /// GeoJSON (#190); null for a ride that followed nothing, whose route is not
+  /// on the map, or that stayed on the route. Computed once per pair.
+  String? _beyondOf(OutlineStore store, SelectedRide ride) {
+    final followedId = ride.entry.ride.followedRideId;
+    final entry = store.cache[ride.entry.ride.rideId];
+    final followed = followedId == null ? null : store.cache[followedId];
+    if (entry == null ||
+        entry.isEmpty ||
+        followed == null ||
+        followed.isEmpty) {
+      return null;
+    }
+    final known = entry.beyond;
+    if (known != null && known.against == followed.row) return known.geoJson;
+    final geoJson = runsGeoJson(
+      splitOnRoute(entry.outline.points, followed.outline.points).beyond,
+    );
+    entry.beyond = (against: followed.row, geoJson: geoJson);
+    return geoJson;
   }
 
   /// The tapped ride's line, built once and kept with its cached outline.
