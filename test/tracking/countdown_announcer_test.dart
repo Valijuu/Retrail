@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:audioplayers/audioplayers.dart';
@@ -150,5 +151,82 @@ void main() {
         );
       }
     }
+  });
+
+  group('the first number is not late (#191)', () {
+    setUp(() {
+      when(() => player.setSource(any())).thenAnswer((_) async {});
+      when(() => player.resume()).thenAnswer((_) async {});
+    });
+
+    test('prepare sets the 5 as the source, so the 5 only starts it', () async {
+      final a = announcer();
+      await a.prepare(const Locale('de'));
+      final source =
+          verify(() => player.setSource(captureAny())).captured.single
+              as AssetSource;
+      expect(source.path, 'audio/countdown/de/5.mp3');
+
+      await a.count(5);
+      verify(() => player.resume()).called(1);
+      verifyNever(() => player.play(any(), volume: any(named: 'volume')));
+    });
+
+    test('the next numbers play their own clip', () async {
+      final a = announcer();
+      await a.prepare(const Locale('en'));
+      await a.count(5);
+      await a.count(4);
+      expect(playedClip(), 'audio/countdown/en/4.mp3');
+    });
+
+    test('a count that comes before prepare is done waits for it', () async {
+      final a = announcer();
+      unawaited(a.prepare(const Locale('en')));
+      await a.count(5);
+      verify(() => player.resume()).called(1);
+    });
+
+    test('a 5 that was silent (ringer) and a 4 that played: the 5 after +5 '
+        'plays its own clip, not the replaced source', () async {
+      final a = announcer();
+      await a.prepare(const Locale('en'));
+      ringerNormal = false;
+      await a.count(5);
+      ringerNormal = true;
+      await a.count(4);
+      await a.count(5);
+
+      verifyNever(() => player.resume());
+      final played = verify(
+        () => player.play(captureAny(), volume: 1),
+      ).captured.map((s) => (s as AssetSource).path).toList();
+      expect(played, ['audio/countdown/en/4.mp3', 'audio/countdown/en/5.mp3']);
+    });
+
+    test('a cue still waiting for prepare when the countdown is left stays '
+        'silent', () async {
+      final ready = Completer<void>();
+      when(() => player.setAudioContext(any())).thenAnswer((_) => ready.future);
+      final a = announcer();
+      unawaited(a.prepare(const Locale('en')));
+      final cue = a.count(5);
+      await a.stop();
+      ready.complete();
+      await cue;
+
+      verifyNever(() => player.resume());
+      verifyNever(() => player.play(any(), volume: any(named: 'volume')));
+    });
+
+    test(
+      'a shorter countdown starting at 3: the 3 plays its own clip',
+      () async {
+        final a = announcer();
+        await a.prepare(const Locale('en'));
+        await a.count(3);
+        expect(playedClip(), 'audio/countdown/en/3.mp3');
+      },
+    );
   });
 }
