@@ -22,6 +22,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions as in
 ### Changed
 - iOS: the app needs iOS 16.0 or newer (before: iOS 15), because opening GPX files with Retrail needs it (#185).
 
+### Fixed
+- Countdown: the spoken 5 now comes on time, like the other numbers (#191).
+
 ## 1.6.0+18 — 2026-11-26
 
 ### Added

@@ -73,9 +73,18 @@ class PlatformCountdownAnnouncer implements CountdownAnnouncer {
   final bool _isIos;
   String _language = 'en';
 
+  /// Done when [prepare] has finished; a cue waits for it (#191).
+  Future<void> _ready = Future<void>.value();
+
+  /// The clip already set as the player's source by [prepare].
+  String? _loadedClip;
+
   @override
-  Future<void> prepare(Locale locale) async {
+  Future<void> prepare(Locale locale) => _ready = _prepare(locale);
+
+  Future<void> _prepare(Locale locale) async {
     _language = locale.languageCode == 'de' ? 'de' : 'en';
+    _loadedClip = null;
     await _quietly(() => _player.setAudioContext(speechAudioContext));
     // Copies the clips out of the bundle now, so the first cue isn't late.
     await _quietly(
@@ -83,6 +92,13 @@ class PlatformCountdownAnnouncer implements CountdownAnnouncer {
         for (final clip in _clips) _clipPath(clip),
       ]),
     );
+    // The first play of a fresh player also prepares the platform player
+    // (Android MediaPlayer), which made the first number late (#191): set the
+    // first clip as the source now, so the first cue only has to start it.
+    await _quietly(() async {
+      await _player.setSource(AssetSource(_clipPath(_clips.first)));
+      _loadedClip = _clips.first;
+    });
   }
 
   @override
@@ -100,7 +116,16 @@ class PlatformCountdownAnnouncer implements CountdownAnnouncer {
 
   Future<void> _cue(String clip, int buzzMs) async {
     await _quietly(() => _vibrate(buzzMs));
+    await _ready;
     if (!await _maySpeak()) return;
+    if (clip == _loadedClip) {
+      _loadedClip = null;
+      await _quietly(() async {
+        await _player.setVolume(1);
+        await _player.resume();
+      });
+      return;
+    }
     await _quietly(() => _player.play(AssetSource(_clipPath(clip)), volume: 1));
   }
 
