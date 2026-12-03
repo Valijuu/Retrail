@@ -2,6 +2,10 @@ import '../domain/navigation_cues.dart';
 
 /// Plays one bundled clip. A platform seam: tests swap in a fake.
 abstract interface class NavigationClipPlayer {
+  /// Readies the player before the first cue: the audio settings and the
+  /// clips of its language, so no sentence waits for them (#191).
+  Future<void> prepare();
+
   /// Plays [clip] and completes when it has ended; throws when it cannot.
   Future<void> play(String clip);
 
@@ -53,6 +57,15 @@ class NavigationAnnouncer {
     _waiting.add((cue: cue, atMs: nowMs()));
     _waiting.sort((a, b) => a.cue.kind.index.compareTo(b.cue.kind.index));
     _draining ??= _drain();
+  }
+
+  /// Readies the player; a failure is logged and the cues play anyway.
+  Future<void> prepare() async {
+    try {
+      await player.prepare();
+    } catch (error) {
+      log('prepare failed: $error');
+    }
   }
 
   /// Drops what is queued and cuts the clip being played (a pause or a jump:

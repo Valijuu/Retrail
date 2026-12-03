@@ -13,12 +13,16 @@ class _Player implements NavigationClipPlayer {
   final played = <String>[];
   int stops = 0;
   int disposes = 0;
+  int prepares = 0;
 
   @override
   Future<void> play(String clip) async => played.add(clip);
 
   @override
   Future<void> stop() async => stops++;
+
+  @override
+  Future<void> prepare() async => prepares++;
 
   @override
   Future<void> dispose() async => disposes++;
@@ -75,6 +79,12 @@ void main() {
     fixAgeMs: fixAgeMs,
     accuracyM: 5,
   );
+
+  test('the player is readied when the session starts', () async {
+    session(Future.value(const []));
+
+    expect(player.prepares, 1);
+  });
 
   test('silent until the candidates are read', () async {
     final gate = Completer<List<BestCandidate>>();

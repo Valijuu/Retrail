@@ -41,6 +41,8 @@ Must:
     `10` s is dropped, and a newer cue of the same kind replaces an older one still waiting.
   Playback uses the countdown's audio settings: music ducks for one sentence and the clip plays at the media
     volume; there is no volume setting of its own.
+  When a session starts, the player is readied (audio settings, every clip of the language cached), so no sentence
+    waits for it; a failing preparation is logged and the cues still play.
   Ending the follow or the ride silences a clip still playing (Android cuts it; iOS mutes it and lets it run out,
     so the music is not left ducked) and empties the queue; the audio session is released.
   Resuming the ride after a pause is reported to the planner.

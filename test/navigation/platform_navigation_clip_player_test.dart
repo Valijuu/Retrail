@@ -1,0 +1,91 @@
+import 'dart:async';
+
+import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:retrail/navigation/navigation_clip.dart';
+import 'package:retrail/navigation/platform_navigation_clip_player.dart';
+import 'package:retrail/tracking/countdown_announcer.dart' show audioChannel;
+
+class _MockPlayer extends Mock implements AudioPlayer {}
+
+class _MockCache extends Mock implements AudioCache {}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  late _MockPlayer player;
+  late _MockCache cache;
+  late StreamController<void> complete;
+
+  setUpAll(() {
+    registerFallbackValue(AssetSource('x.mp3'));
+    registerFallbackValue(AudioContext());
+  });
+
+  setUp(() {
+    player = _MockPlayer();
+    cache = _MockCache();
+    complete = StreamController<void>.broadcast();
+    when(() => player.audioCache).thenReturn(cache);
+    when(() => cache.loadAll(any())).thenAnswer((_) async => []);
+    when(() => player.setAudioContext(any())).thenAnswer((_) async {});
+    when(() => player.onPlayerComplete).thenAnswer((_) => complete.stream);
+    when(
+      () => player.play(any(), volume: any(named: 'volume')),
+    ).thenAnswer((_) async => complete.add(null));
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(audioChannel, (call) async => true);
+  });
+
+  tearDown(() async {
+    await complete.close();
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(audioChannel, null);
+  });
+
+  PlatformNavigationClipPlayer build(String language) =>
+      PlatformNavigationClipPlayer(
+        language: language,
+        player: player,
+        isIos: false,
+      );
+
+  test(
+    'prepare sets the audio context and caches every clip of the language',
+    () async {
+      await build('de').prepare();
+
+      verify(() => player.setAudioContext(any())).called(1);
+      final paths =
+          verify(() => cache.loadAll(captureAny())).captured.single as List;
+      expect(paths, [
+        for (final id in navigationClipIds) navigationClipPath('de', id),
+      ]);
+    },
+  );
+
+  test('prepare twice does the work once', () async {
+    final p = build('en');
+    await p.prepare();
+    await p.prepare();
+
+    verify(() => player.setAudioContext(any())).called(1);
+    verify(() => cache.loadAll(any())).called(1);
+  });
+
+  test('a clip played without prepare readies the player first', () async {
+    await build('en').play('remaining_500');
+
+    verify(() => cache.loadAll(any())).called(1);
+    verify(() => player.play(any(), volume: 1)).called(1);
+  });
+
+  test('a cache that fails does not stop the clip', () async {
+    when(() => cache.loadAll(any())).thenThrow(Exception('disk'));
+
+    await build('en').play('level');
+
+    verify(() => player.play(any(), volume: 1)).called(1);
+  });
+}
