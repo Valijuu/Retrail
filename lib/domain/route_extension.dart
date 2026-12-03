@@ -1,6 +1,10 @@
+import 'dart:math' as math;
+
 import 'distance_calculator.dart';
 import 'heading.dart' show LatLng;
-import 'ride_outline.dart' show segmentDistanceM;
+import 'geo_constants.dart';
+import 'ride_outline.dart'
+    show normaliseLongitude, segmentDistanceM, unwrapLongitude;
 import 'route_match.dart' show RouteMatch;
 
 /// A follow's line split into the stretches on the followed route and the
@@ -25,10 +29,11 @@ RouteSplit splitOnRoute(
   }
   final onRoute = <List<LatLng>>[];
   final beyond = <List<LatLng>>[];
+  final segments = _segmentsOf(route);
   List<LatLng>? run;
   bool? runOnRoute;
   for (final point in _densified(follow, distance)) {
-    final on = _nearestM(point, route, distance) <= RouteMatch.toleranceM;
+    final on = _isNear(point, segments, distance);
     if (run == null || on != runOnRoute) {
       final border = run?.last;
       run = [?border, point];
@@ -41,13 +46,49 @@ RouteSplit splitOnRoute(
   return (onRoute: onRoute, beyond: beyond);
 }
 
-double _nearestM(LatLng p, List<LatLng> route, DistanceCalculator distance) {
-  var nearest = double.infinity;
+/// A segment of the route with its bounding box grown by the tolerance, so a
+/// point far from it skips the distance calculation.
+typedef _Segment = ({
+  LatLng a,
+  LatLng b,
+  double south,
+  double north,
+  double west,
+  double east,
+});
+
+List<_Segment> _segmentsOf(List<LatLng> route) {
+  const latMargin = RouteMatch.toleranceM / metresPerDegree;
+  final segments = <_Segment>[];
   for (var i = 1; i < route.length; i++) {
-    final d = segmentDistanceM(p, route[i - 1], route[i], distance);
-    if (d < nearest) nearest = d;
+    final a = route[i - 1];
+    final b = route[i];
+    final bLng = unwrapLongitude(b.lng, a.lng);
+    final k = math.max(math.cos(a.lat * radiansPerDegree), 1e-6);
+    final lngMargin = latMargin / k;
+    segments.add((
+      a: a,
+      b: b,
+      south: math.min(a.lat, b.lat) - latMargin,
+      north: math.max(a.lat, b.lat) + latMargin,
+      west: math.min(a.lng, bLng) - lngMargin,
+      east: math.max(a.lng, bLng) + lngMargin,
+    ));
   }
-  return nearest;
+  return segments;
+}
+
+/// Whether [p] lies within the tolerance of any of [segments].
+bool _isNear(LatLng p, List<_Segment> segments, DistanceCalculator distance) {
+  for (final s in segments) {
+    if (p.lat < s.south || p.lat > s.north) continue;
+    final lng = unwrapLongitude(p.lng, (s.west + s.east) / 2);
+    if (lng < s.west || lng > s.east) continue;
+    if (segmentDistanceM(p, s.a, s.b, distance) <= RouteMatch.toleranceM) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /// Metres between the points added along a long segment, so a simplified
@@ -65,9 +106,10 @@ List<LatLng> _densified(List<LatLng> points, DistanceCalculator distance) {
         (distance.distanceBetween(a.lat, a.lng, b.lat, b.lng) / _stepM).floor();
     for (var k = 1; k < steps; k++) {
       final t = k / steps;
+      final bLng = unwrapLongitude(b.lng, a.lng);
       out.add((
         lat: a.lat + (b.lat - a.lat) * t,
-        lng: a.lng + (b.lng - a.lng) * t,
+        lng: normaliseLongitude(a.lng + (bLng - a.lng) * t),
       ));
     }
     out.add(b);

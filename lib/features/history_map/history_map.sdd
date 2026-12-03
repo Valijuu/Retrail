@@ -119,6 +119,9 @@ Must:
     start and finish markers stay those of the whole selected ride. Only the selected ride's own extension is
     marked, never that of other follows. Without the followed ride's outline (not on the map, deleted) the whole line
     is drawn in the main colour.
+  The tap tolerance is `24` px, the route match `30` m: zoomed far in, a tap on the route a few metres beside the
+    best ride's line can select a follow; zoomed far out, an extension within `24` px of the route is the route's (known, #190).
+  The extension colour is its own token, matching no activity colour (near-black on the light map, near-white on the dark one).
   Tapping the card opens the ride detail as History does. Tapping empty map or the close control hides the card.
   The my-location button asks for location while the app is in use, never for Always and never for
     notifications. Granted: it shows the position, sets the pin there and shows the pin's whole circle, like a long

@@ -31,6 +31,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.mapTerrainGrid,
     required this.routeLineBlue,
     required this.routeLineHalo,
+    required this.routeExtension,
     required this.markerStartGreen,
     required this.scrim,
     required this.onMap,
@@ -57,6 +58,10 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color mapTerrainGrid;
   final Color routeLineBlue;
   final Color routeLineHalo;
+
+  /// A follow's stretch beyond its route on the History map: a near-black on
+  /// the light map, near-white on the dark one, so it matches no activity colour (#190).
+  final Color routeExtension;
   final Color markerStartGreen;
 
   /// Opaque black behind modal content: the fullscreen map dialog's backdrop,
@@ -90,6 +95,7 @@ class AppColors extends ThemeExtension<AppColors> {
     mapTerrainGrid: Color(0xFFCCE0CC),
     routeLineBlue: Color(0xFF2563EB),
     routeLineHalo: Color(0xFFFFFFFF),
+    routeExtension: Color(0xFF111827),
     markerStartGreen: Color(0xFF16A34A),
     scrim: Color(0xFF000000),
     onMap: Color(0xFFFFFFFF),
@@ -117,6 +123,7 @@ class AppColors extends ThemeExtension<AppColors> {
     mapTerrainGrid: Color(0xFF2C3A3A),
     routeLineBlue: Color(0xFF2563EB),
     routeLineHalo: Color(0xFFFFFFFF),
+    routeExtension: Color(0xFFF9FAFB),
     markerStartGreen: Color(0xFF16A34A),
     scrim: Color(0xFF000000),
     onMap: Color(0xFFFFFFFF),
@@ -145,6 +152,7 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? mapTerrainGrid,
     Color? routeLineBlue,
     Color? routeLineHalo,
+    Color? routeExtension,
     Color? markerStartGreen,
     Color? scrim,
     Color? onMap,
@@ -171,6 +179,7 @@ class AppColors extends ThemeExtension<AppColors> {
       mapTerrainGrid: mapTerrainGrid ?? this.mapTerrainGrid,
       routeLineBlue: routeLineBlue ?? this.routeLineBlue,
       routeLineHalo: routeLineHalo ?? this.routeLineHalo,
+      routeExtension: routeExtension ?? this.routeExtension,
       markerStartGreen: markerStartGreen ?? this.markerStartGreen,
       scrim: scrim ?? this.scrim,
       onMap: onMap ?? this.onMap,
@@ -226,6 +235,7 @@ class AppColors extends ThemeExtension<AppColors> {
       mapTerrainGrid: Color.lerp(mapTerrainGrid, other.mapTerrainGrid, t)!,
       routeLineBlue: Color.lerp(routeLineBlue, other.routeLineBlue, t)!,
       routeLineHalo: Color.lerp(routeLineHalo, other.routeLineHalo, t)!,
+      routeExtension: Color.lerp(routeExtension, other.routeExtension, t)!,
       markerStartGreen: Color.lerp(
         markerStartGreen,
         other.markerStartGreen,

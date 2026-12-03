@@ -116,4 +116,13 @@ void main() {
     expect(split.beyond, isEmpty);
     expect(split.onRoute, isEmpty);
   });
+
+  test('a follow across the antimeridian stays on a route that crosses it', () {
+    const across = [(lat: 0.0, lng: 179.999), (lat: 0.0, lng: -179.999)];
+
+    final split = splitOnRoute(across, across);
+
+    expect(split.beyond, isEmpty);
+    expect(split.onRoute.single.every((p) => p.lng.abs() > 179), isTrue);
+  });
 }

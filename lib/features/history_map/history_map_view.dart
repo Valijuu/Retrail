@@ -428,7 +428,11 @@ class _HistoryMapViewState extends ConsumerState<HistoryMapView> {
         : _highlightOf(ref.read(outlineStoreProvider), shown);
     final highlightBeyond = shown == null
         ? null
-        : _beyondOf(ref.read(outlineStoreProvider), shown);
+        : _beyondOf(
+            ref.read(outlineStoreProvider),
+            shown,
+            ref.read(overviewProvider).value?.rideIds.toSet(),
+          );
     final ends = shown == null
         ? null
         : _endsOf(ref.read(outlineStoreProvider), shown);
@@ -579,8 +583,11 @@ class _HistoryMapViewState extends ConsumerState<HistoryMapView> {
   /// The part of the tapped follow's line beyond the route it followed, as
   /// GeoJSON (#190); null for a ride that followed nothing, whose route is not
   /// on the map, or that stayed on the route. Computed once per pair.
-  String? _beyondOf(OutlineStore store, SelectedRide ride) {
+  String? _beyondOf(OutlineStore store, SelectedRide ride, Set<int>? onMap) {
     final followedId = ride.entry.ride.followedRideId;
+    if (followedId != null && onMap != null && !onMap.contains(followedId)) {
+      return null;
+    }
     final entry = store.cache[ride.entry.ride.rideId];
     final followed = followedId == null ? null : store.cache[followedId];
     if (entry == null ||

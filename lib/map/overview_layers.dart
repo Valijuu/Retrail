@@ -266,7 +266,7 @@ Future<void> addOverviewLayers(
       sourceId: overviewHighlightBeyondSource,
       layout: round,
       paint: {
-        'line-color': overviewHex(colors.routeLineBlue),
+        'line-color': overviewHex(colors.routeExtension),
         'line-width': _highlightWidth,
       },
     ),
