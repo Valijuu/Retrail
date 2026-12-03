@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:retrail/domain/turn_cues.dart';
 import 'package:retrail/navigation/navigation_clip.dart';
 import 'package:retrail/navigation/platform_navigation_clip_player.dart';
 import 'package:retrail/tracking/countdown_announcer.dart' show audioChannel;
@@ -51,19 +52,34 @@ void main() {
         isIos: false,
       );
 
-  test(
-    'prepare sets the audio context and caches every clip of the language',
-    () async {
-      await build('de').prepare();
+  test('prepare sets the audio context and caches the clips of the language, '
+      'without the turn clips', () async {
+    await build('de').prepare();
 
-      verify(() => player.setAudioContext(any())).called(1);
-      final paths =
-          verify(() => cache.loadAll(captureAny())).captured.single as List;
-      expect(paths, [
-        for (final id in navigationClipIds) navigationClipPath('de', id),
-      ]);
-    },
-  );
+    verify(() => player.setAudioContext(any())).called(1);
+    final paths =
+        verify(() => cache.loadAll(captureAny())).captured.single as List;
+    expect(paths, [
+      for (final id in navigationClipIds)
+        if (!turnClipIds.contains(id)) navigationClipPath('de', id),
+    ]);
+  });
+
+  test('prepare with turn hints on caches the turn clips too (#193)', () async {
+    await PlatformNavigationClipPlayer(
+      language: 'en',
+      turnHints: true,
+      player: player,
+      isIos: false,
+    ).prepare();
+
+    final paths =
+        verify(() => cache.loadAll(captureAny())).captured.single as List;
+    expect(paths, [
+      for (final id in navigationClipIds) navigationClipPath('en', id),
+    ]);
+    expect(paths, contains(navigationClipPath('en', 'turn_left_now')));
+  });
 
   test('prepare twice does the work once', () async {
     final p = build('en');

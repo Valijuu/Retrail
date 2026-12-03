@@ -8,9 +8,10 @@ import '../../domain/navigation_cues.dart';
 import '../../l10n/app_localizations.dart';
 import '../navigation_providers.dart';
 
-/// The chip under the ride map while announcements run: "Time comparison off"
+/// The chips under the ride map while announcements run: "Time comparison off"
 /// once it ended, "Distance only" when there is none (a loop, no best ride, or
-/// switched off); nothing while it runs or before the direction is decided.
+/// switched off); nothing while it runs or before the direction is decided. A
+/// second chip says the route is too coarse for turn hints (#193).
 class NavigationStatusChip extends ConsumerWidget {
   const NavigationStatusChip({super.key});
 
@@ -19,17 +20,39 @@ class NavigationStatusChip extends ConsumerWidget {
     final comparison = ref.watch(
       navigationControllerProvider.select((s) => s.comparison),
     );
+    final coarse = ref.watch(
+      navigationControllerProvider.select((s) => s.turnsTooCoarse),
+    );
+    final l10n = AppLocalizations.of(context);
     final label = switch (comparison) {
-      TimeComparison.off => AppLocalizations.of(context).navigationChipTimeOff,
-      TimeComparison.unavailable => AppLocalizations.of(
-        context,
-      ).navigationChipDistanceOnly,
+      TimeComparison.off => l10n.navigationChipTimeOff,
+      TimeComparison.unavailable => l10n.navigationChipDistanceOnly,
       _ => null,
     };
-    if (label == null) return const SizedBox.shrink();
+    if (label == null && !coarse) return const SizedBox.shrink();
+    return Wrap(
+      spacing: 6,
+      children: [
+        if (label != null) _Chip(const ValueKey('navigation-chip'), label),
+        if (coarse)
+          _Chip(
+            const ValueKey('navigation-coarse-chip'),
+            l10n.navigationChipTurnsCoarse,
+          ),
+      ],
+    );
+  }
+}
+
+class _Chip extends StatelessWidget {
+  const _Chip(Key key, this.label) : super(key: key);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
     final colors = context.colors;
     return Container(
-      key: const ValueKey('navigation-chip'),
       margin: const EdgeInsets.only(top: 6),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       decoration: BoxDecoration(

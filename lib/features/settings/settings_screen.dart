@@ -42,6 +42,8 @@ class SettingsScreen extends ConsumerWidget {
         false;
     final bestTime =
         ref.watch(navigationBestTimeEnabledProvider).asData?.value ?? true;
+    final turnHints =
+        ref.watch(navigationTurnHintsEnabledProvider).asData?.value ?? false;
     final notificationsOk =
         ref.watch(notificationPermissionProvider).asData?.value ?? true;
 
@@ -97,6 +99,13 @@ class SettingsScreen extends ConsumerWidget {
                   label: l10n.settingsNavigationBestLabel,
                   value: bestTime,
                   onChanged: controller.setNavigationBestTime,
+                  enabled: announce && notificationsOk,
+                ),
+                SettingsSwitchRow(
+                  icon: Icons.turn_right_outlined,
+                  label: l10n.settingsNavigationTurnsLabel,
+                  value: turnHints,
+                  onChanged: controller.setNavigationTurnHints,
                   enabled: announce && notificationsOk,
                 ),
                 const SizedBox(height: 16),

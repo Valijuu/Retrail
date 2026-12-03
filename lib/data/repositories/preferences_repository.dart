@@ -33,6 +33,7 @@ class PreferencesRepository {
   static const _kCountdownCueEnabled = 'countdown_cue_enabled';
   static const _kNavigationAnnouncements = 'navigation_announcements_enabled';
   static const _kNavigationBestTime = 'navigation_best_time_enabled';
+  static const _kNavigationTurnHints = 'navigation_turn_hints_enabled';
   static const _kHistoryView = 'history_view';
   static const _kHistoryMapMode = 'history_map_mode';
 
@@ -146,6 +147,19 @@ class PreferencesRepository {
 
   Future<void> setNavigationBestTimeEnabled(bool enabled) async {
     await _prefs.setBool(_kNavigationBestTime, enabled);
+    _notify();
+  }
+
+  /// Spoken turn hints inside the navigation announcements (#193). Off by
+  /// default; only meaningful while the announcements are on.
+  Stream<bool> get navigationTurnHintsEnabled =>
+      _watch(() => navigationTurnHintsEnabledNow);
+
+  bool get navigationTurnHintsEnabledNow =>
+      _prefs.getBool(_kNavigationTurnHints) ?? false;
+
+  Future<void> setNavigationTurnHintsEnabled(bool enabled) async {
+    await _prefs.setBool(_kNavigationTurnHints, enabled);
     _notify();
   }
 

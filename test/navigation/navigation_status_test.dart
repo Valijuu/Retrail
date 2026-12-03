@@ -66,6 +66,37 @@ void main() {
     expect(find.byKey(const ValueKey('navigation-chip')), findsNothing);
   });
 
+  testWidgets('a route too coarse for turns shows its own chip (#193)', (
+    tester,
+  ) async {
+    final c = await pump(tester);
+
+    c.set(const NavigationState(turnsTooCoarse: true));
+    await tester.pump();
+
+    expect(
+      find.byKey(const ValueKey('navigation-coarse-chip')),
+      findsOneWidget,
+    );
+    expect(find.text('No turn hints: route too coarse'), findsOneWidget);
+    expect(find.byKey(const ValueKey('navigation-chip')), findsNothing);
+  });
+
+  testWidgets('both chips together, in German too', (tester) async {
+    final c = await pump(tester, locale: const Locale('de'));
+
+    c.set(
+      const NavigationState(
+        comparison: TimeComparison.unavailable,
+        turnsTooCoarse: true,
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Nur Entfernung'), findsOneWidget);
+    expect(find.text('Keine Abbiegehinweise: Strecke zu grob'), findsOneWidget);
+  });
+
   testWidgets('"Distance only" when there is no comparison', (tester) async {
     final c = await pump(tester);
 

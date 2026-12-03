@@ -61,7 +61,10 @@ Must:
     route too coarse".
   The turn clips are the sentences `turn_<kind>_<100|50|30|now>` for slight left, left, sharp left, slight right,
     right, sharp right and U-turn: `28` per language. They are cached with the others when the session starts,
-    but only when the turn switch is on.
+    but only when the turn switch is on. The session asks for the turns with @NavigationSession's `turnsFor` (the
+    controller passes it only when the switch is on) and feeds @TurnCuePlanner the metres done that
+    @NavigationCuePlanner counted; a fix the planner did not use makes the turn planner skip, so nothing is spoken late.
+    The controller gives the fix's speed as the pace.
 
 Must not:
   Change the follow progress, the recorded track or the countdown.

@@ -254,6 +254,11 @@ class NavigationCuePlanner {
   /// fast): cues computed before it are no longer true.
   bool lastUpdateJumped = false;
 
+  /// The metres done in the direction of travel at the last [update], or null
+  /// when that fix was not used (off the route, poor, old, finished): what the
+  /// turn hints (#193) need to follow the same progress.
+  double? lastDoneM;
+
   /// The ride resumed after a pause: the next fix is a jump without the speed
   /// check, so a mark reached during the pause is not announced.
   void resumed() => _resumed = true;
@@ -261,6 +266,7 @@ class NavigationCuePlanner {
   /// The cues due after [frame]; empty when nothing is sure or due.
   List<NavigationCue> update(NavigationFrame frame) {
     lastUpdateJumped = false;
+    lastDoneM = null;
     if (_finished || !_usable(frame)) return const [];
     final progress = frame.progress;
     _routeChange.fixAt(frame.atMs);
@@ -272,6 +278,7 @@ class NavigationCuePlanner {
     final doneM = lapFromStart
         ? _lapDoneM(progress.alongM)
         : routeLengthM - progress.remainingM;
+    lastDoneM = doneM;
     if (_direction != null && frame.direction != _direction) _flipped();
     _direction = frame.direction;
     final furthestM = _furthestM;

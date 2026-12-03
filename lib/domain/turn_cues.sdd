@@ -25,6 +25,7 @@ Must:
   Two turns less than `40` m apart: the second gets only its "now" hint.
   Silent while the direction is undecided, before the route is joined, while the fix is poor or old, while off the
     route and after the finish; the same silence rules as @NavigationCuePlanner.
+  On a loop the hints run only when it was joined at its start (one lap), as the time comparison does.
   Left and right are those of the direction of travel, taken from the turns of the oriented track; when the follow
     flips direction the turns are read again.
 

@@ -93,6 +93,11 @@ final navigationBestTimeEnabledProvider = StreamProvider<bool>(
   (ref) => ref.watch(preferencesRepositoryProvider).navigationBestTimeEnabled,
 );
 
+/// Whether the navigation announcements speak the turns of the route (#193).
+final navigationTurnHintsEnabledProvider = StreamProvider<bool>(
+  (ref) => ref.watch(preferencesRepositoryProvider).navigationTurnHintsEnabled,
+);
+
 /// Thin testable seam over the preference writers (mirrors `SettingsViewModel`).
 /// DataStore stays the single source of truth — the screen reads the live
 /// providers and the controller only writes back.
@@ -121,6 +126,9 @@ class SettingsController {
 
   Future<void> setNavigationBestTime(bool enabled) =>
       _prefs.setNavigationBestTimeEnabled(enabled);
+
+  Future<void> setNavigationTurnHints(bool enabled) =>
+      _prefs.setNavigationTurnHintsEnabled(enabled);
 }
 
 final settingsControllerProvider = Provider<SettingsController>(

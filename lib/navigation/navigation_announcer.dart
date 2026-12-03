@@ -19,8 +19,11 @@ abstract interface class NavigationClipPlayer {
 /// A cue waiting longer than this is stale and dropped.
 const int navigationCueMaxWaitMs = 10000;
 
+/// A turn hint is time-critical: waiting longer than this makes it stale.
+const int navigationTurnMaxWaitMs = 3000;
+
 /// Speaks [NavigationCue]s one after the other (#166): distance cues first,
-/// then time, then route (in [NavigationCueKind] order); a newer cue of the same kind replaces one still
+/// then time, then route (in [NavigationCueKind] order, a turn hint before all of them); a newer cue of the same kind replaces one still
 /// waiting; a cue that waited too long is dropped; a clip that cannot play ends
 /// its cue silently and is logged.
 class NavigationAnnouncer {
@@ -97,7 +100,10 @@ class NavigationAnnouncer {
   Future<void> _drain() async {
     while (_waiting.isNotEmpty && !_stopped) {
       final entry = _waiting.removeAt(0);
-      if (nowMs() - entry.atMs > navigationCueMaxWaitMs) {
+      final maxWaitMs = entry.cue.kind == NavigationCueKind.turn
+          ? navigationTurnMaxWaitMs
+          : navigationCueMaxWaitMs;
+      if (nowMs() - entry.atMs > maxWaitMs) {
         trace('dropped stale ${entry.cue.clips.join('+')}');
         continue;
       }

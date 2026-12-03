@@ -6,6 +6,7 @@ import 'package:retrail/domain/follow_direction.dart';
 import 'package:retrail/domain/navigation_cues.dart';
 import 'package:retrail/domain/route_group.dart';
 import 'package:retrail/domain/route_progress.dart';
+import 'package:retrail/domain/turn_hints.dart';
 import 'package:retrail/navigation/navigation_announcer.dart';
 import 'package:retrail/navigation/navigation_session.dart';
 
@@ -57,14 +58,17 @@ void main() {
     changed = 0;
   });
 
-  NavigationSession session(Future<List<BestCandidate>> candidates) =>
-      NavigationSession(
-        routeLengthM: _length,
-        isLoop: false,
-        announcer: NavigationAnnouncer(player: player, nowMs: () => 0),
-        candidates: candidates,
-        onChanged: () => changed++,
-      );
+  NavigationSession session(
+    Future<List<BestCandidate>> candidates, {
+    Future<List<Turn>?> Function(FollowDirection)? turnsFor,
+  }) => NavigationSession(
+    routeLengthM: _length,
+    isLoop: false,
+    announcer: NavigationAnnouncer(player: player, nowMs: () => 0),
+    candidates: candidates,
+    turnsFor: turnsFor,
+    onChanged: () => changed++,
+  );
 
   void fix(
     NavigationSession s,
@@ -72,12 +76,14 @@ void main() {
     FollowDirection direction = FollowDirection.forward,
     int? atMs,
     int fixAgeMs = 0,
+    double speedMps = 5,
   }) => s.onFix(
     progress: _at(along),
     direction: direction,
     atMs: atMs ?? (along * 100).round(),
     fixAgeMs: fixAgeMs,
     accuracyM: 5,
+    speedMps: speedMps,
   );
 
   test('the player is readied when the session starts', () async {
@@ -234,6 +240,101 @@ void main() {
       loopFix(s, 2010, 810);
 
       expect(s.timeComparison, TimeComparison.unavailable);
+    });
+  });
+
+  group('turn hints (#193)', () {
+    const turn = Turn(alongM: 3000, kind: TurnKind.right, angleDeg: 90);
+
+    test(
+      'the turns are found once the direction is decided and spoken',
+      () async {
+        final asked = <FollowDirection>[];
+        final s = session(
+          Future.value(const []),
+          turnsFor: (direction) async {
+            asked.add(direction);
+            return [turn];
+          },
+        );
+        await s.loaded;
+
+        fix(s, 2900);
+        await pumpEventQueue();
+        fix(s, 2940);
+        fix(s, 2952);
+        fix(s, 2992);
+        await s.announcer.idle;
+
+        expect(asked, [FollowDirection.forward]);
+        expect(player.played, ['turn_right_50', 'turn_right_now']);
+      },
+    );
+
+    test('without turnsFor the turns are silent', () async {
+      final s = session(Future.value(const []));
+      await s.loaded;
+
+      for (final along in [2900.0, 2940.0, 2948.0, 2992.0]) {
+        fix(s, along);
+      }
+      await s.announcer.idle;
+
+      expect(player.played, isEmpty);
+    });
+
+    test('a route too coarse: no turn cues, and the screen is told', () async {
+      final s = session(
+        Future.value(const []),
+        turnsFor: (direction) async => null,
+      );
+      await s.loaded;
+
+      fix(s, 2900);
+      await pumpEventQueue();
+
+      expect(s.turnsTooCoarse, isTrue);
+      expect(changed, greaterThan(1));
+      fix(s, 2948);
+      fix(s, 2992);
+      await s.announcer.idle;
+      expect(player.played, isEmpty);
+    });
+
+    test('a flip of direction finds the turns again', () async {
+      final asked = <FollowDirection>[];
+      final s = session(
+        Future.value(const []),
+        turnsFor: (direction) async {
+          asked.add(direction);
+          return const [];
+        },
+      );
+      await s.loaded;
+
+      fix(s, 1000);
+      await pumpEventQueue();
+      fix(s, 1010, direction: FollowDirection.reverse);
+      await pumpEventQueue();
+
+      expect(asked, [FollowDirection.forward, FollowDirection.reverse]);
+    });
+
+    test('a fix the planner does not use does not bring a hint late', () async {
+      final s = session(
+        Future.value(const []),
+        turnsFor: (direction) async => [turn],
+      );
+      await s.loaded;
+      fix(s, 2900);
+      await pumpEventQueue();
+      fix(s, 2940);
+
+      fix(s, 2948, fixAgeMs: 20000); // too old: not used
+      fix(s, 2952);
+      await s.announcer.idle;
+
+      expect(player.played, isEmpty);
     });
   });
 }

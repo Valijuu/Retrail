@@ -123,6 +123,17 @@ void main() {
     });
   });
 
+  group('navigation turn hints switch (#193)', () {
+    test('is off by default and persists on', () async {
+      final prefs = await build();
+      expect(prefs.navigationTurnHintsEnabledNow, isFalse);
+      final future = prefs.navigationTurnHintsEnabled.take(2).toList();
+      await Future<void>.delayed(Duration.zero);
+      await prefs.setNavigationTurnHintsEnabled(true);
+      expect(await future, [false, true]);
+    });
+  });
+
   // Issue #134: on iOS the app container path changes with an update, so a
   // stored absolute photo path pointed nowhere and the avatar went black.
   group('profile photo paths (#134)', () {

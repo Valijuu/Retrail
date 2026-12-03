@@ -7,8 +7,11 @@ import '../data/db/ride_with_trackpoints.dart';
 import '../data/repositories/data_providers.dart';
 import '../domain/best_splits.dart';
 import '../domain/distance_calculator.dart';
+import '../domain/follow_direction.dart';
+import '../domain/heading.dart' show LatLng;
 import '../domain/navigation_cues.dart';
 import '../domain/route_progress.dart';
+import '../domain/turn_hints.dart';
 import '../features/follow/route_follow_providers.dart';
 import '../features/settings/settings_providers.dart';
 import '../tracking/tracking_providers.dart';
@@ -20,7 +23,12 @@ import 'platform_navigation_clip_player.dart';
 
 /// What the follow screen shows about the announcements (#166).
 class NavigationState {
-  const NavigationState({this.comparison, this.offReason, this.endedCount = 0});
+  const NavigationState({
+    this.comparison,
+    this.offReason,
+    this.endedCount = 0,
+    this.turnsTooCoarse = false,
+  });
 
   /// The time comparison's state; null while no announcements run or the
   /// direction is not decided yet.
@@ -32,13 +40,21 @@ class NavigationState {
   /// How many times the comparison ended; the screen shows its snack bar when
   /// this goes up.
   final int endedCount;
+
+  /// The route has more than 50 m between points: no turn hints (#193).
+  final bool turnsTooCoarse;
 }
 
 /// The player of one language's clips; overridden in tests.
 final navigationClipPlayerFactoryProvider =
     Provider<NavigationClipPlayer Function(String language)>(
       (ref) =>
-          (language) => PlatformNavigationClipPlayer(language: language),
+          (language) => PlatformNavigationClipPlayer(
+            language: language,
+            turnHints: ref
+                .read(preferencesRepositoryProvider)
+                .navigationTurnHintsEnabledNow,
+          ),
     );
 
 /// The clock a cue's age is measured on; overridden in tests.
@@ -71,6 +87,18 @@ Future<List<BestCandidate>> candidatesOffIsolate(
   int originalId,
   RouteTrack track,
 ) => Isolate.run(() => bestCandidatesOf(group, originalId, track));
+
+/// The turns of [points] ridden in [direction], off the UI isolate: a long
+/// route is thousands of points. Top-level for the same reason as
+/// [candidatesOffIsolate]. Null when the route is too coarse.
+Future<List<Turn>?> turnsOffIsolate(
+  List<LatLng> points,
+  FollowDirection direction,
+) => Isolate.run(
+  () => turnsOf(
+    direction == FollowDirection.reverse ? points.reversed.toList() : points,
+  ),
+);
 
 /// Whether the platform allows the announcements to run (Android: the
 /// notification permission, which keeps the recording service alive). True
@@ -172,6 +200,7 @@ class NavigationController extends Notifier<NavigationState> {
       atMs: (fix.elapsedRealtimeNanos - origin - _pausedNanos) ~/ _nanosPerMs,
       fixAgeMs: (nowNanos - fix.elapsedRealtimeNanos) ~/ 1000000,
       accuracyM: fix.accuracy,
+      speedMps: fix.speed,
       fromStartM: follow.track.isLoop
           ? _distance.distanceBetween(
               fix.latitude,
@@ -205,6 +234,9 @@ class NavigationController extends Notifier<NavigationState> {
       candidates: compare
           ? ref.read(navigationCandidatesProvider)(originalId, track)
           : Future.value(const []),
+      turnsFor: prefs.navigationTurnHintsEnabledNow
+          ? (direction) => turnsOffIsolate(track.points, direction)
+          : null,
       onChanged: _publish,
       trace: _trace,
     );
@@ -229,6 +261,7 @@ class NavigationController extends Notifier<NavigationState> {
       comparison: _comparisonSwitchedOff ? null : session.timeComparison,
       offReason: reason,
       endedCount: state.endedCount + (endedNow ? 1 : 0),
+      turnsTooCoarse: session.turnsTooCoarse,
     );
   }
 
@@ -244,7 +277,7 @@ class NavigationController extends Notifier<NavigationState> {
     if (_pausedSinceNanos != null) {
       _pausedSinceNanos = ref.read(followNowNanosProvider)();
     }
-    if (!_disposed && state.comparison != null) {
+    if (!_disposed && (state.comparison != null || state.turnsTooCoarse)) {
       state = NavigationState(endedCount: state.endedCount);
     }
   }

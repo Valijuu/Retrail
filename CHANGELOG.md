@@ -20,6 +20,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions as in
 - Routes: search the saved routes by title and filter them by activity, year and month they were saved, or sort them by length (#169).
 - Routes: GPX files from WhatsApp and other apps that send them as plain XML or "any file" now offer Retrail (#169).
 - Navigation announcements: when you follow a saved route with recording, the app says how far is left, and how many seconds faster or slower you are than your best ride on that route. Switch it on in Settings; the comparison with the best ride has its own switch (#166). On a round, the comparison works when you start at its start.
+- Navigation announcements: spoken turn hints ("in fifty metres, turn left", "turn left now") while you follow a saved route with recording. Switch it on in Settings under the announcements; it is off by default. Routes with long gaps between points get no hints and say so on the follow screen (#193).
 
 ### Changed
 - iOS: the app needs iOS 16.0 or newer (before: iOS 15), because opening GPX files with Retrail needs it (#185).

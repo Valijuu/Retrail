@@ -64,6 +64,10 @@ class TurnCuePlanner {
     _previousM = null;
   }
 
+  /// A fix that cannot be used (off the route, poor, old): what was crossed
+  /// meanwhile is not announced late.
+  void skip() => _previousM = null;
+
   /// The cues due at [doneM], the metres done so far. [speedMps] is the
   /// rider's pace. An unusable fix (off the route, poor, old) says nothing;
   /// after a [jumped] fix (gap, rejoin, pause, too fast) no advance hint is

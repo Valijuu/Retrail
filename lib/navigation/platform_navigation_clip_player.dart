@@ -4,6 +4,7 @@ import 'dart:io' show Platform;
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/services.dart';
 
+import '../domain/turn_cues.dart' show turnClipIds;
 import '../tracking/countdown_announcer.dart'
     show audioChannel, speechAudioContext;
 import 'navigation_announcer.dart';
@@ -18,6 +19,7 @@ const Duration navigationClipMaxLength = Duration(seconds: 15);
 class PlatformNavigationClipPlayer implements NavigationClipPlayer {
   PlatformNavigationClipPlayer({
     required this.language,
+    this.turnHints = false,
     AudioPlayer? player,
     this.channel = audioChannel,
     bool? isIos,
@@ -26,6 +28,9 @@ class PlatformNavigationClipPlayer implements NavigationClipPlayer {
 
   /// `de` or `en`, fixed for the ride.
   final String language;
+
+  /// Whether the turn clips are copied out of the bundle in [prepare] too.
+  final bool turnHints;
   final MethodChannel channel;
   final AudioPlayer _player;
   final bool _isIos;
@@ -49,7 +54,8 @@ class PlatformNavigationClipPlayer implements NavigationClipPlayer {
     try {
       await _player.audioCache.loadAll([
         for (final clip in navigationClipIds)
-          navigationClipPath(language, clip),
+          if (turnHints || !turnClipIds.contains(clip))
+            navigationClipPath(language, clip),
       ]);
     } catch (_) {}
   }

@@ -46,6 +46,8 @@ class _FakePlayer implements NavigationClipPlayer {
   Future<void> dispose() async => disposes++;
 }
 
+NavigationCue _turn(String clip) =>
+    NavigationCue(NavigationCueKind.turn, [clip]);
 NavigationCue _distance(String clip) =>
     NavigationCue(NavigationCueKind.distance, [clip]);
 NavigationCue _time(String clip) =>
@@ -119,6 +121,62 @@ void main() {
     await announcer.idle;
 
     expect(player.played, ['remaining_500', 'behind_10']);
+  });
+
+  test(
+    'a turn hint goes before distance, time and route cues (#193)',
+    () async {
+      player.holdClips = true;
+      announcer.enqueue(_distance('remaining_500'));
+      announcer.enqueue(_time('behind_10'));
+      announcer.enqueue(_route('route_back'));
+      announcer.enqueue(_turn('turn_right_50'));
+      player.finishClip();
+      await Future<void>.delayed(Duration.zero);
+      player.finishClip();
+      await Future<void>.delayed(Duration.zero);
+      player.finishClip();
+      await Future<void>.delayed(Duration.zero);
+      player.finishClip();
+      await announcer.idle;
+
+      expect(player.played, [
+        'remaining_500',
+        'turn_right_50',
+        'behind_10',
+        'route_back',
+      ]);
+    },
+  );
+
+  test(
+    'a turn hint that waited more than 3 s is dropped, other cues stay',
+    () async {
+      player.holdClips = true;
+      announcer.enqueue(_distance('remaining_500'));
+      announcer.enqueue(_turn('turn_right_50'));
+      announcer.enqueue(_time('behind_10'));
+      nowMs = 3001;
+      player.finishClip();
+      await Future<void>.delayed(Duration.zero);
+      player.finishClip();
+      await announcer.idle;
+
+      expect(player.played, ['remaining_500', 'behind_10']);
+    },
+  );
+
+  test('a turn hint that waited exactly 3 s still plays', () async {
+    player.holdClips = true;
+    announcer.enqueue(_distance('remaining_500'));
+    announcer.enqueue(_turn('turn_right_now'));
+    nowMs = 3000;
+    player.finishClip();
+    await Future<void>.delayed(Duration.zero);
+    player.finishClip();
+    await announcer.idle;
+
+    expect(player.played, ['remaining_500', 'turn_right_now']);
   });
 
   test('a newer cue of the same kind replaces the one still waiting', () async {

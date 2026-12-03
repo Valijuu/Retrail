@@ -58,7 +58,9 @@ void main() {
     // The language option is shown in English before switching.
     expect(find.text('Deutsch'), findsOneWidget);
 
-    // Switch the app language to German.
+    // Switch the app language to German (the list is longer than the screen).
+    await tester.ensureVisible(find.text('Deutsch'));
+    await tester.pump();
     await tester.tap(find.text('Deutsch'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));

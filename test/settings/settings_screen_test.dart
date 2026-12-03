@@ -31,6 +31,9 @@ class FakeSettingsController extends SettingsController {
   @override
   Future<void> setNavigationBestTime(bool enabled) async =>
       calls.add('best:$enabled');
+  @override
+  Future<void> setNavigationTurnHints(bool enabled) async =>
+      calls.add('turns:$enabled');
 }
 
 class _Notifications implements NotificationPermissionSource {
@@ -67,6 +70,7 @@ void main() {
     bool countdownCue = true,
     bool announce = false,
     bool bestTime = true,
+    bool turnHints = false,
     _Notifications? notifications,
     Locale locale = const Locale('en'),
   }) async {
@@ -91,6 +95,9 @@ void main() {
           ),
           navigationBestTimeEnabledProvider.overrideWith(
             (ref) => Stream.value(bestTime),
+          ),
+          navigationTurnHintsEnabledProvider.overrideWith(
+            (ref) => Stream.value(turnHints),
           ),
           notificationPermissionSourceProvider.overrideWithValue(
             notifications ?? _Notifications(),
@@ -211,6 +218,28 @@ void main() {
       expect(find.text('Compare with best ride'), findsOneWidget);
       expect(switchAt(tester, 1).value, isFalse);
       expect(switchAt(tester, 2).value, isFalse);
+      expect(find.text('Announce turns'), findsOneWidget);
+      expect(switchAt(tester, 3).value, isFalse);
+    });
+
+    testWidgets('the turn switch is greyed out while announcing is off', (
+      tester,
+    ) async {
+      await pump(tester, turnHints: true);
+
+      await tester.tap(find.text('Announce turns'));
+
+      expect(switchAt(tester, 3).onChanged, isNull);
+      expect(controller.calls, isNot(contains('turns:false')));
+    });
+
+    testWidgets('the turn switch works while announcing is on, also with the '
+        'best-ride switch off', (tester) async {
+      await pump(tester, announce: true, bestTime: false);
+
+      await tester.tap(find.text('Announce turns'));
+
+      expect(controller.calls, contains('turns:true'));
     });
 
     testWidgets('is explained in German too', (tester) async {
@@ -218,6 +247,7 @@ void main() {
 
       expect(find.text('Navigation ansagen'), findsOneWidget);
       expect(find.text('Mit Bestzeit vergleichen'), findsOneWidget);
+      expect(find.text('Abbiegen ansagen'), findsOneWidget);
     });
 
     testWidgets('the main switch saves', (tester) async {

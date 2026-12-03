@@ -4,6 +4,8 @@ import '../domain/best_splits.dart';
 import '../domain/follow_direction.dart';
 import '../domain/navigation_cues.dart';
 import '../domain/route_progress.dart';
+import '../domain/turn_cues.dart';
+import '../domain/turn_hints.dart';
 import 'navigation_announcer.dart';
 
 /// The announcements of one recorded follow (#166): feeds each fix to the
@@ -15,6 +17,7 @@ class NavigationSession {
     required this.isLoop,
     required this.announcer,
     required Future<List<BestCandidate>> candidates,
+    this.turnsFor,
     this.onChanged,
     this.trace,
   }) {
@@ -29,6 +32,15 @@ class NavigationSession {
 
   final double routeLengthM;
   final bool isLoop;
+
+  /// Finds the turns of the route in a direction (off the UI isolate), or null
+  /// when the route is too coarse; null here means turn hints are off (#193).
+  final Future<List<Turn>?> Function(FollowDirection direction)? turnsFor;
+  final TurnCuePlanner _turnPlanner = TurnCuePlanner(const []);
+  FollowDirection? _turnsDirection;
+
+  /// The route has more than `50` m between points: no turn hints (#193).
+  bool turnsTooCoarse = false;
 
   /// How far from the route's start the rider joined (the first fix on it).
   double? _joinFromStartM;
@@ -62,6 +74,7 @@ class NavigationSession {
     required int fixAgeMs,
     required double accuracyM,
     double? fromStartM,
+    double speedMps = 0,
   }) {
     if (_joinFromStartM == null &&
         fromStartM != null &&
@@ -116,6 +129,7 @@ class NavigationSession {
     );
     if (planner.lastUpdateJumped) announcer.clear();
     cues.forEach(announcer.enqueue);
+    _turnHints(planner, direction, speedMps);
     if (before != (planner.timeComparison, planner.timeOffReason)) {
       trace?.call(
         'time comparison ${planner.timeComparison.name} '
@@ -123,6 +137,46 @@ class NavigationSession {
       );
       onChanged?.call();
     }
+  }
+
+  /// Finds the turns when the direction is first decided and again when it
+  /// flips, then speaks them as the rider comes to them (#193).
+  void _turnHints(
+    NavigationCuePlanner planner,
+    FollowDirection direction,
+    double speedMps,
+  ) {
+    final turnsFor = this.turnsFor;
+    if (turnsFor == null || direction == FollowDirection.undecided) return;
+    // A loop is one lap only when joined at its start, as for the time comparison.
+    if (isLoop && !planner.lapFromStart) return;
+    if (direction != _turnsDirection) {
+      _turnsDirection = direction;
+      _turnPlanner.setTurns(const []);
+      turnsFor(direction).then((turns) {
+        if (_turnsDirection != direction) return;
+        final coarse = turns == null;
+        _turnPlanner.setTurns(turns ?? const []);
+        if (coarse != turnsTooCoarse) {
+          turnsTooCoarse = coarse;
+          onChanged?.call();
+        }
+        trace?.call('turns: ${turns?.length ?? 'too coarse'}');
+      }, onError: (Object _) {});
+    }
+    final doneM = planner.lastDoneM;
+    if (doneM == null) {
+      _turnPlanner.skip();
+      return;
+    }
+    _turnPlanner
+        .update(
+          doneM: doneM,
+          speedMps: speedMps,
+          usable: true,
+          jumped: planner.lastUpdateJumped,
+        )
+        .forEach(announcer.enqueue);
   }
 
   /// The ride paused: what is queued was computed before it and is dropped.
