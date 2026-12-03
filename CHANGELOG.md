@@ -22,10 +22,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions as in
 
 ### Changed
 - iOS: the app needs iOS 16.0 or newer (before: iOS 15), because opening GPX files with Retrail needs it (#185).
-
-### Changed
 - Recorded lines follow bends more closely while you are moving: a point is stored about every 3 m instead of 8 m (#176).
-- Countdown: the spoken 5 now comes on time, like the other numbers (#191).
 
 ### Fixed
 - Countdown: the spoken 5 now comes on time, like the other numbers (#191).
