@@ -20,6 +20,8 @@ References:
   /docs/specs/history/21-countdown-cue.md
   /lib/domain/navigation_cues.sdd
   /lib/domain/best_splits.sdd
+  /lib/domain/turn_hints.sdd
+  /lib/domain/turn_cues.sdd
   /lib/features/follow/follow.sdd
   /lib/tracking/tracking.sdd
   /lib/features/settings/settings.sdd
@@ -51,6 +53,15 @@ Must:
   On Android the announcer is silent while the notification permission is refused; on iOS it needs nothing.
   Fix age and accuracy are handed to the planner, which decides to stay silent (see @NavigationCuePlanner); the
     announcer adds no rule of its own about them.
+  Turn hints (#193): behind their own switch (settings, off by default, under the announcements switch and
+    independent of the best-ride switch) the session also speaks turn hints: `turn` cues come first in the queue
+    and wait at most `3` s (other cues `10` s); an advance hint that waited is dropped, never spoken late. A sentence that is playing runs out.
+  The turns are found once when the follow starts (and again after a flip of direction), off the UI isolate; a route
+    that is too coarse (@turnsOf gives `null`) gets none, and the follow screen shows the chip "no turn hints:
+    route too coarse".
+  The turn clips are the sentences `turn_<kind>_<100|50|30|now>` for slight left, left, sharp left, slight right,
+    right, sharp right and U-turn: `28` per language. They are cached with the others when the session starts,
+    but only when the turn switch is on.
 
 Must not:
   Change the follow progress, the recorded track or the countdown.

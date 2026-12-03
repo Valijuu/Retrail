@@ -1,0 +1,64 @@
+Spec: Turn hints
+
+Purpose:
+  The turns of a saved route found from its line alone: where the route bends to the left or right, how sharply,
+    and whether the route is too coarse to tell (#193). Pure; the spoken cues come from @TurnCuePlanner.
+
+Owns:
+  ./turn_hints.dart
+  /test/domain/turn_hints_test.dart
+
+References:
+  /docs/decisions/0003-navigation-announcements.md
+  /lib/domain/heading.sdd
+  /lib/domain/route_progress.sdd
+  /lib/domain/turn_cues.sdd
+
+Must:
+  @turnsOf takes the points of a route in the direction it is ridden (the oriented track: reversed when the follow
+    runs backwards, so left and right come from the direction of travel) and returns the turns in order of
+    distance along it, or `null` when the route is too coarse: any two consecutive points further than `50` m apart.
+  A turn has the metres along the route where it begins (`alongM`), its kind and its total heading change in
+    degrees (positive to the right).
+  The route is laid out again every `10` m along its line, so that a dense recording (about `3` m between points) and
+    a sparse planned route read alike; GPS jitter of a few metres does not make a turn.
+  The heading change at a sample is the difference between the heading of the `20` m after it and of the `20` m
+    before it. A turn is a stretch of samples whose heading change keeps the same sign and stays at or above
+    `35` degrees at some point; its angle is the heading change across the whole stretch.
+  A stretch longer than `60` m (a long soft bend) counts when its total angle is at least `60` degrees and is
+    announced once, at its start.
+  Kinds by the absolute angle: `35` to under `60` slight, `60` to under `120` normal, `120` to under `160` sharp,
+    `160` and more a U-turn (no side). Sides are left (negative) and right (positive).
+  Silent places: a turn within `40` m of the start or of the end of the route, and the join of a loop (its start and
+    end); a run of turns within `60` m of each other whose angles add up to more than `270` degrees in one
+    direction (a roundabout).
+  Never invents a turn: a straight line, however noisy within the GPS accuracy, returns none.
+
+Must not:
+  Know the map package, the database, the announcer or the follow state.
+
+Scenario: an L
+  Given a route that runs `500` m north and then `500` m east
+  When it is read in that direction
+  Then there is one right turn of about `90` degrees at `500` m, kind normal
+
+Scenario: ridden backwards
+  Given the same route read from its end
+  When the turns are found
+  Then the turn is a left turn at `500` m
+
+Scenario: a straight line with jitter
+  Given a straight route of `2` km with `3` m of jitter between points
+  When the turns are found
+  Then there are none
+
+Scenario: an import with `80` m between points
+  Given a planned route whose points lie `80` m apart
+  When the turns are found
+  Then the result is `null`
+
+Example:
+  `34` degrees: no turn; `35`: slight; `59` slight; `60` normal; `119` normal; `120` sharp; `159` sharp; `160` U-turn
+
+Tasks:
+  [ ] #193 EXACT tests and `turn_hints.dart`; thresholds tuned against the owner's real rides and the cue simulation.

@@ -1,0 +1,38 @@
+Spec: Turn cues
+
+Purpose:
+  When a turn of @turnsOf is spoken while the rider follows the route: the advance hint and the "now" hint (#193).
+
+Owns:
+  ./turn_cues.dart
+  /test/domain/turn_cues_test.dart
+
+References:
+  /docs/decisions/0003-navigation-announcements.md
+  /lib/domain/turn_hints.sdd
+  /lib/domain/navigation_cues.sdd
+
+Must:
+  @TurnCuePlanner takes the turns, the metres done along the route (as @NavigationCuePlanner sees them), the rider's pace
+    and whether the fix is usable, and gives cues of the kind `turn`; it keeps its own state.
+  The advance hint comes at `100`, `50` or `30` m before the turn: the pace times `8` s, kept between `30` and `100` m,
+    picks the largest of the three that fits (`75` m or more: `100`; `40` m or more: `50`; else `30`). The "now" hint
+    comes at `10` m before the turn. At most two sentences per turn.
+  A hint is spoken once. A turn whose advance point the rider passed in a jump (a GPS gap, a rejoin, a pause, too
+    fast) or while off the route is not announced late; the "now" hint still comes when the rider is within `10` m
+    of it on the route.
+  Two turns less than `40` m apart: the second gets only its "now" hint.
+  Silent while the direction is undecided, before the route is joined, while the fix is poor or old, while off the
+    route and after the finish; the same silence rules as @NavigationCuePlanner.
+  Left and right are those of the direction of travel, taken from the turns of the oriented track; when the follow
+    flips direction the turns are read again.
+
+Must not:
+  Speak a turn the rider has already passed; know sound, the queue or the screen.
+
+Example:
+  at `5` m/s: `8` s are `40` m: the advance hint is "in `50` m"; at `1.4` m/s: `11` m, kept at `30`: "in `30` m"; at `12`
+    m/s: `96` m: "in `100` m"
+
+Tasks:
+  [ ] #193 EXACT tests and `turn_cues.dart`.

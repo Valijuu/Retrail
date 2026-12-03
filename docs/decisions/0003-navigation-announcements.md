@@ -13,7 +13,9 @@ loops, pauses), and a wrong spoken value is worse than none.
 
 ## Decision
 
-- **Stage 1 only.** Remaining distance and time against the best ride, only while following a saved route
+- **Stage 1 and, since 2026-12-03, stage 2.** Stage 2 (#193) adds spoken turn hints found from the saved
+  route's own line: no routing service, no network, nothing leaves the phone (details below, under "Stage 2").
+  Stage 1 is: remaining distance and time against the best ride, only while following a saved route
   with recording. No turn-by-turn and no routing service, so no network, no cost and no new data leaves
   the phone.
 - **Silence unless sure.** Every doubt (off route, unknown direction, stale or poor fix, a missing clip)
@@ -79,3 +81,20 @@ ignores them.
   the position on the saved route already gives a fair comparison.
 - **Catching up skipped marks after a gap or shortcut.** A late announcement of a mark the rider has
   already passed is wrong information; silence is the rule.
+
+## Stage 2: turn hints (#193)
+
+The "no turn-by-turn" line of stage 1 ruled out a routing service. Turns found from the geometry of the saved
+route need none and keep the rules: silent unless sure, nothing off the phone, own switch (off by default).
+
+- **What is spoken:** left or right as slight, normal or sharp, and a U-turn. Not "straight on at a junction": the
+  saved route has no road network, so a junction is not in it. Roundabouts and the join of a loop are silent.
+- **When:** about `8` s ahead at the rider's pace (`100`, `50` or `30` m, whole sentences, so no free numbers), and
+  "now" at `10` m; at most two sentences per turn; they go first in the queue and expire after `3` s.
+- **Turns from the line:** the route is resampled every `10` m and the heading change over `20` m before and after
+  is read; `35`, `60`, `120` and `160` degrees divide slight, normal, sharp and U-turn (to be tuned on the owner's
+  rides and in the simulation). A route with more than `50` m between two points is too coarse: no hints, and the
+  screen says so.
+- **Acceptance:** no wrong side, no turn on a straight, at least `90` % of the real turns announced, checked in the
+  cue simulation and on the owner's real rides, plus an iOS device check, before the switch is released. A wrong
+  side is worse than a missing hint.
