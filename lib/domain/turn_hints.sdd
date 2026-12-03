@@ -69,5 +69,8 @@ Example:
 
 Tasks:
   [x] #193 EXACT tests and `turn_hints.dart`.
-  [ ] #193 Thresholds checked against the owner's real rides and the cue simulation.
+  [x] #193 Thresholds checked against nine of the owner's own rides (2026-12-03): all `20` turns of an independent
+    simplification (Douglas-Peucker `10` m, turns of `40` degrees or more) were found on the right side; the three
+    straight rides gave none. Only a zigzag in a `30` km ride was ambiguous (kinds differ between the directions).
+  [ ] #193 Device check on a real follow with the switch on.
   [ ] #194 Close opposite turns (under 70 m) and turns beside a U-turn are dropped.
