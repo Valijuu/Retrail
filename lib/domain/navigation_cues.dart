@@ -4,8 +4,9 @@ import 'best_splits.dart';
 import 'follow_direction.dart';
 import 'route_progress.dart';
 
-/// What a cue is about; the announcer plays distance cues before time cues.
-enum NavigationCueKind { distance, time, route }
+/// What a cue is about; the announcer plays them in this order: a turn first
+/// (it is time-critical), then distance, time and route cues.
+enum NavigationCueKind { turn, distance, time, route }
 
 /// One spoken cue: the clips to play one after the other.
 class NavigationCue {

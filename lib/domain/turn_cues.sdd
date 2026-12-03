@@ -18,7 +18,8 @@ Must:
   The advance hint comes at `100`, `50` or `30` m before the turn: the pace times `8` s, kept between `30` and `100` m,
     picks the largest of the three that fits (`75` m or more: `100`; `40` m or more: `50`; else `30`). The "now" hint
     comes at `10` m before the turn. At most two sentences per turn.
-  A hint is spoken once. A turn whose advance point the rider passed in a jump (a GPS gap, a rejoin, a pause, too
+  An advance hint comes when the rider crosses its distance on the way (the fix before was further away); a rider first
+    seen closer than that hears no advance hint. A hint is spoken once. A turn whose advance point the rider passed in a jump (a GPS gap, a rejoin, a pause, too
     fast) or while off the route is not announced late; the "now" hint still comes when the rider is within `10` m
     of it on the route.
   Two turns less than `40` m apart: the second gets only its "now" hint.
@@ -35,4 +36,4 @@ Example:
     m/s: `96` m: "in `100` m"
 
 Tasks:
-  [ ] #193 EXACT tests and `turn_cues.dart`.
+  [x] #193 EXACT tests and `turn_cues.dart` (the turn cue kind comes first in @NavigationCueKind).
