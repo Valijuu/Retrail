@@ -79,6 +79,14 @@ class NavigationAnnouncer {
       cue.kind == NavigationCueKind.turn &&
       cue.clips.any((clip) => clip.endsWith(turnNowClipSuffix));
 
+  /// Drops the waiting cues of [kind] (not the clip being played): the turns
+  /// of another direction no longer apply.
+  void dropWaiting(NavigationCueKind kind) {
+    final before = _waiting.length;
+    _waiting.removeWhere((entry) => entry.cue.kind == kind);
+    if (_waiting.length != before) trace('dropped waiting ${kind.name}');
+  }
+
   /// Readies the player; a failure is logged and the cues play anyway.
   Future<void> prepare() async {
     try {

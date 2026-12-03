@@ -110,8 +110,11 @@ CLIPS=(
 for row in "${CLIPS[@]}"; do
   IFS='|' read -r id de en <<<"$row"
   # SKIP_EXISTING=1 only makes the clips that are not there yet.
-  if [[ "${SKIP_EXISTING:-}" == 1 && -s "$OUT/de/$id.mp3" && -s "$OUT/en/$id.mp3" ]]; then continue; fi
-  synth de-DE-KatjaNeural de-DE "$OUT/de/$id.mp3" "$de"
-  synth en-GB-LibbyNeural en-GB "$OUT/en/$id.mp3" "$en"
+  if [[ "${SKIP_EXISTING:-}" != 1 || ! -s "$OUT/de/$id.mp3" ]]; then
+    synth de-DE-KatjaNeural de-DE "$OUT/de/$id.mp3" "$de"
+  fi
+  if [[ "${SKIP_EXISTING:-}" != 1 || ! -s "$OUT/en/$id.mp3" ]]; then
+    synth en-GB-LibbyNeural en-GB "$OUT/en/$id.mp3" "$en"
+  fi
 done
 echo "Clips written to $OUT"

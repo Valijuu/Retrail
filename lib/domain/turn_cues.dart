@@ -81,7 +81,9 @@ class TurnCuePlanner {
     bool jumped = false,
   }) {
     final previousM = _previousM;
-    _previousM = doneM;
+    // An unusable fix leaves no position: what was crossed meanwhile is not
+    // announced late.
+    _previousM = usable ? doneM : null;
     if (!usable) return const [];
     final cues = <NavigationCue>[];
     final advanceM = _advanceMarkFor(speedMps);

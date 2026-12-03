@@ -156,6 +156,7 @@ class NavigationSession {
     if (direction != _turnsDirection) {
       _turnsDirection = direction;
       _turnPlanner.setTurns(const []);
+      announcer.dropWaiting(NavigationCueKind.turn);
       final request = ++_turnsRequest;
       turnsFor(direction).then((turns) {
         if (request != _turnsRequest) return;

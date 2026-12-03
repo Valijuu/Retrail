@@ -243,4 +243,12 @@ void main() {
       expect(_clips(cues), ['turn_right_50']);
     });
   });
+
+  test('an unusable update forgets the position: no late advance', () {
+    final planner = TurnCuePlanner([_turn(500)]);
+    planner.update(doneM: 440, speedMps: 5, usable: true);
+    planner.update(doneM: 452, speedMps: 5, usable: false);
+
+    expect(planner.update(doneM: 460, speedMps: 5, usable: true), isEmpty);
+  });
 }
