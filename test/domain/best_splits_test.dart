@@ -343,4 +343,36 @@ void main() {
       expect(best?.rideId, 2);
     });
   });
+
+  group('bestSplitsFor — a loop compared from its start (#166)', () {
+    BestSplits? fromStart(List<AlongSample> samples) => bestSplitsFor(
+      isLoop: false,
+      fromStart: true,
+      direction: FollowDirection.forward,
+      routeLengthM: _routeLengthM,
+      candidates: [_ride(1, samples, original: true)],
+    );
+
+    test('a best ride that began at the start counts', () {
+      expect(
+        fromStart(const [
+          (alongM: 10, atMs: 0),
+          (alongM: 500, atMs: 50000),
+          (alongM: 1000, atMs: 100000),
+        ]),
+        isNotNull,
+      );
+    });
+
+    test('a best ride that began 200 m in does not', () {
+      expect(
+        fromStart(const [
+          (alongM: 200, atMs: 0),
+          (alongM: 500, atMs: 30000),
+          (alongM: 1000, atMs: 80000),
+        ]),
+        isNull,
+      );
+    });
+  });
 }

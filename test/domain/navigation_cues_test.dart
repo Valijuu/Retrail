@@ -265,6 +265,53 @@ void main() {
     });
   });
 
+  group('a loop compared from its start (#166)', () {
+    test('metres come from the position along the route, so the tracker '
+        'ending the lap early does not end it early here', () {
+      final planner = NavigationCuePlanner(
+        routeLengthM: 400,
+        isLoop: false,
+        lapFromStart: true,
+      );
+      RouteProgress at(double along, {double remaining = 0}) => RouteProgress(
+        alongM: along,
+        remainingM: remaining,
+        offsetM: 2,
+        isOffRoute: false,
+        isFinished: remaining == 0,
+        hasJoined: true,
+      );
+      NavigationFrame frame(RouteProgress p, int atMs) => NavigationFrame(
+        progress: p,
+        direction: FollowDirection.forward,
+        atMs: atMs,
+        routeTimeMs: atMs,
+        fixAgeMs: 0,
+        accuracyM: 5,
+      );
+
+      planner.update(frame(at(340, remaining: 60), 340000));
+      // The tracker already shows 0 left at 380 m of 400.
+      expect(
+        planner.update(frame(at(380), 341000)).expand((c) => c.clips),
+        isNot(contains('finish')),
+      );
+      expect(
+        planner.update(frame(at(397), 342000)).expand((c) => c.clips),
+        contains('finish'),
+      );
+    });
+  });
+
+  test('a finish reached in a jump carries no gap', () {
+    final rig = _Rig(6000, best: true)..at(5000, atMs: 500000);
+    // 40 s without a fix, then at the end: a jump.
+    expect(rig.at(6000, atMs: 545000, routeTimeMs: 545000), [
+      'finish',
+      'time_off',
+    ]);
+  });
+
   group('time against the best ride', () {
     test('every kilometre — the gap, with a best ride', () {
       final rig = _Rig(6000, best: true)..at(900);

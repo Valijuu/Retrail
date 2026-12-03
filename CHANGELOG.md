@@ -17,7 +17,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions as in
 - Routes: pick several GPX files at once (or open several) and choose which to save from a list. A ZIP of GPX files opens the same list (#169).
 - Routes: the saved routes are grouped by day like History, and a long press selects several to delete (#169).
 - Routes: GPX files from WhatsApp and other apps that send them as plain XML or "any file" now offer Retrail (#169).
-- Navigation announcements: when you follow a saved route with recording, the app says how far is left, and how many seconds faster or slower you are than your best ride on that route. Switch it on in Settings; the comparison with the best ride has its own switch (#166).
+- Navigation announcements: when you follow a saved route with recording, the app says how far is left, and how many seconds faster or slower you are than your best ride on that route. Switch it on in Settings; the comparison with the best ride has its own switch (#166). On a round, the comparison works when you start at its start.
 
 ### Changed
 - iOS: the app needs iOS 16.0 or newer (before: iOS 15), because opening GPX files with Retrail needs it (#185).

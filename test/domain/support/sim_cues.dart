@@ -189,8 +189,13 @@ CueRun runCues({
     return (n: p.n + e.n, e: p.e + e.e);
   }
 
+  // As NavigationSession: a loop joined within the finish radius of its start
+  // is compared like a line, one lap from the start, so its metres do not
+  // wrap at the start.
+  var loopCompared = false;
+
   double doneOf(double s, FollowDirection d) {
-    final w = route.wrap(s);
+    final w = loopCompared ? s.clamp(-lengthM, 2 * lengthM) : route.wrap(s);
     return d == FollowDirection.forward ? w : lengthM - w;
   }
 
@@ -228,6 +233,7 @@ CueRun runCues({
   var routeLeftSpoken = false;
   var flipped = false;
   var timeFair = fair && !route.isLoop;
+  double? joinFromStartM;
   for (var i = 0; i < rider.length; i++) {
     final f = rider[i];
     if (f.missing) continue;
@@ -244,17 +250,27 @@ CueRun runCues({
     }
     final p = tracker.progress;
     if (p == null) continue;
-    if (p.hasJoined) joinAt ??= i;
+    if (p.hasJoined && !p.isOffRoute && joinAt == null) {
+      joinAt = i;
+      joinFromStartM = dist(m, route.pointAt(0));
+    }
     final direction = tracker.direction;
     if (planner == null && direction != FollowDirection.undecided) {
+      loopCompared =
+          route.isLoop &&
+          joinFromStartM != null &&
+          joinFromStartM <= followFinishRadiusM;
+      if (loopCompared) timeFair = fair;
       planner = NavigationCuePlanner(
         routeLengthM: lengthM,
-        isLoop: route.isLoop,
+        isLoop: route.isLoop && !loopCompared,
+        lapFromStart: loopCompared,
         best: bestSplitsFor(
           direction: direction,
           routeLengthM: lengthM,
           candidates: candidates,
-          isLoop: route.isLoop,
+          isLoop: route.isLoop && !loopCompared,
+          fromStart: loopCompared,
         ),
       );
     }
@@ -281,7 +297,10 @@ CueRun runCues({
     }
     final way = turnAtMs == null || turned ? expected : _opposite(expected);
 
-    final trueDone = route.isLoop
+    // A loop compared from its start counts its lap from the start.
+    final trueDone = route.isLoop && loopCompared
+        ? doneOf(f.s, way).clamp(0.0, lengthM).toDouble()
+        : route.isLoop
         ? (f.s - rider[joinAt!].s).abs()
         : doneOf(f.s, way);
     final trueRemaining = (lengthM - trueDone).clamp(0.0, lengthM);
@@ -331,14 +350,16 @@ CueRun runCues({
         } else if (clip == timeOffClip && cue.clips.first == finishClip) {
           // The finish ends a comparison that still runs: once, with a best ride.
           // Not counted as the comparison ending on the way (mustEnd below).
-          if (best == null || route.isLoop || timeOffSpoken > 0) {
+          if (best == null ||
+              (route.isLoop && !loopCompared) ||
+              timeOffSpoken > 0) {
             run.fail(CueFailure.badTimeOff, '$where, at the finish');
           }
         } else if (clip == timeOffClip) {
           timeOffSpoken++;
           final allowed =
               best != null &&
-              !route.isLoop &&
+              (!route.isLoop || loopCompared) &&
               (shortcutAtMs != null || turnAtMs != null || routeLeftSpoken);
           if (timeOffSpoken > 1 || !allowed) {
             run.fail(
@@ -383,7 +404,7 @@ CueRun runCues({
   final mustEnd =
       ((shortcutAtMs != null && !smallShortcut) || turnAtMs != null) &&
       best != null;
-  if (mustEnd && timeOffSpoken == 0 && !route.isLoop) {
+  if (mustEnd && timeOffSpoken == 0 && (!route.isLoop || loopCompared)) {
     run.fail(CueFailure.missingTimeOff, 'the comparison never ended');
   }
   return run;

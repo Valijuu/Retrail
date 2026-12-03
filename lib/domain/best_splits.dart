@@ -119,12 +119,18 @@ BestSplits? bestSplitsFor({
   required double routeLengthM,
   required List<BestCandidate> candidates,
   required bool isLoop,
+  bool fromStart = false,
 }) {
   if (isLoop || direction == FollowDirection.undecided) return null;
   final ranked = [...candidates.where(_competes)]
     ..sort((a, b) => fastestFirst(a.ride, b.ride));
   for (final candidate in ranked) {
-    final splits = _splitsOf(candidate, direction, routeLengthM);
+    final splits = _splitsOf(
+      candidate,
+      direction,
+      routeLengthM,
+      fromStart: fromStart,
+    );
     if (splits != null) return splits;
   }
   return null;
@@ -139,8 +145,9 @@ bool _competes(BestCandidate candidate) {
 BestSplits? _splitsOf(
   BestCandidate candidate,
   FollowDirection direction,
-  double routeLengthM,
-) {
+  double routeLengthM, {
+  bool fromStart = false,
+}) {
   final raw = candidate.samples;
   if (raw.length < minSamplesForSplits) return null;
   final forward = _chain(raw, reverse: false, routeLengthM: routeLengthM);
@@ -152,6 +159,8 @@ BestSplits? _splitsOf(
       : FollowDirection.reverse;
   if (ridden != direction) return null;
   final samples = ridden == FollowDirection.forward ? forward : reverse;
+  // A lap compared from the start needs a best ride that began there too.
+  if (fromStart && samples.first.alongM > followFinishRadiusM) return null;
   return BestSplits._(candidate.ride.rideId, samples, routeLengthM);
 }
 

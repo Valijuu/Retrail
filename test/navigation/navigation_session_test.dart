@@ -186,4 +186,44 @@ void main() {
 
     expect(player.played, isEmpty);
   });
+
+  group('a loop (#166)', () {
+    NavigationSession loop() => NavigationSession(
+      routeLengthM: _length,
+      isLoop: true,
+      announcer: NavigationAnnouncer(player: player, nowMs: () => 0),
+      candidates: Future.value([_bestRide()]),
+      onChanged: () => changed++,
+    );
+
+    void loopFix(NavigationSession s, double along, double fromStartM) =>
+        s.onFix(
+          progress: _at(along),
+          direction: FollowDirection.forward,
+          atMs: (along * 100).round(),
+          fixAgeMs: 0,
+          accuracyM: 5,
+          fromStartM: fromStartM,
+        );
+
+    test('joined at its start — compared like a line', () async {
+      final s = loop();
+      await s.loaded;
+
+      loopFix(s, 10, 10);
+      loopFix(s, 20, 20);
+
+      expect(s.timeComparison, TimeComparison.running);
+    });
+
+    test('joined in the middle — distance only', () async {
+      final s = loop();
+      await s.loaded;
+
+      loopFix(s, 2000, 800);
+      loopFix(s, 2010, 810);
+
+      expect(s.timeComparison, TimeComparison.unavailable);
+    });
+  });
 }

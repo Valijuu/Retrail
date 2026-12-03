@@ -24,6 +24,9 @@ class NavigationSession {
 
   final double routeLengthM;
   final bool isLoop;
+
+  /// How far from the route's start the rider joined (the first fix on it).
+  double? _joinFromStartM;
   final NavigationAnnouncer announcer;
 
   /// Called when the time comparison's state became known or changed.
@@ -53,20 +56,33 @@ class NavigationSession {
     required int atMs,
     required int fixAgeMs,
     required double accuracyM,
+    double? fromStartM,
   }) {
+    if (_joinFromStartM == null &&
+        fromStartM != null &&
+        progress.hasJoined &&
+        !progress.isOffRoute) {
+      _joinFromStartM = fromStartM;
+    }
     final candidates = _loaded;
     if (candidates == null) return;
     var planner = _planner;
     if (planner == null) {
       if (direction == FollowDirection.undecided) return;
+      // A loop joined at its start compares like a line (one lap from the
+      // start); joined anywhere else it gets distance cues only.
+      final joinM = _joinFromStartM;
+      final fromStart = isLoop && joinM != null && joinM <= followFinishRadiusM;
       planner = _planner = NavigationCuePlanner(
         routeLengthM: routeLengthM,
-        isLoop: isLoop,
+        isLoop: isLoop && !fromStart,
+        lapFromStart: fromStart,
         best: bestSplitsFor(
           direction: direction,
           routeLengthM: routeLengthM,
           candidates: candidates,
-          isLoop: isLoop,
+          isLoop: isLoop && !fromStart,
+          fromStart: fromStart,
         ),
       );
       trace?.call(

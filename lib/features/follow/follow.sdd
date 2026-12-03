@@ -34,7 +34,7 @@ Must:
     the progress, the direction and the route time it reads.
 
   While announcements run, the follow screen shows a chip "time comparison off" once the
-    comparison ended, or "distance only" when there is none (a loop, no best ride), and a snack bar with the
+    comparison ended, or "distance only" when there is none (a loop joined mid-way, no best ride), and a snack bar with the
     reason once when it ends; with the announcements off, or the best-ride comparison switched off, it shows
     no chip.
 

@@ -21,7 +21,9 @@ Must:
     followed by its gap) and a kind (distance, time or route) the queue orders by; the planner is pure,
     takes progress, direction, fix quality and route time as arguments and keeps its own state.
   Distances are as the follow sees them: done is the route length minus @RouteProgress `remainingM`, so a loop
-    joined mid-way counts from its join.
+    joined mid-way counts from its join. A loop joined within `30` m of its start (the finish radius) is compared
+    like a line, one lap from the start: done is then the position along the route (`alongM`), because the
+    tracker ends the lap at its finish radius and shows nothing left from there.
   Distance marks are the remaining `5000`, `2000`, `1000`, `500`, `100` and `50` m and the finish; a mark at
     or beyond the route length is skipped. Each mark is announced once.
   With a best ride, the time comparison is due at every full kilometre along the route (every `500` m when
@@ -29,8 +31,9 @@ Must:
     finish. Without one, a route longer than `10` km gets
     "kilometres left" every `5` km, from `50` km left down to `10` km left.
   The gap is the rider's route time since the origin minus the best ride's elapsed time over the same stretch;
-    the origin is the first point reached in a normal step at which the best ride has a split. A loop gets no
-    time comparison.
+    the origin is the first point reached in a normal step at which the best ride has a split. A loop joined
+    mid-way gets no time comparison; one joined at its start does (see above). A finish reached in a jump carries
+    no gap.
   Turning around (the follow's direction changes) turns the time comparison off until the finish and starts a
     fresh baseline for the distance marks. Under `2.5` s (unrounded) it is "level";
     from `2.5` up to `60` s it is "ahead" or "behind" by the gap rounded to `5` s (spoken "about"); above `60` s (unrounded) it is
@@ -59,7 +62,8 @@ Must:
     ended" (not when it had already ended on the way). Nothing is announced after it.
   When the time comparison ends in the middle of a ride (route left, a shortcut, a turnaround), the rider is
     told once: the clip `time_off`, appended to "route left" when that is the reason. It is not told when there
-    was no comparison to end (a loop, no best ride) or when it had already ended. The planner exposes the state
+    was no comparison to end (a loop joined mid-way, no best ride) or when it had already
+    ended. The planner exposes the state
     (`running`, `off` with its reason, `unavailable`) for the screen.
   A pause adds no cue; the route time is the recorded time without pauses, and the caller reports the resume
     (@NavigationCuePlanner `resumed`), so a mark reached during the pause is not announced afterwards.
@@ -100,7 +104,8 @@ Done when:
     loops under the follow suite's GPS noise models, run through @FollowTracker, @bestSplitsFor and the planner.
     Every spoken mark lies within `40` m (`70` m on a route whose road runs both ways, #175) of the true remaining
     distance, none is spoken twice, the finish is never early, a spoken gap is within `15` s of the true gap (95 %
-    of them within `8` s) and none is spoken after a shortcut, a turnaround or on a loop. The share of failing
+    of them within `8` s) and none is spoken after a shortcut, a turnaround or on a loop joined mid-way; loops joined at the start are
+    checked like lines. The share of failing
     runs stays within the follow suite's thresholds, and on clean open routes at least `80` % of the time marks are spoken (GPS noise can make a
     step a jump, which is silent by the rules above).
   The local replay of real rides (`test/fixtures/real_rides.json`, gitignored) passes.

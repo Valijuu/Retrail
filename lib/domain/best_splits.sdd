@@ -23,7 +23,9 @@ Must:
   A chain keeps only samples that get ahead at no more than `50` m/s; a first sample that the next one lies
     behind is replaced (an outlier at the start), and a kept sample more than `30` m ahead of the next one,
     which still lies ahead of the sample before, is replaced by it (a spike).
-  A loop has no best splits: where a ride joined a loop and where it wrapped is not sure enough.
+  A loop has no best splits, except a lap compared from its start (`fromStart`): then a candidate counts only when
+    its own ride began within `30` m of the start, so both laps run from the same place. Where a ride joined a
+    loop mid-way and where it wrapped is not sure enough.
   The best ride is the first candidate in the follow's own direction whose splits can be computed.
   Splits are the time at which that ride reached each distance along the route, counted from its first kept
     sample and computed from its own trackpoints once when the follow's direction is decided, never per fix.

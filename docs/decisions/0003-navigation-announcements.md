@@ -31,8 +31,11 @@ loops, pauses), and a wrong spoken value is worse than none.
 - **Best ride** is the one the History map already calls the best (original or complete follow, coverage
   `0.9` or more, fastest), but in the follow's own direction; its direction is read from its trackpoints. Its splits come from its own trackpoints,
   computed once when the follow starts.
-- **Loops get distance cues only.** Where a ride joined a loop and where it wrapped around is not sure
-  enough to compare times; a turnaround during a ride also ends the time comparison.
+- **Loops are compared only from their start.** A loop joined within `30` m of its start is compared like a
+  line, one lap, against a best ride that also began there (the owner rides rounds from the start; asked for
+  after a test, 2026-12-03). Joined mid-way, a loop gets distance cues only: where the ride joined and where it
+  wrapped around is not sure enough. Further laps are silent. A turnaround during a ride also ends the time
+  comparison.
 - **The rider is told when the time comparison ends** (route left, shortcut, turnaround): one clip, a snack
   bar with the reason and a chip on the follow screen, so the silence is never unexplained.
 - **Only with recording.** The announcements run in the process the recording foreground service keeps

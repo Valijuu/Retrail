@@ -201,9 +201,16 @@ class NavigationCuePlanner {
     required this.routeLengthM,
     required this.isLoop,
     this.best,
+    this.lapFromStart = false,
   });
 
   final double routeLengthM;
+
+  /// A loop joined at its start, compared like a line: one lap measured from
+  /// the start along the route. The follow tracker ends the lap at its finish
+  /// radius and then shows nothing left, so the metres come from the position
+  /// along the route instead (#166).
+  final bool lapFromStart;
   final BestSplits? best;
 
   final _routeChange = _RouteChangeTracker();
@@ -261,7 +268,9 @@ class NavigationCuePlanner {
     final cues = <NavigationCue>[
       if (_routeChange.backDue(frame.atMs)) _routeBackCue,
     ];
-    final doneM = routeLengthM - progress.remainingM;
+    final doneM = lapFromStart
+        ? progress.alongM.clamp(0.0, routeLengthM)
+        : routeLengthM - progress.remainingM;
     if (_direction != null && frame.direction != _direction) _flipped();
     _direction = frame.direction;
     final furthestM = _furthestM;
@@ -271,7 +280,7 @@ class NavigationCuePlanner {
       if (!jumped) _origin ??= _originAt(furthestM, _furthestRouteTimeMs);
       if (progress.isFinished && _arrived(frame, doneM)) {
         _finished = true;
-        cues.add(_finish(frame, doneM));
+        cues.add(_finish(frame, doneM, jumped: jumped));
       } else if (!jumped && doneM > furthestM) {
         cues.addAll([
           ?_distanceMark(furthestM, doneM),
@@ -441,11 +450,16 @@ class NavigationCuePlanner {
         : NavigationCue(NavigationCueKind.time, [gapClip(gap)], gapMs: gap);
   }
 
-  NavigationCue _finish(NavigationFrame frame, double doneM) {
+  NavigationCue _finish(
+    NavigationFrame frame,
+    double doneM, {
+    required bool jumped,
+  }) {
     // The best ride may dwell in the last metres (it stood at the end before it
     // stopped recording); the spot we compare at is then not the finish time.
     final dwellMs = best?.elapsedMs(doneM, routeLengthM);
-    final gap = dwellMs != null && dwellMs > navigationFinishDwellMs
+    // A finish reached in a jump (a gap, a rejoin, too fast) has no sure time.
+    final gap = jumped || (dwellMs != null && dwellMs > navigationFinishDwellMs)
         ? null
         : _gapAt(doneM, frame);
     // The finish also ends a running comparison, and says so (#166).

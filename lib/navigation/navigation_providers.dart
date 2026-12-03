@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/db/ride_with_trackpoints.dart';
 import '../data/repositories/data_providers.dart';
 import '../domain/best_splits.dart';
+import '../domain/distance_calculator.dart';
 import '../domain/navigation_cues.dart';
 import '../domain/route_progress.dart';
 import '../features/follow/route_follow_providers.dart';
@@ -171,6 +172,14 @@ class NavigationController extends Notifier<NavigationState> {
       atMs: (fix.elapsedRealtimeNanos - origin - _pausedNanos) ~/ _nanosPerMs,
       fixAgeMs: (nowNanos - fix.elapsedRealtimeNanos) ~/ 1000000,
       accuracyM: fix.accuracy,
+      fromStartM: follow.track.isLoop
+          ? _distance.distanceBetween(
+              fix.latitude,
+              fix.longitude,
+              follow.track.points.first.lat,
+              follow.track.points.first.lng,
+            )
+          : null,
     );
   }
 
@@ -242,6 +251,7 @@ class NavigationController extends Notifier<NavigationState> {
 }
 
 const int _nanosPerSecond = 1000000000;
+const _distance = HaversineDistanceCalculator();
 const int _nanosPerMs = 1000000;
 
 final navigationControllerProvider =
