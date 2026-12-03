@@ -72,7 +72,8 @@ Must:
   Files that arrive before the app is ready wait (cold start) and are handled as one batch, with at most 20 files at a time (more wait for the next batch, and more than 40 waiting are dropped). Nothing is
     handled during onboarding: the shell takes the files.
   A file that reads as a route opens a preview dialog: the title (or "Shared route" without one), the activity
-    when the file names it, the distance and a map of the whole line, with Follow route and Close.
+    when the file names it, the distance and a map of the whole line, with Follow route and Close. It looks like the ride detail in History:
+    the map runs to the edges of the rounded card, with a fullscreen button and the tile credit.
   Follow route starts @launchFollowRoute with the line and the title, without a source ride.
   While a ride is recording, the preview has no Follow route button and says to finish the ride first.
   The preview of a route that just arrived also offers Save route. A route that names no activity asks for one

@@ -11,6 +11,7 @@ Owns:
   ./live_map_sources.dart
   ./marker_glide.dart
   ./map_attribution.dart
+  ./map_overlays.dart
   ./map_config.dart
   ./openfreemap.dart
   ./openfreemap_tile_provider.dart

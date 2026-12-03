@@ -11,7 +11,7 @@ import '../../domain/ride_stats.dart';
 import '../../domain/ride_title.dart';
 import '../../l10n/app_localizations.dart';
 import '../../map/live_map.dart';
-import '../../map/map_attribution.dart';
+import '../../map/map_overlays.dart';
 import '../../map/preview_projection.dart';
 import '../onboarding/activity_type_ui.dart';
 import 'widgets/route_link_row.dart';
@@ -154,11 +154,11 @@ class _RideDetailDialogState extends State<RideDetailDialog> {
         child: Stack(
           children: [
             Positioned.fill(child: map),
-            const _MapCredit(),
+            const MapCreditOverlay(),
             Positioned(
               top: 16,
               right: 16,
-              child: _CircleIcon(
+              child: MapCircleButton(
                 icon: Icons.close,
                 tooltip: l10n.actionClose,
                 onTap: () => setState(() => _fullscreen = false),
@@ -211,12 +211,12 @@ class _RideDetailDialogState extends State<RideDetailDialog> {
                             : map,
                       ),
                     ),
-                    if (points.isNotEmpty) const _MapCredit(),
+                    if (points.isNotEmpty) const MapCreditOverlay(),
                     if (points.isNotEmpty)
                       Positioned(
                         top: 8,
                         right: 8,
-                        child: _CircleIcon(
+                        child: MapCircleButton(
                           icon: Icons.fullscreen,
                           tooltip: l10n.a11yFullscreen,
                           onTap: () => setState(() => _fullscreen = true),
@@ -380,44 +380,4 @@ class _DetailRow extends StatelessWidget {
       ],
     );
   }
-}
-
-class _CircleIcon extends StatelessWidget {
-  const _CircleIcon({
-    required this.icon,
-    required this.tooltip,
-    required this.onTap,
-  });
-  final IconData icon;
-  final String tooltip;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    // Themed like the live map's recenter button and compass (app surface,
-    // primary icon) — but translucent, so it doesn't hide the map corner.
-    return Material(
-      color: colors.surface.withValues(alpha: 0.6),
-      shape: const CircleBorder(),
-      child: IconButton(
-        onPressed: onTap,
-        icon: Icon(icon, color: colors.primary),
-        tooltip: tooltip,
-      ),
-    );
-  }
-}
-
-/// The tile credit at the bottom centre of the detail / fullscreen map.
-class _MapCredit extends StatelessWidget {
-  const _MapCredit();
-
-  @override
-  Widget build(BuildContext context) => const Positioned(
-    left: 0,
-    right: 0,
-    bottom: kMapAttributionInset,
-    child: Center(child: MapAttribution(onOpen: openMapCopyright)),
-  );
 }

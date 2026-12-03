@@ -1,15 +1,21 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_shapes.dart';
+import '../../core/theme/theme_context.dart';
 import '../../data/gpx/gpx_reader.dart';
 import '../../domain/activity_type.dart';
 import '../../domain/formatters.dart';
 import '../../domain/shared_route.dart';
 import '../../l10n/app_localizations.dart';
 import '../../map/live_map.dart';
+import '../../map/map_overlays.dart';
 import '../onboarding/activity_type_ui.dart';
 
-/// The map's height in the preview.
-const double _previewMapHeight = 240;
+/// The map's largest height in the preview, and its share of the screen.
+const double _previewMapMaxHeight = 300;
+const double _previewMapHeightShare = 0.4;
 
 /// What the rider chose in the preview.
 enum SharedRoutePreviewAction { follow, save, delete, close }
@@ -55,6 +61,8 @@ class SharedRoutePreviewDialog extends StatefulWidget {
 class _SharedRoutePreviewDialogState extends State<SharedRoutePreviewDialog> {
   late ActivityType _type =
       widget.route.activityType ?? ActivityType.defaultType;
+  final _mapKey = GlobalKey();
+  var _fullscreen = false;
 
   void _pop(SharedRoutePreviewAction action) =>
       Navigator.pop(context, (action: action, type: _type));
@@ -62,115 +70,236 @@ class _SharedRoutePreviewDialogState extends State<SharedRoutePreviewDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final colors = context.colors;
+    final text = Theme.of(context).textTheme;
     final locale = Localizations.localeOf(context).toLanguageTag();
     final route = widget.route;
     final namesType = route.activityType != null;
     final canSave =
         !widget.previewOnly && !widget.fromSaved && !widget.alreadySaved;
     final canFollow = !widget.previewOnly && widget.canFollow;
-    final details = [
-      if (namesType) route.activityType!.label(l10n),
-      formatDistanceKm(route.distanceM, locale: locale),
-    ].join(' · ');
-    return AlertDialog(
-      title: Text(
-        route.title.isEmpty ? l10n.sharedRoutePreviewTitle : route.title,
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-      ),
-      content: SizedBox(
-        width: double.maxFinite,
-        child: SingleChildScrollView(
-          child: Column(
+    final map = LiveMap(
+      key: _mapKey,
+      points: route.points,
+      fitBounds: true,
+      activityType: namesType ? route.activityType : _type,
+    );
+
+    if (_fullscreen) {
+      return Dialog.fullscreen(
+        backgroundColor: colors.scrim,
+        child: Stack(
+          children: [
+            Positioned.fill(child: map),
+            const MapCreditOverlay(),
+            Positioned(
+              top: 16,
+              right: 16,
+              child: MapCircleButton(
+                icon: Icons.close,
+                tooltip: l10n.actionClose,
+                onTap: () => setState(() => _fullscreen = false),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    // Built like the ride detail in History: the map runs to the edges of the
+    // rounded card, the details scroll below it and the buttons stay pinned.
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      child: Container(
+        width: double.infinity,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: colors.surface,
+          borderRadius: AppShapes.dialog,
+        ),
+        child: LayoutBuilder(
+          builder: (context, constraints) => Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SizedBox(
-                height: _previewMapHeight,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: LiveMap(
-                    points: route.points,
-                    fitBounds: true,
-                    activityType: namesType ? route.activityType : _type,
+                height: math.min(
+                  _previewMapMaxHeight,
+                  constraints.maxHeight * _previewMapHeightShare,
+                ),
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: ColoredBox(color: colors.mapTerrain, child: map),
+                    ),
+                    const MapCreditOverlay(),
+                    Positioned(
+                      top: 8,
+                      right: 8,
+                      child: MapCircleButton(
+                        icon: Icons.fullscreen,
+                        tooltip: l10n.a11yFullscreen,
+                        onTap: () => setState(() => _fullscreen = true),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        route.title.isEmpty
+                            ? l10n.sharedRoutePreviewTitle
+                            : route.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.titleLarge?.copyWith(
+                          color: colors.onSurface,
+                        ),
+                      ),
+                      if (namesType) ...[
+                        const SizedBox(height: 6),
+                        Row(
+                          children: [
+                            route.activityType!.glyph(
+                              size: 18,
+                              color: colors.primary,
+                            ),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                route.activityType!.label(l10n),
+                                style: text.bodyMedium?.copyWith(
+                                  color: colors.primary,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                      const SizedBox(height: 16),
+                      Divider(
+                        height: 1,
+                        color: colors.onSurfaceVariant.withValues(alpha: 0.2),
+                      ),
+                      const SizedBox(height: 16),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            l10n.detailDistanceLabel,
+                            style: text.labelSmall?.copyWith(
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ),
+                          Text(
+                            formatDistanceKm(route.distanceM, locale: locale),
+                            style: text.bodyMedium?.copyWith(
+                              color: colors.onSurface,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (canSave && !namesType) ...[
+                        const SizedBox(height: 16),
+                        // A dropdown, not a row of chips: nine chips overloaded
+                        // the dialog.
+                        DropdownButtonFormField<ActivityType>(
+                          initialValue: _type,
+                          isExpanded: true,
+                          decoration: InputDecoration(
+                            labelText: l10n.selectActivityHint,
+                            border: const OutlineInputBorder(),
+                          ),
+                          items: [
+                            for (final type in ActivityType.values)
+                              DropdownMenuItem(
+                                value: type,
+                                child: Row(
+                                  children: [
+                                    type.glyph(size: 20),
+                                    const SizedBox(width: 10),
+                                    Text(type.label(l10n)),
+                                  ],
+                                ),
+                              ),
+                          ],
+                          onChanged: (type) =>
+                              setState(() => _type = type ?? _type),
+                        ),
+                      ],
+                      if (!widget.previewOnly &&
+                          widget.alreadySaved &&
+                          !widget.fromSaved) ...[
+                        const SizedBox(height: 12),
+                        Text(
+                          l10n.sharedRouteAlreadySaved,
+                          style: text.bodySmall?.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                      if (!widget.previewOnly && !widget.canFollow) ...[
+                        const SizedBox(height: 12),
+                        Text(
+                          l10n.sharedRouteFollowBusy,
+                          style: text.bodySmall?.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
               ),
-              const SizedBox(height: 12),
-              Text(details),
-              if (canSave && !namesType) ...[
-                const SizedBox(height: 12),
-                // A dropdown, not a row of chips: nine chips overloaded the
-                // dialog.
-                DropdownButtonFormField<ActivityType>(
-                  initialValue: _type,
-                  isExpanded: true,
-                  decoration: InputDecoration(
-                    labelText: l10n.selectActivityHint,
-                    border: const OutlineInputBorder(),
-                  ),
-                  items: [
-                    for (final type in ActivityType.values)
-                      DropdownMenuItem(
-                        value: type,
-                        child: Row(
-                          children: [
-                            type.glyph(size: 20),
-                            const SizedBox(width: 10),
-                            Text(type.label(l10n)),
-                          ],
-                        ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (canFollow)
+                      FilledButton.icon(
+                        onPressed: () => _pop(SharedRoutePreviewAction.follow),
+                        icon: const Icon(Icons.route),
+                        label: Text(l10n.followRouteAction),
                       ),
+                    if (canSave) ...[
+                      if (canFollow) const SizedBox(height: 8),
+                      FilledButton.tonalIcon(
+                        onPressed: () => _pop(SharedRoutePreviewAction.save),
+                        icon: const Icon(Icons.bookmark_add_outlined),
+                        label: Text(l10n.sharedRouteSave),
+                      ),
+                    ],
+                    if (!widget.previewOnly && widget.fromSaved) ...[
+                      if (canFollow) const SizedBox(height: 8),
+                      TextButton(
+                        onPressed: () => _pop(SharedRoutePreviewAction.delete),
+                        style: TextButton.styleFrom(
+                          foregroundColor: Theme.of(context).colorScheme.error,
+                        ),
+                        child: Text(l10n.sharedRouteDelete),
+                      ),
+                    ],
+                    TextButton(
+                      onPressed: () => _pop(SharedRoutePreviewAction.close),
+                      child: Text(l10n.actionClose),
+                    ),
                   ],
-                  onChanged: (type) => setState(() => _type = type ?? _type),
                 ),
-              ],
-              if (!widget.previewOnly &&
-                  widget.alreadySaved &&
-                  !widget.fromSaved) ...[
-                const SizedBox(height: 8),
-                Text(l10n.sharedRouteAlreadySaved),
-              ],
-              if (!widget.previewOnly && !widget.canFollow) ...[
-                const SizedBox(height: 8),
-                Text(l10n.sharedRouteFollowBusy),
-              ],
+              ),
             ],
           ),
         ),
       ),
-      actionsAlignment: MainAxisAlignment.center,
-      actionsOverflowDirection: VerticalDirection.down,
-      actions: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (canFollow)
-              FilledButton(
-                onPressed: () => _pop(SharedRoutePreviewAction.follow),
-                child: Text(l10n.followRouteAction),
-              ),
-            if (canSave)
-              FilledButton.tonal(
-                onPressed: () => _pop(SharedRoutePreviewAction.save),
-                child: Text(l10n.sharedRouteSave),
-              ),
-            if (!widget.previewOnly && widget.fromSaved)
-              TextButton(
-                onPressed: () => _pop(SharedRoutePreviewAction.delete),
-                style: TextButton.styleFrom(
-                  foregroundColor: Theme.of(context).colorScheme.error,
-                ),
-                child: Text(l10n.sharedRouteDelete),
-              ),
-            TextButton(
-              onPressed: () => _pop(SharedRoutePreviewAction.close),
-              child: Text(l10n.actionClose),
-            ),
-          ],
-        ),
-      ],
     );
   }
 }
