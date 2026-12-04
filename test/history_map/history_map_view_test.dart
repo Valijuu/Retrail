@@ -694,6 +694,73 @@ void main() {
     await finish(tester);
   });
 
+  group('area pager (#195)', () {
+    Future<void> setUpRides(WidgetTester tester) async {
+      OverviewMap.debugMapBuilderOverride = (_) => const SizedBox();
+      await _ride(db, title: 'Near', date: 1, lat: 48.0);
+      await _ride(db, title: 'Far', date: 2, lat: 48.05);
+      await pump(tester, view: 'map');
+      await settle(tester);
+      container.read(mapAreaProvider.notifier).setPin((lat: 48.0, lng: 11.0));
+      container.read(mapAreaProvider.notifier).setRadius(10);
+      await settle(tester);
+    }
+
+    testWidgets('a pin opens the nearest route first', (tester) async {
+      await setUpRides(tester);
+      expect(find.text('Near'), findsOneWidget);
+      expect(find.text('Far'), findsNothing);
+      expect(find.textContaining('1 of 2'), findsOneWidget);
+      await finish(tester);
+    });
+
+    testWidgets('a sideways swipe moves between the routes', (tester) async {
+      await setUpRides(tester);
+      await tester.fling(
+        find.byType(MapPreviewCard),
+        const Offset(-300, 0),
+        1000,
+      );
+      await settle(tester);
+      expect(find.text('Far'), findsOneWidget);
+      expect(find.textContaining('2 of 2'), findsOneWidget);
+      await tester.fling(
+        find.byType(MapPreviewCard),
+        const Offset(300, 0),
+        1000,
+      );
+      await settle(tester);
+      expect(find.text('Near'), findsOneWidget);
+      await finish(tester);
+    });
+
+    testWidgets('the card closes and stays closed until the pin changes', (
+      tester,
+    ) async {
+      await setUpRides(tester);
+      await tester.tap(find.byTooltip('Close'));
+      await settle(tester);
+      expect(find.byType(MapPreviewCard), findsNothing);
+      container.read(historyFilterProvider.notifier).setQuery('Far');
+      await settle(tester);
+      expect(find.byType(MapPreviewCard), findsNothing);
+      container.read(mapAreaProvider.notifier).setRadius(20);
+      await settle(tester);
+      expect(find.byType(MapPreviewCard), findsOneWidget);
+      await finish(tester);
+    });
+
+    testWidgets('without a pin there is no pager', (tester) async {
+      await setUpRides(tester);
+      container.read(mapAreaProvider.notifier).clear();
+      await settle(tester);
+      container.read(mapSelectionProvider.notifier).tap(_tap, 14);
+      await settle(tester);
+      expect(find.textContaining(' of '), findsNothing);
+      await finish(tester);
+    });
+  });
+
   testWidgets(
     'unticking a type in the activity menu leaves the list as it is',
     (tester) async {

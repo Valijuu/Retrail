@@ -27,6 +27,7 @@ import '../place_search/widgets/place_search_button.dart';
 import '../place_search/widgets/place_search_panel.dart';
 import 'map_back.dart';
 import 'map_focus.dart';
+import 'area_route_pager.dart';
 import 'map_area.dart';
 import 'map_default_activity.dart';
 import 'map_locator.dart';
@@ -408,6 +409,8 @@ class _HistoryMapViewState extends ConsumerState<HistoryMapView> {
       }
     });
     ref.watch(positionFeedProvider);
+    ref.watch(areaPagerSyncProvider);
+    ref.watch(areaPageIndexProvider);
     final filling = ref.watch(outlineFillProvider);
 
     final l10n = AppLocalizations.of(context);
@@ -552,6 +555,7 @@ class _HistoryMapViewState extends ConsumerState<HistoryMapView> {
                   ride: shown,
                   actions: widget.actions,
                   onClose: selection.clear,
+                  pager: _pagerInfo(),
                 ),
               const SizedBox(height: kMapAttributionInset),
               MapAttribution(onOpen: openMapCopyright),
@@ -559,6 +563,23 @@ class _HistoryMapViewState extends ConsumerState<HistoryMapView> {
           ),
         ),
       ],
+    );
+  }
+
+  /// The card's place in the area pager (#195), or null for a lone card.
+  AreaPagerInfo? _pagerInfo() {
+    final index = ref.read(areaPageIndexProvider);
+    final pages = ref.read(areaPagesProvider).pages;
+    if (index == null || pages.length < 2) return null;
+    return AreaPagerInfo(
+      index: index,
+      count: pages.length,
+      distanceM: pages[index].distanceM,
+      onPage: (delta) {
+        final target = index + delta;
+        if (target < 0 || target >= pages.length) return;
+        ref.read(mapSelectionProvider.notifier).showPage(pages[target]);
+      },
     );
   }
 

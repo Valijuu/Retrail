@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../domain/area_route_pages.dart' show AreaRoutePage;
 import '../../domain/heading.dart' show LatLng;
 import '../../domain/outline_hit.dart';
 import '../../domain/route_group.dart' show fastestFirst;
@@ -19,6 +20,7 @@ class MapSelection {
     this.rideIds = const [],
     this.distancesM = const [],
     this.exact = false,
+    this.paged = false,
   });
 
   final List<int> rideIds;
@@ -30,6 +32,10 @@ class MapSelection {
   /// The card shows exactly the first of [rideIds], not the route's best ride
   /// (set by "Show on map", #151).
   final bool exact;
+
+  /// The selection belongs to the area pager (#195): it follows the pager's
+  /// pages, and a route that leaves the area makes it jump to the first page.
+  final bool paged;
 }
 
 class MapSelectionNotifier extends Notifier<MapSelection> {
@@ -40,7 +46,7 @@ class MapSelectionNotifier extends Notifier<MapSelection> {
   void tap(LatLng tap, double zoom) {
     final overview = ref.read(overviewProvider).value;
     final store = ref.read(outlineStoreProvider);
-    final newest = _timestamps();
+    final newest = rideTimestamps(ref.read(mapItemsProvider).value ?? const []);
     final hits = OutlineHit.find(
       tap: tap,
       zoom: zoom,
@@ -59,14 +65,17 @@ class MapSelectionNotifier extends Notifier<MapSelection> {
     state = MapSelection(
       rideIds: [for (final h in hits) h.rideId],
       distancesM: [for (final h in hits) h.distanceM],
+      paged: hits.isNotEmpty && state.paged,
     );
   }
 
-  Map<int, int> _timestamps() => {
-    for (final item in ref.read(mapItemsProvider).value ?? const [])
-      if (item is RideEntryItem)
-        item.ride.rideId: item.ride.date ?? item.ride.startTime ?? 0,
-  };
+  /// Selects the route of [page]: its rides in the area, so the card shows the
+  /// route's best ride (#195).
+  void showPage(AreaRoutePage page) => state = MapSelection(
+    rideIds: page.rideIds,
+    distancesM: page.distancesM,
+    paged: true,
+  );
 
   /// Selects exactly [rideId]: the ride the list asked the map to show (#151).
   void showRide(int rideId) =>

@@ -18,6 +18,7 @@ References:
   /lib/domain/route_extension.sdd
   /lib/domain/heat_points.sdd
   /lib/domain/area_filter.sdd
+  /lib/domain/area_route_pages.sdd
   /lib/domain/route_group.sdd
   /lib/domain/activity_type.sdd
 
@@ -105,8 +106,8 @@ Must:
     as on the History card, including the stored ascent or descent of #97 when the ride has one and nothing
     when it has none; the card is the History card, not a copy of it, with its preview slot a little lower than in the list (about a
     sixth less tall; the preview is cut slightly at top and bottom).
-  A tap shows one card and never pages or swipes: the rides of one route draw the same line, and overlapping
-    routes are the same stretch to the rider. The card is that of the nearest route's best ride (its nearest
+  Without a pin a tap shows one card and never pages or swipes: the rides of one route draw the same line, and
+    overlapping routes are the same stretch to the rider. The card is that of the nearest route's best ride (its nearest
     hit when the best ride was not hit; equally near hits go to the newest), with the best-time badge and the
     count "n rides" (the tooltip says "n rides on this route"); the label stays on one line; tapping the count opens the group's rides as History does. Rides outside a
     group have no badge.
@@ -122,6 +123,15 @@ Must:
   The tap tolerance is `24` px, the route match `30` m: zoomed far in, a tap on the route a few metres beside the
     best ride's line can select a follow; zoomed far out, an extension within `24` px of the route is the route's (known, #190).
   The extension colour is its own token, matching no activity colour (near-black on the light map, near-white on the dark one).
+  With a pin set the card pages through the routes inside the circle (#195). One page is one route (@RouteMatch),
+    ordered by @areaRoutePages: nearest to the pin first, at most `50`. Setting the pin or changing its radius or
+    place opens the first page; the card is the route's best ride as above, with "n of m" and the route's distance from
+    the pin ("1.2 km from the pin") on a line under its header. A sideways swipe moves one page, screen readers get
+    the page and the actions "Next route" and "Previous route". The highlight follows the page; the camera never
+    moves. A tap on a line selects its route and shows that page. A header filter, search or activity change keeps the
+    page while its route is still there, else the first page opens. Closing the card (close control, tap on empty
+    map, back) keeps it closed until the pin, radius or place changes again. Without a pin, or with fewer than two
+    routes in the circle, there is no "n of m" line and no swiping.
   Tapping the card opens the ride detail as History does. Tapping empty map or the close control hides the card.
   The my-location button asks for location while the app is in use, never for Always and never for
     notifications. Granted: it shows the position, sets the pin there and shows the pin's whole circle, like a long

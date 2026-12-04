@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 
 import '../../../core/theme/app_shapes.dart';
 import '../../../core/theme/theme_context.dart';
+import '../../../domain/formatters.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../history/history_ride_card.dart';
 import '../map_selection.dart';
@@ -28,6 +30,26 @@ class MapCardActions {
   final void Function(SelectedRide ride) onToggleFavorite;
 }
 
+/// Where the card stands in the area pager (#195).
+class AreaPagerInfo {
+  const AreaPagerInfo({
+    required this.index,
+    required this.count,
+    required this.distanceM,
+    required this.onPage,
+  });
+
+  /// Zero-based page.
+  final int index;
+  final int count;
+
+  /// How far the route passes from the pin, metres.
+  final double distanceM;
+
+  /// Moves by [delta] pages (`-1` previous, `1` next).
+  final void Function(int delta) onPage;
+}
+
 /// The tapped ride at the bottom of the map: the History card itself, with a
 /// header for the best-time badge, the route's ride count and a close
 /// control. One card per tap: the nearest route's best ride; the route's other
@@ -38,10 +60,15 @@ class MapPreviewCard extends StatelessWidget {
     required this.ride,
     required this.actions,
     required this.onClose,
+    this.pager,
   });
 
   final SelectedRide ride;
   final MapCardActions actions;
+
+  /// Set while the card is a page of the area pager (#195): swiping sideways
+  /// moves between the routes inside the circle.
+  final AreaPagerInfo? pager;
 
   final VoidCallback onClose;
 
@@ -50,7 +77,7 @@ class MapPreviewCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
     final text = Theme.of(context).textTheme;
-    return Material(
+    final card = Material(
       color: colors.surface,
       elevation: 4,
       borderRadius: AppShapes.heroCard,
@@ -103,6 +130,7 @@ class MapPreviewCard extends StatelessWidget {
                 ),
               ],
             ),
+            if (pager case final info?) _PagerLine(pager: info),
             HistoryRideCard(
               key: ValueKey('map_card_${ride.entry.ride.rideId}'),
               previewAspectScale: _previewAspectScale,
@@ -124,8 +152,72 @@ class MapPreviewCard extends StatelessWidget {
         ),
       ),
     );
+    final info = pager;
+    if (info == null) return card;
+    final distance = formatDistanceToRoute(
+      info.distanceM,
+      locale: Localizations.localeOf(context).toString(),
+    );
+    return Semantics(
+      label: l10n.historyMapRoutePageSemantics(
+        info.index + 1,
+        info.count,
+        distance,
+      ),
+      customSemanticsActions: {
+        if (info.index > 0)
+          CustomSemanticsAction(label: l10n.historyMapPreviousRoute): () =>
+              info.onPage(-1),
+        if (info.index < info.count - 1)
+          CustomSemanticsAction(label: l10n.historyMapNextRoute): () =>
+              info.onPage(1),
+      },
+      child: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onHorizontalDragEnd: (details) {
+          final velocity = details.primaryVelocity ?? 0;
+          if (velocity <= -_swipeVelocity && info.index < info.count - 1) {
+            info.onPage(1);
+          } else if (velocity >= _swipeVelocity && info.index > 0) {
+            info.onPage(-1);
+          }
+        },
+        child: card,
+      ),
+    );
   }
 }
+
+/// "2 of 7 · 1.2 km from the pin" under the card's header.
+class _PagerLine extends StatelessWidget {
+  const _PagerLine({required this.pager});
+
+  final AreaPagerInfo pager;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final distance = formatDistanceToRoute(
+      pager.distanceM,
+      locale: Localizations.localeOf(context).toString(),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: ExcludeSemantics(
+        child: Text(
+          '${l10n.historyMapRoutePage(pager.index + 1, pager.count)} · '
+          '${l10n.historyMapRouteFromPin(distance)}',
+          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+            color: context.colors.onSurfaceVariant,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A sideways fling at least this fast (logical px/s) turns the page.
+const double _swipeVelocity = 300;
 
 /// The map's card shows the preview a little lower than the list does: the
 /// slot is this much wider than tall, so a little of the top and bottom is cut.

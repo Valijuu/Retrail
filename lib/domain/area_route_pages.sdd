@@ -1,0 +1,36 @@
+Spec: Area route pages
+
+Purpose:
+  The order of the routes inside the map's circle for the pager under the map (#195): nearest to the pin first.
+
+Owns:
+  ./area_route_pages.dart
+  /test/domain/area_route_pages_test.dart
+
+References:
+  /lib/domain/area_filter.sdd
+  /lib/features/history_map/history_map.sdd
+
+Must:
+  @areaRoutePages makes one page per route from rides that carry their route key, their distance from the pin
+    (@AreaFilter.nearestM) and their time. A page lists the route's rides nearest first and its own distance is that of
+    its nearest ride.
+  Pages go by distance, nearest first. Distances are compared in steps of `10` m; routes in the same step go newest
+    first (by the time of their nearest ride), then by route key, so float noise never flips the order.
+  There are at most `50` pages, the nearest ones.
+
+Must not:
+  Read the database, outlines, the map package or the clock.
+
+Scenario: nearest route first
+  Given two routes, one `900` m and one `40` m from the pin
+  When the pages are built
+  Then the `40` m route is the first page
+
+Scenario: equally near routes go newest first
+  Given two routes whose nearest rides are `101` m and `108` m from the pin
+  When the pages are built
+  Then the route with the newer ride is first
+
+Example:
+  `60` routes: the pages are the nearest `50`

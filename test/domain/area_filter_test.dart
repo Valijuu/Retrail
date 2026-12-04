@@ -16,6 +16,7 @@ LatLng _km(double north, double east) =>
     (lat: north * 1000 / _metresPerDegree, lng: east * 1000 / _metresPerDegree);
 
 void main() {
+  _nearestMTests();
   group('AreaFilter radius', () {
     test('the default radius is 5 km', () {
       expect(AreaFilter(pin: _km(0, 0)).radiusKm, 5);
@@ -142,4 +143,21 @@ class _CountingCalculator implements DistanceCalculator {
     calls++;
     return 0;
   }
+}
+
+void _nearestMTests() {
+  group('AreaFilter.nearestM', () {
+    test('is the distance of the nearest segment', () {
+      final outline = RideOutline([_km(3, -4), _km(3, 4)]);
+      final metres = AreaFilter(pin: _km(0, 0)).nearestM(outline)!;
+      expect(metres, closeTo(3000, 30));
+    });
+
+    test('is null for an outline with fewer than two points', () {
+      expect(
+        AreaFilter(pin: _km(0, 0)).nearestM(RideOutline([_km(1, 1)])),
+        isNull,
+      );
+    });
+  });
 }

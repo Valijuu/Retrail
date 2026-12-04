@@ -75,3 +75,11 @@ final mapRideCountsProvider = Provider<({int shown, int total})>((ref) {
   );
   return (shown: shown, total: ref.watch(routedRideCountProvider).value ?? 0);
 });
+
+/// When each ride was ridden, by ride id: the newest of equally near rides
+/// wins (#190, #195).
+Map<int, int> rideTimestamps(List<HistoryItem> items) => {
+  for (final item in items)
+    if (item is RideEntryItem)
+      item.ride.rideId: item.ride.date ?? item.ride.startTime ?? 0,
+};

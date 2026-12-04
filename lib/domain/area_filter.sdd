@@ -17,6 +17,8 @@ Must:
     a radius outside that range is clamped and then rounded to a whole kilometre. The default radius is `5` km.
   @AreaFilter.matches is true when any segment of the outline passes within the radius of the pin, so a ride
     that only touches the circle counts; the distance is that of the nearest segment.
+  @AreaFilter.nearestM is the distance in metres from the pin to the nearest segment of an outline, or null for an
+    outline with fewer than two points; it ignores the radius, callers rank rides that already match (#195).
   The outline's bounds, grown by the radius, reject far rides before any segment is measured.
   The bounds test also accepts a pin across `±180` from the outline (the pin longitude a whole turn east or
     west), so a ride beside the antimeridian matches from either side (#100).

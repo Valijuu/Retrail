@@ -10,6 +10,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions as in
 ## Unreleased
 
 ### Added
+- Map: with a pin set, the card shows the nearest route in the circle and you swipe sideways to the next ones, nearest first. The line on the map follows, and the card says how far each route is from the pin (#195).
 - History: "Share route" in a ride's 3-dot menu sends the whole route as a GPX file through the share sheet. The ride detail no longer has the button (#169, #184).
 - Routes: a GPX file opened with Retrail from a messenger or file manager shows a preview of the route, and you can follow it (#169).
 - Routes: save a shared route. Saved routes have their own view, Routes, in History, and can be followed or deleted there (#169).

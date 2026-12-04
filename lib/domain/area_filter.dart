@@ -37,6 +37,25 @@ class AreaFilter {
     return false;
   }
 
+  /// The distance in metres from the pin to the nearest segment of [outline],
+  /// or null when the outline has fewer than two points. It does not look at
+  /// the radius: callers rank rides that already [matches].
+  double? nearestM(
+    RideOutline outline, {
+    DistanceCalculator distance = const HaversineDistanceCalculator(),
+  }) {
+    final points = outline.points;
+    if (points.length < _minPointsForLine) return null;
+    var nearest = double.infinity;
+    for (var i = 1; i < points.length; i++) {
+      nearest = math.min(
+        nearest,
+        segmentDistanceM(pin, points[i - 1], points[i], distance),
+      );
+    }
+    return nearest;
+  }
+
   /// Whether [box], grown by the radius, contains the pin. Cheap rejection
   /// of far rides before any segment is measured or an outline is decoded.
   bool couldReach(OutlineBounds box) {
