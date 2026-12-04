@@ -77,12 +77,12 @@ void main() {
   });
 
   group('the now hint', () {
-    test('comes at 10 m before the turn', () {
+    test('comes about 17 m before the turn at 5 m/s', () {
       final planner = TurnCuePlanner([_turn(500, TurnKind.slightLeft)]);
       planner.update(doneM: 470, speedMps: 5, usable: true);
 
-      expect(planner.update(doneM: 485, speedMps: 5, usable: true), isEmpty);
-      final cues = planner.update(doneM: 491, speedMps: 5, usable: true);
+      expect(planner.update(doneM: 480, speedMps: 5, usable: true), isEmpty);
+      final cues = planner.update(doneM: 484, speedMps: 5, usable: true);
 
       expect(_clips(cues), ['turn_slight_left_now']);
     });
@@ -266,22 +266,22 @@ void main() {
       return spoken;
     }
 
-    test('walking: 10 m before the turn', () {
+    test('walking: 15 m before the turn', () {
       final spoken = spokenAt(1.4, [for (var d = 460.0; d < 500; d += 1) d]);
 
-      expect(spoken.last, 'turn_right_now@10');
+      expect(spoken.last, 'turn_right_now@15');
     });
 
-    test('at 5 m/s: 12.5 m, so 13 m before the turn', () {
+    test('at 5 m/s: 17.5 m, so 17 m before the turn', () {
       final spoken = spokenAt(5, [for (var d = 440.0; d < 500; d += 1) d]);
 
-      expect(spoken.last, 'turn_right_now@12');
+      expect(spoken.last, 'turn_right_now@17');
     });
 
-    test('in a car at 14 m/s: 20 m before the turn', () {
+    test('in a car at 14 m/s: 28 m before the turn', () {
       final spoken = spokenAt(14, [for (var d = 380.0; d < 500; d += 1) d]);
 
-      expect(spoken.last, 'turn_right_now@20');
+      expect(spoken.last, 'turn_right_now@28');
     });
   });
 }

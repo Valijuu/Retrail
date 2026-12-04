@@ -191,6 +191,31 @@ void main() {
     expect(player.played, isEmpty);
   });
 
+  test('a stop inside the finish radius still speaks the finish', () async {
+    final s = session(Future.value(const []));
+    await s.loaded;
+    fix(s, 5900);
+    s.onFix(
+      progress: const RouteProgress(
+        alongM: 5975,
+        remainingM: 25,
+        offsetM: 2,
+        isOffRoute: false,
+        isFinished: true,
+        hasJoined: true,
+      ),
+      direction: FollowDirection.forward,
+      atMs: 597500,
+      fixAgeMs: 0,
+      accuracyM: 5,
+    );
+
+    s.finishOnStop();
+    await s.stop();
+
+    expect(player.played, contains('finish'));
+  });
+
   test('resuming after a pause is passed to the planner', () async {
     final s = session(Future.value(const []));
     await s.loaded;

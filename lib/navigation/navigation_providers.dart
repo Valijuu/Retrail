@@ -139,7 +139,9 @@ class NavigationController extends Notifier<NavigationState> {
       final tracking = next.asData?.value.isTracking ?? false;
       if (!tracking) {
         // Recording stopped: the follow may stay for the summary, the
-        // announcements end now; the ride's pause bookkeeping goes with it.
+        // announcements end now (a finish not yet spoken still is); the ride's
+        // pause bookkeeping goes with it.
+        _session?.finishOnStop();
         _end();
         _wasPaused = false;
         _pausedSinceNanos = null;

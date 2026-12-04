@@ -90,7 +90,7 @@ route need none and keep the rules: silent unless sure, nothing off the phone, o
 - **What is spoken:** left or right as slight, normal or sharp, and a U-turn. Not "straight on at a junction": the
   saved route has no road network, so a junction is not in it. Roundabouts and the join of a loop are silent.
 - **When:** about `8` s ahead at the rider's pace (`100`, `50` or `30` m, whole sentences, so no free numbers), and
-  "now" at `10` m; at most two sentences per turn; they go first in the queue and expire after `3` s.
+  "now" `3.5` s ahead at the rider's pace, between `15` and `28` m (was `10` to `20` m: too late on the ride of 2026-12-04); at most two sentences per turn; they go first in the queue and expire after `3` s.
 - **Turns from the line:** the route is resampled every `10` m and the heading change over `20` m before and after
   is read; `35`, `60`, `120` and `160` degrees divide slight, normal, sharp and U-turn (to be tuned on the owner's
   rides and in the simulation). A route with more than `50` m between two points is too coarse: no hints, and the

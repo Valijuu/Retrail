@@ -528,6 +528,30 @@ void main() {
       expect(rig.at(5979, atMs: 597900, finished: true), isEmpty);
     });
 
+    test('a ride stopped inside the finish radius still hears the finish', () {
+      final rig = _Rig(6000, best: true)..at(5900);
+      rig.at(5971, atMs: 597100, finished: true);
+
+      final cue = rig.planner.finishOnStop();
+
+      expect(cue?.clips.first, 'finish');
+      expect(cue?.clips.last, 'time_off');
+      expect(rig.planner.finishOnStop(), isNull);
+    });
+
+    test('a ride stopped outside the finish radius hears nothing', () {
+      final rig = _Rig(6000)..at(5900);
+
+      expect(rig.planner.finishOnStop(), isNull);
+    });
+
+    test('a finish already spoken is not spoken again on stop', () {
+      final rig = _Rig(6000)..at(5900);
+      rig.at(6000);
+
+      expect(rig.planner.finishOnStop(), isNull);
+    });
+
     test('spoken within 5 m of the end, with the gap', () {
       final rig = _Rig(6000, best: true)..at(5900);
       rig.at(5971, atMs: 597100, finished: true);

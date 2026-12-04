@@ -248,6 +248,10 @@ class NavigationCuePlanner {
   TimeOffReason? _offReason;
   bool _endedNow = false;
   bool _finished = false;
+
+  /// The last fix inside the finish radius that did not count as arrived yet:
+  /// what [finishOnStop] speaks from when the ride ends there.
+  ({NavigationFrame frame, double doneM, bool jumped})? _nearFinish;
   FollowDirection? _direction;
 
   /// Where the time comparison counts from; null until there is one. For the
@@ -273,6 +277,16 @@ class NavigationCuePlanner {
   /// when that fix was not used (off the route, poor, old, finished): what the
   /// turn hints (#193) need to follow the same progress.
   double? lastDoneM;
+
+  /// The ride ended inside the finish radius before "finish reached" was
+  /// spoken (the rider stopped the recording within the 5 m or the standstill
+  /// window): the finish cue now, once; null when not near the finish.
+  NavigationCue? finishOnStop() {
+    final near = _nearFinish;
+    if (_finished || near == null) return null;
+    _finished = true;
+    return _finish(near.frame, near.doneM, jumped: near.jumped);
+  }
 
   /// The ride resumed after a pause: the next fix is a jump without the speed
   /// check, so a mark reached during the pause is not announced.
@@ -301,6 +315,9 @@ class NavigationCuePlanner {
       final jumped = _jumped(frame, doneM);
       lastUpdateJumped = jumped;
       if (!jumped) _origin ??= _originAt(furthestM, _furthestRouteTimeMs);
+      _nearFinish = progress.isFinished
+          ? (frame: frame, doneM: doneM, jumped: jumped)
+          : null;
       if (progress.isFinished && _arrived(frame, doneM)) {
         _finished = true;
         cues.add(_finish(frame, doneM, jumped: jumped));

@@ -7,9 +7,9 @@ const List<int> turnAdvanceMarksM = [100, 50, 30];
 /// The "now" hint comes this many seconds before the turn at the rider's
 /// pace, kept between [turnNowMinM] and [turnNowMaxM] metres: the sentence
 /// takes a second to say, so a car needs more room than a walker.
-const double turnNowLookaheadS = 2.5;
-const double turnNowMinM = 10;
-const double turnNowMaxM = 20;
+const double turnNowLookaheadS = 3.5;
+const double turnNowMinM = 15;
+const double turnNowMaxM = 28;
 
 /// The advance hint looks this many seconds ahead at the rider's pace.
 const double turnLookaheadS = 8;

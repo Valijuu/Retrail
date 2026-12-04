@@ -190,6 +190,15 @@ class NavigationSession {
   /// The ride resumed after a pause.
   void resumed() => _planner?.resumed();
 
+  /// The recording stopped: a rider who stops inside the finish radius still
+  /// hears "finish reached", which [stop] then lets finish (#193).
+  void finishOnStop() {
+    final cue = _planner?.finishOnStop();
+    if (cue == null) return;
+    trace?.call('finish on stop');
+    announcer.enqueue(cue);
+  }
+
   /// The follow ended: nothing more is spoken.
   Future<void> stop() => announcer.stop();
 }
