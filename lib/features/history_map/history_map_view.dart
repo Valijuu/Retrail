@@ -575,6 +575,7 @@ class _HistoryMapViewState extends ConsumerState<HistoryMapView> {
       index: index,
       count: pages.length,
       distanceM: pages[index].distanceM,
+      capped: ref.read(areaPagesProvider).truncated,
       onPage: (delta) {
         final target = index + delta;
         if (target < 0 || target >= pages.length) return;

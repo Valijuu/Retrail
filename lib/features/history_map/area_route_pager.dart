@@ -12,12 +12,15 @@ import '../history/area_providers.dart';
 /// The routes inside the map's area, nearest to the pin first (#195), and the
 /// area they were ranked for.
 class AreaPages {
-  const AreaPages(this.area, this.pages);
+  const AreaPages(this.area, this.pages, {this.truncated = false});
 
   static const none = AreaPages(null, []);
 
   final AreaFilter? area;
   final List<AreaRoutePage> pages;
+
+  /// More routes lie in the area than [pages] holds (#195).
+  final bool truncated;
 }
 
 /// The pager's pages: one per route among the rides the map draws while an
@@ -45,7 +48,12 @@ final areaPagesProvider = Provider<AreaPages>((ref) {
       ),
     );
   }
-  return AreaPages(area, areaRoutePages(rides));
+  final routeCount = {for (final r in rides) r.routeKey}.length;
+  return AreaPages(
+    area,
+    areaRoutePages(rides),
+    truncated: routeCount > maxAreaRoutePages,
+  );
 });
 
 /// The page the card shows: the index of the selected ride's route among the
@@ -67,6 +75,10 @@ final areaPageIndexProvider = Provider<int?>((ref) {
 /// card of the pager whose route left the set jumps to the first page. Watch
 /// it from the map view.
 final areaPagerSyncProvider = Provider<void>((ref) {
+  // The area whose first page was opened (or is about to be). Kept here, not
+  // in the selection, so a closed card stays closed until the area changes.
+  AreaFilter? openedFor;
+
   // After the frame's rebuilds: a selection set while the pages and the card
   // are still being rebuilt would rebuild the card twice in one frame.
   void showFirst(List<AreaRoutePage> pages) {
@@ -85,7 +97,10 @@ final areaPagerSyncProvider = Provider<void>((ref) {
 
   ref.listen(areaPagesProvider, (was, now) {
     if (now.area == null) return;
-    if (was?.area != now.area) {
+    // A new area opens its first page as soon as there are pages: the pages
+    // may still be empty when the area is set (rides not loaded yet).
+    if (now.area != openedFor && now.pages.isNotEmpty) {
+      openedFor = now.area;
       showFirst(now.pages);
       return;
     }

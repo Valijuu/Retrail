@@ -46,6 +46,17 @@ void main() {
     expect(pages.last.routeKey, 49);
   });
 
+  test('a route ranks by its newest ride, not by the one nearest the pin', () {
+    // Route 1: nearest ride (newest-blind) is old, but it has a new ride too.
+    // Route 2 has one ride, newer than route 1's nearest one, same step.
+    final pages = areaRoutePages([
+      _ride(1, 1, 101, 1000),
+      _ride(2, 1, 150, 9000),
+      _ride(3, 2, 105, 5000),
+    ]);
+    expect(pages.map((p) => p.routeKey), [1, 2]);
+  });
+
   test('no rides, no pages', () {
     expect(areaRoutePages(const []), isEmpty);
   });

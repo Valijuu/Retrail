@@ -124,8 +124,8 @@ Must:
     best ride's line can select a follow; zoomed far out, an extension within `24` px of the route is the route's (known, #190).
   The extension colour is its own token, matching no activity colour (near-black on the light map, near-white on the dark one).
   With a pin set the card pages through the routes inside the circle (#195). One page is one route (@RouteMatch),
-    ordered by @areaRoutePages: nearest to the pin first, at most `50`. Setting the pin or changing its radius or
-    place opens the first page; the card is the route's best ride as above, with "n of m" and the route's straight-line
+    ordered by @areaRoutePages: nearest to the pin first, at most `50` (with more routes in the circle the header reads "n of 50 (nearest 50)"). Setting the pin or changing its radius or
+    place opens the first page, also when the pages arrive later than the pin; the card is the route's best ride as above, with "n of m" and the route's straight-line
     distance from the pin (nearest point of its line, not along the way; "1.2 km", a pin icon, tooltip "from the pin") in
     its header row, level with the close control. A sideways swipe moves one page, screen readers get
     the page and the actions "Next route" and "Previous route". The highlight follows the page; the camera never

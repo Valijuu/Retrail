@@ -16,8 +16,8 @@ Must:
     (@AreaFilter.nearestM) and their time. A page lists the route's rides nearest first and its own distance is that of
     its nearest ride.
   Pages go by distance, nearest first. Distances are compared in steps of `10` m; routes in the same step go newest
-    first (by the time of their nearest ride), then by route key, so float noise never flips the order.
-  There are at most `50` pages, the nearest ones.
+    first (by the route's newest ride, not the one nearest the pin), then by route key, so float noise never flips the order.
+  There are at most `50` pages, the nearest ones; the pager tells the user when more routes lie in the area ("n of 50 (nearest 50)").
 
 Must not:
   Read the database, outlines, the map package or the clock.
@@ -26,6 +26,11 @@ Scenario: nearest route first
   Given two routes, one `900` m and one `40` m from the pin
   When the pages are built
   Then the `40` m route is the first page
+
+Scenario: a route ranks by its newest ride
+  Given route A has a `101` m ride from ten days ago and a `150` m ride from today, and route B has one `105` m ride from last week
+  When the pages are built
+  Then route A is first, since its newest ride is the newer one
 
 Scenario: equally near routes go newest first
   Given two routes whose nearest rides are `101` m and `108` m from the pin

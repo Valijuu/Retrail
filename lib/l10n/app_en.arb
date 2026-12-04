@@ -326,6 +326,8 @@
   "@historyMapRoutePage": {"placeholders": {"index": {"type": "int"}, "count": {"type": "int"}}},
   "historyMapRoutePageSemantics": "Route {index} of {count}, {distance} from the pin",
   "@historyMapRoutePageSemantics": {"placeholders": {"index": {"type": "int"}, "count": {"type": "int"}, "distance": {"type": "String"}}},
+  "historyMapRoutePageCapped": "{index} of {count} (nearest {count})",
+  "@historyMapRoutePageCapped": {"placeholders": {"index": {"type": "int"}, "count": {"type": "int"}}},
   "historyMapRouteFromPin": "{distance} from the pin",
   "@historyMapRouteFromPin": {"placeholders": {"distance": {"type": "String"}}},
   "historyMapNextRoute": "Next route",

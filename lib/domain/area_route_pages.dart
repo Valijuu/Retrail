@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 /// One ride inside the area, as the pager ranks it (#195).
 class AreaRide {
   const AreaRide({
@@ -63,7 +65,8 @@ List<AreaRoutePage> areaRoutePages(Iterable<AreaRide> rides) {
         distancesM: [for (final r in group) r.distanceM],
         distanceM: group.first.distanceM,
       ),
-      newestMs: group.first.timestampMs,
+      // The route's newest ride, not the one nearest the pin (#195).
+      newestMs: group.map((r) => r.timestampMs).reduce(math.max),
     ));
   }
   int step(double metres) => (metres / areaRouteTieStepM).floor();

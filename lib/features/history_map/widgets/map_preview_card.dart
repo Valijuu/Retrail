@@ -37,11 +37,16 @@ class AreaPagerInfo {
     required this.count,
     required this.distanceM,
     required this.onPage,
+    this.capped = false,
   });
 
   /// Zero-based page.
   final int index;
   final int count;
+
+  /// More routes lie in the area than the pager holds: only the nearest
+  /// [count] are paged (#195).
+  final bool capped;
 
   /// How far the route passes from the pin, metres.
   final double distanceM;
@@ -213,7 +218,9 @@ class _PagerLabel extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              l10n.historyMapRoutePage(pager.index + 1, pager.count),
+              pager.capped
+                  ? l10n.historyMapRoutePageCapped(pager.index + 1, pager.count)
+                  : l10n.historyMapRoutePage(pager.index + 1, pager.count),
               style: style,
             ),
             const SizedBox(width: 8),
