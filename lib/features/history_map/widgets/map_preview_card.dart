@@ -123,6 +123,7 @@ class MapPreviewCard extends StatelessWidget {
                   )
                 else
                   const Spacer(),
+                if (pager case final info?) _PagerLabel(pager: info),
                 IconButton(
                   onPressed: onClose,
                   tooltip: l10n.historyMapCloseCard,
@@ -130,7 +131,6 @@ class MapPreviewCard extends StatelessWidget {
                 ),
               ],
             ),
-            if (pager case final info?) _PagerLine(pager: info),
             HistoryRideCard(
               key: ValueKey('map_card_${ride.entry.ride.rideId}'),
               previewAspectScale: _previewAspectScale,
@@ -188,28 +188,43 @@ class MapPreviewCard extends StatelessWidget {
   }
 }
 
-/// "2 of 7 · 1.2 km from the pin" under the card's header.
-class _PagerLine extends StatelessWidget {
-  const _PagerLine({required this.pager});
+/// "2 of 7 · pin 1.2 km" in the card's header row, level with the close
+/// control. The label says "from the pin" for screen readers.
+class _PagerLabel extends StatelessWidget {
+  const _PagerLabel({required this.pager});
 
   final AreaPagerInfo pager;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final colors = context.colors;
     final distance = formatDistanceToRoute(
       pager.distanceM,
       locale: Localizations.localeOf(context).toString(),
     );
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
+    final style = Theme.of(
+      context,
+    ).textTheme.labelMedium?.copyWith(color: colors.onSurfaceVariant);
+    return Tooltip(
+      message: l10n.historyMapRouteFromPin(distance),
       child: ExcludeSemantics(
-        child: Text(
-          '${l10n.historyMapRoutePage(pager.index + 1, pager.count)} · '
-          '${l10n.historyMapRouteFromPin(distance)}',
-          style: Theme.of(context).textTheme.labelMedium?.copyWith(
-            color: context.colors.onSurfaceVariant,
-          ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              l10n.historyMapRoutePage(pager.index + 1, pager.count),
+              style: style,
+            ),
+            const SizedBox(width: 8),
+            Icon(
+              Icons.place_outlined,
+              size: 14,
+              color: colors.onSurfaceVariant,
+            ),
+            const SizedBox(width: 2),
+            Text(distance, style: style),
+          ],
         ),
       ),
     );

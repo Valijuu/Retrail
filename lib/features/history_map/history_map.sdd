@@ -125,8 +125,9 @@ Must:
   The extension colour is its own token, matching no activity colour (near-black on the light map, near-white on the dark one).
   With a pin set the card pages through the routes inside the circle (#195). One page is one route (@RouteMatch),
     ordered by @areaRoutePages: nearest to the pin first, at most `50`. Setting the pin or changing its radius or
-    place opens the first page; the card is the route's best ride as above, with "n of m" and the route's distance from
-    the pin ("1.2 km from the pin") on a line under its header. A sideways swipe moves one page, screen readers get
+    place opens the first page; the card is the route's best ride as above, with "n of m" and the route's straight-line
+    distance from the pin (nearest point of its line, not along the way; "1.2 km", a pin icon, tooltip "from the pin") in
+    its header row, level with the close control. A sideways swipe moves one page, screen readers get
     the page and the actions "Next route" and "Previous route". The highlight follows the page; the camera never
     moves. A tap on a line selects its route and shows that page. A header filter, search or activity change keeps the
     page while its route is still there, else the first page opens. Closing the card (close control, tap on empty
