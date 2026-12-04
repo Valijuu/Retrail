@@ -156,7 +156,7 @@ class PreferencesRepository {
       _watch(() => navigationTurnHintsEnabledNow);
 
   bool get navigationTurnHintsEnabledNow =>
-      _prefs.getBool(_kNavigationTurnHints) ?? false;
+      _prefs.getBool(_kNavigationTurnHints) ?? true;
 
   Future<void> setNavigationTurnHintsEnabled(bool enabled) async {
     await _prefs.setBool(_kNavigationTurnHints, enabled);

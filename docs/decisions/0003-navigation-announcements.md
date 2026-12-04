@@ -85,7 +85,7 @@ ignores them.
 ## Stage 2: turn hints (#193)
 
 The "no turn-by-turn" line of stage 1 ruled out a routing service. Turns found from the geometry of the saved
-route need none and keep the rules: silent unless sure, nothing off the phone, own switch (off by default).
+route need none and keep the rules: silent unless sure, nothing off the phone, own switch (on by default since 2026-12-04: a tester who left it off heard no turns).
 
 - **What is spoken:** left or right as slight, normal or sharp, and a U-turn. Not "straight on at a junction": the
   saved route has no road network, so a junction is not in it. Roundabouts and the join of a loop are silent.

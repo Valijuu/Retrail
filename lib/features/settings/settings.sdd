@@ -24,7 +24,7 @@ Must:
   Under it a second switch, "compare with the best ride", on by default: off means distance cues only, and no
     time comparison, no chip for it and no hint. It follows the first one: with the announcements off it is
     greyed out and off.
-  A third switch, "turn hints", off by default, speaks the turns of the route ahead; it follows the first one the
+  A third switch, "turn hints", on by default, speaks the turns of the route ahead; it follows the first one the
     same way (with the announcements off it is greyed out and off) and is independent of the second (#193).
   On Android the switch is greyed out while the notification permission is refused, with a hint under it; a tap
     asks for the permission, or opens the system settings when it can no longer be asked. On iOS it is always

@@ -124,13 +124,13 @@ void main() {
   });
 
   group('navigation turn hints switch (#193)', () {
-    test('is off by default and persists on', () async {
+    test('is on by default and persists off', () async {
       final prefs = await build();
-      expect(prefs.navigationTurnHintsEnabledNow, isFalse);
+      expect(prefs.navigationTurnHintsEnabledNow, isTrue);
       final future = prefs.navigationTurnHintsEnabled.take(2).toList();
       await Future<void>.delayed(Duration.zero);
-      await prefs.setNavigationTurnHintsEnabled(true);
-      expect(await future, [false, true]);
+      await prefs.setNavigationTurnHintsEnabled(false);
+      expect(await future, [true, false]);
     });
   });
 

@@ -43,7 +43,7 @@ class SettingsScreen extends ConsumerWidget {
     final bestTime =
         ref.watch(navigationBestTimeEnabledProvider).asData?.value ?? true;
     final turnHints =
-        ref.watch(navigationTurnHintsEnabledProvider).asData?.value ?? false;
+        ref.watch(navigationTurnHintsEnabledProvider).asData?.value ?? true;
     final notificationsOk =
         ref.watch(notificationPermissionProvider).asData?.value ?? true;
 
