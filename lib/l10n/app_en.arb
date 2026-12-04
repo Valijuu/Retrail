@@ -329,6 +329,8 @@
   "historyMapRoutePageCapped": "{index} of {count} (nearest {count})",
   "@historyMapRoutePageCapped": {"placeholders": {"index": {"type": "int"}, "count": {"type": "int"}}},
   "historyMapRouteFromPin": "{distance} from the pin",
+  "historyMapRoutePageCappedSemantics": "Route {index} of {count}, nearest {count}, {distance} from the pin",
+  "@historyMapRoutePageCappedSemantics": {"placeholders": {"index": {"type": "int"}, "count": {"type": "int"}, "distance": {"type": "String"}}},
   "@historyMapRouteFromPin": {"placeholders": {"distance": {"type": "String"}}},
   "historyMapNextRoute": "Next route",
   "historyMapPreviousRoute": "Previous route",

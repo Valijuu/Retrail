@@ -319,6 +319,8 @@
   "historyMapRoutePageCapped": "{index} von {count} (nächste {count})",
   "@historyMapRoutePageCapped": {"placeholders": {"index": {"type": "int"}, "count": {"type": "int"}}},
   "historyMapRouteFromPin": "{distance} vom Pin",
+  "historyMapRoutePageCappedSemantics": "Strecke {index} von {count}, nächste {count}, {distance} vom Pin",
+  "@historyMapRoutePageCappedSemantics": {"placeholders": {"index": {"type": "int"}, "count": {"type": "int"}, "distance": {"type": "String"}}},
   "@historyMapRouteFromPin": {"placeholders": {"distance": {"type": "String"}}},
   "historyMapNextRoute": "Nächste Strecke",
   "historyMapPreviousRoute": "Vorherige Strecke",

@@ -164,11 +164,17 @@ class MapPreviewCard extends StatelessWidget {
       locale: Localizations.localeOf(context).toString(),
     );
     return Semantics(
-      label: l10n.historyMapRoutePageSemantics(
-        info.index + 1,
-        info.count,
-        distance,
-      ),
+      label: info.capped
+          ? l10n.historyMapRoutePageCappedSemantics(
+              info.index + 1,
+              info.count,
+              distance,
+            )
+          : l10n.historyMapRoutePageSemantics(
+              info.index + 1,
+              info.count,
+              distance,
+            ),
       customSemanticsActions: {
         if (info.index > 0)
           CustomSemanticsAction(label: l10n.historyMapPreviousRoute): () =>
