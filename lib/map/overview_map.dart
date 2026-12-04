@@ -34,8 +34,8 @@ const double _kmPerDegreeLat = 111.195;
 const double _fallbackLat = 30;
 const double _fallbackLon = 10;
 
-/// Room kept free at the bottom when the camera moves to one ride: its card
-/// opens there (#151).
+/// Room kept free at the bottom when the camera moves to one ride or to a new
+/// pin: the ride's card, or the pager's first page, opens there (#151, #195).
 const double _focusCardInset = 290;
 
 /// The start zoom while the rides' frame is worked out.
@@ -365,6 +365,8 @@ class _OverviewMapState extends State<OverviewMap> {
       width: _viewport.width,
       height: _viewport.height,
       insetTop: widget.frameInsetTop,
+      // The pager's card opens at the bottom with the pin (#195).
+      insetBottom: _focusCardInset,
     );
     if (fit == null) return;
     _userMoved = true;
