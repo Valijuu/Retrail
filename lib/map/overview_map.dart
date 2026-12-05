@@ -162,6 +162,9 @@ class _OverviewMapState extends State<OverviewMap> {
   /// do not frame again by themselves; only a frame request does.
   bool _placed = false;
   Size _viewport = Size.zero;
+
+  /// The map's size without the keyboard (see [fullMapViewport]).
+  Size _fullViewport = Size.zero;
   Brightness? _brightness;
 
   /// The language the current native map's style was built for (#128).
@@ -353,7 +356,11 @@ class _OverviewMapState extends State<OverviewMap> {
 
   /// Moves the camera to a new pin and shows its whole circle.
   Future<void> _fitArea(AreaFilter area) async {
-    if (_viewport.isEmpty) return;
+    // A picked place sets the pin while the keyboard still shrinks the map:
+    // fitted into that strip the circle would zoom far out. Fit it to the map
+    // as it is once the keyboard is gone.
+    final viewport = _fullViewport;
+    if (viewport.isEmpty) return;
     final dLat = area.radiusKm * _areaFitMargin / _kmPerDegreeLat;
     final dLng =
         dLat / math.max(math.cos(area.pin.lat * radiansPerDegree), 0.01);
@@ -362,8 +369,8 @@ class _OverviewMapState extends State<OverviewMap> {
         (lat: area.pin.lat - dLat, lng: area.pin.lng - dLng),
         (lat: area.pin.lat + dLat, lng: area.pin.lng + dLng),
       ],
-      width: _viewport.width,
-      height: _viewport.height,
+      width: viewport.width,
+      height: viewport.height,
       insetTop: widget.frameInsetTop,
       // The pager's card opens at the bottom with the pin (#195).
       insetBottom: _focusCardInset,
@@ -424,6 +431,7 @@ class _OverviewMapState extends State<OverviewMap> {
     return LayoutBuilder(
       builder: (context, constraints) {
         _viewport = constraints.biggest;
+        _fullViewport = fullMapViewport(_fullViewport, _viewport);
         final area = widget.area;
         return Stack(
           key: _mapKey,
@@ -510,3 +518,12 @@ class _OverviewMapState extends State<OverviewMap> {
   double get _initialZoom =>
       widget.bounds == null ? kLiveMapMinZoom : _framedStartZoom;
 }
+
+/// The map's size without the keyboard: the tallest height seen at the
+/// current width. The keyboard only shortens the map; a new width (rotation,
+/// split screen) starts over.
+@visibleForTesting
+Size fullMapViewport(Size was, Size now) =>
+    now.width != was.width || now.height >= was.height
+    ? now
+    : Size(now.width, was.height);

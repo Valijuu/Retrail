@@ -93,8 +93,9 @@ Must:
     has arrived, however long that takes, and a camera gesture of the rider before that cancels it; a set that
     is the one already shown frames nothing and leaves nothing waiting. A user gesture is never overridden
     afterwards. Leaving the map view and coming back shows the same camera.
-  Setting the pin (long press, location button) moves the camera to it once and shows the whole circle with
-    some room around it, about two thirds of the screen width, above the place where the pager's card opens (#195). Changing the radius
+  Setting the pin (long press, location button, a chosen place) moves the camera to it once and shows the whole circle with
+    some room around it, about two thirds of the screen width, above the place where the pager's card opens (#195).
+    The circle is fitted to the map without the keyboard, which is still open when a place is chosen. Changing the radius
     or dragging the pin moves no camera, so the rider can stay zoomed out while the slider moves.
   The pin is drawn by the map itself, not as a widget over it, so it and the circle do not tremble while the
     map moves or the radius changes.
