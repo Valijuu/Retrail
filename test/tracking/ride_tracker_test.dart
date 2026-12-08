@@ -265,8 +265,9 @@ void main() {
           isLift: any(named: 'isLift'),
         ),
       ).thenAnswer((_) async {
-        order.add('insert');
+        order.add('start');
         await Future<void>.delayed(const Duration(milliseconds: 50));
+        order.add('end');
       });
       when(() => tpRepo.markLift(any(), any())).thenAnswer((_) async {
         order.add('mark');
@@ -283,12 +284,14 @@ void main() {
         fa.elapse(const Duration(seconds: 5));
         t.dispose();
       });
-      final firstMark = order.indexOf('mark');
-      expect(firstMark, greaterThan(0));
-      // Every insert started before a mark-back is finished before it: inserts
-      // and marks alternate, never two inserts in flight at once.
-      expect(order.sublist(0, firstMark), everyElement('insert'));
-      expect(order.where((e) => e == 'mark'), isNotEmpty);
+      expect(order, contains('mark'));
+      // At every mark-back no insert is still in flight.
+      var inFlight = 0;
+      for (final event in order) {
+        if (event == 'start') inFlight++;
+        if (event == 'end') inFlight--;
+        if (event == 'mark') expect(inFlight, 0);
+      }
     });
 
     test('a longboard ride is never on a lift and counts everything', () {
