@@ -24,6 +24,7 @@ class TrackpointRepository {
     required int timestampMs,
     double? speedMs,
     double? altitudeM,
+    bool isLift = false,
   }) => _dao.insert(
     TrackpointsCompanion.insert(
       rideId: rideId,
@@ -32,6 +33,12 @@ class TrackpointRepository {
       timestamp: timestampMs,
       speed: Value(speedMs),
       altitude: Value(altitudeM),
+      isLift: Value(isLift),
     ),
   );
+
+  /// Marks the points of [rideId] taken at [timestampsMs] as lift points: the
+  /// live detection marks a lift back to where it started (#196).
+  Future<void> markLift(int rideId, List<int> timestampsMs) =>
+      _dao.markLift(rideId, timestampsMs);
 }

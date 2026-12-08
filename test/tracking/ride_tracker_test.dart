@@ -70,6 +70,7 @@ void main() {
         timestampMs: any(named: 'timestampMs'),
         speedMs: any(named: 'speedMs'),
         altitudeM: any(named: 'altitudeM'),
+        isLift: any(named: 'isLift'),
       ),
     ).thenAnswer((_) async {});
   });
@@ -182,6 +183,91 @@ void main() {
   });
 
   // ─── Elevation (#97) ─────────────────────────────────────────────────────
+  group('lift detection (#196)', () {
+    setUp(() {
+      when(() => tpRepo.markLift(any(), any())).thenAnswer((_) async {});
+    });
+
+    /// Two minutes up a chair lift: a fix every 5 s, 3 m higher, 12 km/h.
+    void rideChairLift(
+      FakeAsync fa,
+      RideTracker t,
+      void Function(int) setNanos,
+    ) {
+      for (var i = 1; i <= 24; i++) {
+        setNanos(i * 5000000000);
+        t.onLocationReceived(
+          fix(
+            52 + i * 0.001,
+            13,
+            hasSpeed: true,
+            speed: 12 / 3.6,
+            nanos: i * 5000000000,
+            altitude: 1000 + 3.0 * i,
+          ),
+        );
+      }
+    }
+
+    void runLiftRide(
+      String activity,
+      bool detection,
+      void Function(RideTracker t) expectations,
+    ) {
+      fakeAsync((fa) {
+        var nanos = 0;
+        final t = RideTracker(rideRepo, tpRepo, const _FixedCalc(100));
+        t.nowNanos = () => nanos;
+        t.nowMs = () => nanos ~/ 1000000;
+        t.setLiftDetection(detection);
+        t.setPendingActivityType(activity);
+        t.startTracking();
+        fa.flushMicrotasks();
+        rideChairLift(fa, t, (n) => nanos = n);
+        expectations(t);
+        t.dispose();
+      });
+    }
+
+    test('a ski ride on a lift says so and counts no distance or climb', () {
+      runLiftRide(ActivityType.ski.id, true, (t) {
+        expect(t.state.onLift, isTrue);
+        expect(t.state.distanceMetres, 0);
+        expect(t.state.maxSpeedKmh, 0);
+        expect(t.state.elevation, isNull);
+        verify(
+          () => tpRepo.addTrackpoint(
+            rideId: 1,
+            latitude: any(named: 'latitude'),
+            longitude: any(named: 'longitude'),
+            timestampMs: any(named: 'timestampMs'),
+            speedMs: any(named: 'speedMs'),
+            altitudeM: any(named: 'altitudeM'),
+            isLift: true,
+          ),
+        ).called(greaterThan(0));
+        // The points before the confirmation are marked where they are stored.
+        verify(() => tpRepo.markLift(1, any())).called(greaterThan(0));
+      });
+    });
+
+    test('a longboard ride is never on a lift and counts everything', () {
+      runLiftRide(ActivityType.longboard.id, true, (t) {
+        expect(t.state.onLift, isFalse);
+        expect(t.state.distanceMetres, 2300);
+        verifyNever(() => tpRepo.markLift(any(), any()));
+      });
+    });
+
+    test('with the switch off a ski ride records as before', () {
+      runLiftRide(ActivityType.ski.id, false, (t) {
+        expect(t.state.onLift, isFalse);
+        expect(t.state.distanceMetres, 2300);
+        verifyNever(() => tpRepo.markLift(any(), any()));
+      });
+    });
+  });
+
   group('elevation', () {
     test('a recorded fix persists its altitude', () {
       runTracker((fa, t) {
@@ -196,6 +282,7 @@ void main() {
             timestampMs: any(named: 'timestampMs'),
             speedMs: any(named: 'speedMs'),
             altitudeM: 123,
+            isLift: false,
           ),
         ).called(1);
       });
@@ -264,6 +351,7 @@ void main() {
             timestampMs: any(named: 'timestampMs'),
             speedMs: any(named: 'speedMs'),
             altitudeM: any(named: 'altitudeM'),
+            isLift: any(named: 'isLift'),
           ),
         ).called(1);
         expect(t.state.location, location);
@@ -281,6 +369,7 @@ void main() {
             timestampMs: any(named: 'timestampMs'),
             speedMs: any(named: 'speedMs'),
             altitudeM: any(named: 'altitudeM'),
+            isLift: any(named: 'isLift'),
           ),
         );
       });
@@ -311,6 +400,7 @@ void main() {
             timestampMs: any(named: 'timestampMs'),
             speedMs: any(named: 'speedMs'),
             altitudeM: any(named: 'altitudeM'),
+            isLift: any(named: 'isLift'),
           ),
         );
       });
@@ -747,6 +837,7 @@ void main() {
             timestampMs: any(named: 'timestampMs'),
             speedMs: any(named: 'speedMs'),
             altitudeM: any(named: 'altitudeM'),
+            isLift: any(named: 'isLift'),
           ),
         );
       });
@@ -832,6 +923,7 @@ void main() {
             timestampMs: any(named: 'timestampMs'),
             speedMs: any(named: 'speedMs'),
             altitudeM: any(named: 'altitudeM'),
+            isLift: any(named: 'isLift'),
           ),
         );
       });
@@ -909,6 +1001,7 @@ void main() {
               timestampMs: any(named: 'timestampMs'),
               speedMs: any(named: 'speedMs'),
               altitudeM: any(named: 'altitudeM'),
+              isLift: any(named: 'isLift'),
             ),
           ).called(1);
         });
@@ -960,6 +1053,7 @@ void main() {
             timestampMs: captureAny(named: 'timestampMs'),
             speedMs: any(named: 'speedMs'),
             altitudeM: any(named: 'altitudeM'),
+            isLift: any(named: 'isLift'),
           ),
         ).captured;
         expect(stamps, [5000000, 5900000, 5905000]);

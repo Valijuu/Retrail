@@ -20,4 +20,12 @@ class TrackpointDao extends DatabaseAccessor<AppDatabase>
 
   Future<int> insert(TrackpointsCompanion tp) =>
       into(trackpoints).insertOnConflictUpdate(tp);
+
+  /// Sets the lift flag on the points of [rideId] taken at [timestampsMs]
+  /// (#196).
+  Future<void> markLift(int rideId, List<int> timestampsMs) =>
+      (update(trackpoints)..where(
+            (t) => t.rideId.equals(rideId) & t.timestamp.isIn(timestampsMs),
+          ))
+          .write(const TrackpointsCompanion(isLift: Value(true)));
 }

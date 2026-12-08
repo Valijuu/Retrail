@@ -9,6 +9,7 @@ Owns:
   ./ride_tracker.dart
   ./ride_tracking_state.dart
   ./route_recorder.dart
+  ./live_lifts.dart
   ./gps_fix_filter.dart
   ./gps_signal.dart
   ./location_fix.dart
@@ -48,7 +49,7 @@ Must:
     whether the ride is on a lift now (#196).
   At stop, @LiftSegmenter cleans up the flags of the whole ride and the ride stores the lift time and count with its
     other stats; the stats then count run points only (#196).
-  The detection is a collaborator of @RouteRecorder, not part of it, and any other activity, or the switch off,
+  The detection is @LiveLifts, a collaborator next to @RouteRecorder, not part of it or of @RideTracker, and any other activity, or the switch off,
     records exactly as before (#196).
   @RideTracker is a process-lifetime singleton that survives screen disposal and works fully offline.
   @RideTracker owns the ride lifecycle and persistence; @RouteRecorder builds the route from accepted fixes.

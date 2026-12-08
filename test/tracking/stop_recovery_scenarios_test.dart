@@ -60,6 +60,7 @@ _Result _record(List<_Fix> fixes) {
       timestampMs: any(named: 'timestampMs'),
       speedMs: any(named: 'speedMs'),
       altitudeM: any(named: 'altitudeM'),
+      isLift: any(named: 'isLift'),
     ),
   ).thenAnswer((_) async {});
 

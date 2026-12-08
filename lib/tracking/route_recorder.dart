@@ -20,12 +20,18 @@ class RouteRecorder {
   List<RoutePoint> _points = const [];
   double _distanceMetres = 0.0;
   ElevationAccumulator _elevation = ElevationAccumulator();
+  List<double> _lastSegmentsMetres = const [];
 
   /// The recorded route, oldest first.
   List<RoutePoint> get points => _points;
 
   /// Total recorded distance.
   double get distanceMetres => _distanceMetres;
+
+  /// The distance each fix of the last [add] added, in the order [add]
+  /// returned them (`0` for the first fix after a pause): what the lift
+  /// detection needs to leave lift segments out (#196).
+  List<double> get lastSegmentsMetres => _lastSegmentsMetres;
 
   /// Ascent and descent so far from the recorded fixes' altitudes, or null
   /// while fewer than two of them have one (#97).
@@ -41,9 +47,11 @@ class RouteRecorder {
       calc: _calc,
     );
     _pending = decision.pending;
+    _lastSegmentsMetres = const [];
     if (decision.recorded.isEmpty) return const [];
 
     final recorded = [for (final r in decision.recorded) r.fix];
+    _lastSegmentsMetres = [for (final r in decision.recorded) r.distanceMetres];
     for (final r in decision.recorded) {
       _distanceMetres += r.distanceMetres;
     }

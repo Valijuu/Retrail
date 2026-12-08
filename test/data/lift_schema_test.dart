@@ -54,6 +54,37 @@ void main() {
     expect(rides[without]!.liftCount, isNull);
   });
 
+  test(
+    'markLift marks the points of one ride taken at the given times',
+    () async {
+      final db = AppDatabase.memory();
+      addTearDown(db.close);
+      final ride = await db.rideDao.insert(
+        RidesCompanion.insert(startTime: const Value(1)),
+      );
+      final other = await db.rideDao.insert(
+        RidesCompanion.insert(startTime: const Value(2)),
+      );
+      for (final id in [ride, other]) {
+        for (var t = 1; t <= 4; t++) {
+          await db.trackpointDao.insert(
+            TrackpointsCompanion.insert(
+              rideId: id,
+              latitude: 0,
+              longitude: 0,
+              timestamp: t,
+            ),
+          );
+        }
+      }
+      await db.trackpointDao.markLift(ride, [2, 3]);
+      final marked = await db.trackpointDao.getByRideId(ride).first;
+      final untouched = await db.trackpointDao.getByRideId(other).first;
+      expect(marked.map((p) => p.isLift), [false, true, true, false]);
+      expect(untouched.map((p) => p.isLift), everyElement(isFalse));
+    },
+  );
+
   test('the schema version is 11', () {
     final db = AppDatabase.memory();
     addTearDown(db.close);

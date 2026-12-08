@@ -12,6 +12,7 @@ import '../domain/max_speed.dart';
 import 'gps_fix_filter.dart';
 import 'location_fix.dart';
 import 'ride_tracking_state.dart';
+import 'live_lifts.dart';
 import 'route_recorder.dart';
 
 /// Holds all live ride-recording state and the GPS recording pipeline.
@@ -67,6 +68,14 @@ class RideTracker {
   ActivityType? _activityType;
   bool _locationServiceEnabled = true;
 
+  /// Whether the next ski or snowboard ride detects lifts (#196); set from
+  /// the settings before a ride starts.
+  bool _liftDetection = true;
+
+  /// The lift detection of the ride in progress, or null when it has none
+  /// (another activity, or the switch off).
+  LiveLifts? _lifts;
+
   int? _activeRideId;
   int? _lastCompletedRideId;
 
@@ -97,14 +106,15 @@ class RideTracker {
     location: _location,
     isTracking: _isTracking,
     trackPoints: List.unmodifiable(_route.points),
-    distanceMetres: _route.distanceMetres,
+    distanceMetres: _lifts?.distanceMetres ?? _route.distanceMetres,
     speedKmh: _speedKmh,
     maxSpeedKmh: _maxSpeedKmh,
     elapsedSeconds: _elapsedSeconds,
     isPaused: _isPaused,
     activityType: _activityType,
     locationServiceEnabled: _locationServiceEnabled,
-    elevation: _route.elevation,
+    elevation: _lifts == null ? _route.elevation : _lifts!.elevation,
+    onLift: _lifts?.onLift ?? false,
   );
 
   /// Emits on every state change (for the UI / Riverpod). Broadcast and does NOT
@@ -126,12 +136,17 @@ class RideTracker {
     // disposed before it lands (app shutdown / provider container torn down
     // mid-ride), that continuation must not publish onto a closed controller.
     if (_disposed) return;
-    _maxSpeedKmh = nextMaxSpeed(
-      current: _maxSpeedKmh,
-      speedKmh: _speedKmh,
-      isTracking: _isTracking,
-      isPaused: _isPaused,
-    );
+    final lifts = _lifts;
+    // With lift detection the top speed comes from the recorded run points,
+    // so a lift marked back to its start takes its speed out again (#196).
+    _maxSpeedKmh = lifts != null
+        ? lifts.maxSpeedKmh
+        : nextMaxSpeed(
+            current: _maxSpeedKmh,
+            speedKmh: _speedKmh,
+            isTracking: _isTracking,
+            isPaused: _isPaused,
+          );
     _states.add(state);
   }
 
@@ -146,6 +161,9 @@ class RideTracker {
     _activityType = ActivityType.fromId(typeId);
     _emit();
   }
+
+  /// Whether the next ski or snowboard ride detects lifts (#196).
+  void setLiftDetection(bool enabled) => _liftDetection = enabled;
 
   void startTracking() {
     _isTracking = true;
@@ -193,6 +211,9 @@ class RideTracker {
     }
     _activeRideId = rideId;
     _route.clear();
+    _lifts = _liftDetection && (_activityType?.isSnow ?? false)
+        ? LiveLifts()
+        : null;
     _speedKmh = null;
     _resetElapsed();
     // A pause that came while the row was inserted holds (review #141).
@@ -272,6 +293,7 @@ class RideTracker {
     _isPaused = false;
     _lastCompletedRideId = null;
     _route.clear();
+    _lifts = null;
     _resetElapsed();
     _emit();
     if (rideId != null) {
@@ -297,6 +319,7 @@ class RideTracker {
     // deferred discard of the previous ride must not clobber an active one.
     if (!_isTracking) {
       _route.clear();
+      _lifts = null;
       _resetElapsed();
       _emit();
     }
@@ -341,26 +364,41 @@ class RideTracker {
 
     final recorded = _route.add(fix);
     if (recorded.isEmpty) return;
-    _emit();
-    for (final f in recorded) {
-      _persistPoint(rideId, f);
+    final segments = _route.lastSegmentsMetres;
+    for (var i = 0; i < recorded.length; i++) {
+      _recordPoint(rideId, recorded[i], segments[i]);
     }
+    _emit();
   }
 
   /// Persists a recorded [fix], stamped with the time it was taken (a held fix
-  /// is recorded seconds later).
-  void _persistPoint(int rideId, LocationFix fix) {
+  /// is recorded seconds later), with its lift flag on a ride that detects
+  /// lifts; points a confirmed lift marked back are marked where stored.
+  void _recordPoint(int rideId, LocationFix fix, double segmentMetres) {
+    final timestampMs =
+        nowMs() - (nowNanos() - fix.elapsedRealtimeNanos) ~/ 1000000;
+    final speedMs = fix.hasSpeed ? fix.speed : null;
+    final lifts = _lifts;
+    final markedBack = lifts?.add(
+      timeMs: timestampMs,
+      altitude: fix.recordedAltitude,
+      speedMs: speedMs,
+      segmentMetres: segmentMetres,
+    );
     unawaited(
       _trackpointRepository.addTrackpoint(
         rideId: rideId,
         latitude: fix.latitude,
         longitude: fix.longitude,
-        timestampMs:
-            nowMs() - (nowNanos() - fix.elapsedRealtimeNanos) ~/ 1000000,
-        speedMs: fix.hasSpeed ? fix.speed : null,
+        timestampMs: timestampMs,
+        speedMs: speedMs,
         altitudeM: fix.recordedAltitude,
+        isLift: lifts?.onLift ?? false,
       ),
     );
+    if (markedBack != null && markedBack.isNotEmpty) {
+      unawaited(_trackpointRepository.markLift(rideId, markedBack));
+    }
   }
 
   /// Prefer the provider's speed; else fall back to displacement / time between

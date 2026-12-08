@@ -53,6 +53,15 @@ void main() {
     expect(route.distanceMetres, 20);
   });
 
+  test('tells the distance each recorded fix added (#196)', () {
+    route.add(_at(0, 0));
+    expect(route.lastSegmentsMetres, [0]);
+    route.add(_at(20, 2));
+    expect(route.lastSegmentsMetres, [20]);
+    route.add(_at(23, 3)); // drift: nothing recorded
+    expect(route.lastSegmentsMetres, isEmpty);
+  });
+
   test('returns nothing for a fix the filter drops: 3 m is drift', () {
     route.add(_at(0, 0));
     expect(route.add(_at(3, 1)), isEmpty);

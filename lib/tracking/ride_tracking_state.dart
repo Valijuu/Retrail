@@ -20,6 +20,7 @@ class RideTrackingState {
     this.activityType,
     this.locationServiceEnabled = true,
     this.elevation,
+    this.onLift = false,
   });
 
   final LocationFix? location;
@@ -43,4 +44,8 @@ class RideTrackingState {
   /// Ascent and descent so far, or null while the ride has no altitude data
   /// (#97).
   final ElevationGain? elevation;
+
+  /// True while a ski or snowboard ride is on a lift (#196): the live
+  /// distance, top speed and elevation do not count it.
+  final bool onLift;
 }

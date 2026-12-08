@@ -123,7 +123,9 @@ class HomeController {
     final type =
         ActivityType.fromId(prefs.lastActivityTypeNow) ??
         ActivityType.defaultType;
-    _ref.read(rideTrackerProvider).setPendingActivityType(type.id);
+    _ref.read(rideTrackerProvider)
+      ..setLiftDetection(prefs.liftDetectionEnabledNow)
+      ..setPendingActivityType(type.id);
     prefs.saveLastActivityType(type.id);
   }
 
