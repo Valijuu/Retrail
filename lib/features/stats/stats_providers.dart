@@ -16,10 +16,33 @@ final statsRidesProvider = StreamProvider<List<Ride>>(
 DateTime _now(Ref ref) =>
     DateTime.fromMillisecondsSinceEpoch(ref.watch(nowMsProvider)());
 
-/// The Home card: this week of the default group.
+/// The group the rider switched the Home card to; null follows the newest
+/// ride. Kept only while the app runs (#198).
+class HomeGroupNotifier extends Notifier<ActivityGroup?> {
+  @override
+  ActivityGroup? build() => null;
+
+  void set(ActivityGroup group) => state = group;
+}
+
+final homeGroupProvider = NotifierProvider<HomeGroupNotifier, ActivityGroup?>(
+  HomeGroupNotifier.new,
+);
+
+/// The Home card: this week of the switched or default group.
 final homeWeekModelProvider = Provider<StatsModel?>((ref) {
   final rides = ref.watch(statsRidesProvider).asData?.value;
-  return rides == null ? null : buildStatsModel(rides, null, _now(ref));
+  if (rides == null) return null;
+  final now = _now(ref);
+  final group = ref.watch(homeGroupProvider);
+  return buildStatsModel(
+    rides,
+    StatsView(
+      period: StatsPeriod.containing(StatsPeriodKind.week, now),
+      group: group,
+    ),
+    now,
+  );
 });
 
 /// The choices the statistics screen was left on for History. Back from that
@@ -50,6 +73,7 @@ class StatsViewNotifier extends Notifier<StatsView> {
     }
     return StatsView(
       period: StatsPeriod.containing(StatsPeriodKind.week, _now(ref)),
+      group: ref.read(homeGroupProvider),
     );
   }
 

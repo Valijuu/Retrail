@@ -9,15 +9,24 @@ import '../../l10n/app_localizations.dart';
 import '../stats/stats_labels.dart';
 import '../stats/stats_model.dart';
 
-/// Home's week card: the current week of the default group, named by icon,
-/// label and unit, with a Monday to Sunday mini bar chart. Tapping opens the
-/// statistics (#198).
+/// Home's week card: the current week of the switched or default group, named
+/// by a pill (icon, name, swap icon) that toggles Skate and Snow, with a
+/// Monday to Sunday mini bar chart. Tapping the rest opens the statistics
+/// (#198).
 class WeekCard extends StatelessWidget {
-  const WeekCard({super.key, required this.model, required this.onTap});
+  const WeekCard({
+    super.key,
+    required this.model,
+    required this.onTap,
+    required this.onSwitch,
+  });
 
   /// Null while the rides load.
   final StatsModel? model;
   final VoidCallback onTap;
+
+  /// Toggles the card between Skate and Snow.
+  final VoidCallback onSwitch;
 
   static const _barAreaHeight = 44.0;
   static const _minBar = 4.0;
@@ -35,16 +44,16 @@ class WeekCard extends StatelessWidget {
     final peak = buckets.fold<double>(0, (m, b) => b.value > m ? b.value : m);
     final ink = colors.onPrimaryContainer;
     final todayIndex = model?.data.currentIndex;
-    final label = model == null
+    final name = model == null
         ? ''
-        : l10n.statsHomeWeek(selectionShortName(model!.selection, l10n));
+        : selectionShortName(model!.selection, l10n);
+    final other = snow ? ActivityGroup.wheels : ActivityGroup.snow;
     final figure = figureText(total, group, locale);
 
     return Semantics(
       button: true,
-      label: '$label, $figure',
+      label: '$name, ${l10n.statsThisWeek}, $figure',
       hint: l10n.statsOpen,
-      excludeSemantics: true,
       child: Material(
         color: colors.primaryContainer,
         borderRadius: AppShapes.heroCard,
@@ -60,26 +69,49 @@ class WeekCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          if (model != null)
-                            selectionIcon(
-                              model!.selection,
-                              size: 18,
-                              color: ink,
-                            ),
-                          const SizedBox(width: 6),
-                          Flexible(
-                            child: Text(
-                              label,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: text.labelMedium?.copyWith(
-                                color: ink.withValues(alpha: 0.85),
+                      Semantics(
+                        button: true,
+                        container: true,
+                        label: l10n.statsHomeSwitch(groupName(other, l10n)),
+                        excludeSemantics: true,
+                        child: Material(
+                          color: ink.withValues(alpha: 0.14),
+                          shape: const StadiumBorder(),
+                          child: InkWell(
+                            customBorder: const StadiumBorder(),
+                            onTap: onSwitch,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 6,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (model != null)
+                                    selectionIcon(
+                                      model!.selection,
+                                      size: 18,
+                                      color: ink,
+                                    ),
+                                  const SizedBox(width: 6),
+                                  Flexible(
+                                    child: Text(
+                                      name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: text.labelLarge?.copyWith(
+                                        color: ink,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Icon(Icons.swap_horiz, size: 18, color: ink),
+                                ],
                               ),
                             ),
                           ),
-                        ],
+                        ),
                       ),
                       const SizedBox(height: 6),
                       Text(
@@ -89,6 +121,12 @@ class WeekCard extends StatelessWidget {
                         style: text.headlineMedium?.copyWith(
                           color: ink,
                           fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Text(
+                        l10n.statsThisWeek,
+                        style: text.labelMedium?.copyWith(
+                          color: ink.withValues(alpha: 0.85),
                         ),
                       ),
                     ],

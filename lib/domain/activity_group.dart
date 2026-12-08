@@ -44,12 +44,20 @@ class ActivitySelection {
 /// of the finished rides, newest ride first.
 class ActivityChoices {
   ActivityChoices(List<String?> typeIdsNewestFirst)
-    : hasRides = typeIdsNewestFirst.isNotEmpty,
-      defaultSelection = _defaultOf(typeIdsNewestFirst);
+    : _newestFirst = typeIdsNewestFirst,
+      hasRides = typeIdsNewestFirst.isNotEmpty;
+
+  final List<String?> _newestFirst;
 
   /// True once one finished ride exists; the choices are offered then.
   final bool hasRides;
-  final ActivitySelection defaultSelection;
+
+  /// The group of the newest ride, see [defaultFor]; Wheels without rides.
+  ActivitySelection get defaultSelection => defaultFor(
+    _newestFirst.isEmpty
+        ? ActivityGroup.wheels
+        : groupOf(typeOfId(_newestFirst.first)),
+  );
 
   /// The types of [group], in the order of [ActivityType], used or not.
   static List<ActivityType> typesOf(ActivityGroup group) => [
@@ -57,15 +65,12 @@ class ActivityChoices {
       if (groupOf(type) == group) type,
   ];
 
-  /// The group of the newest ride; its single used type when only one type of
-  /// the group has rides, so Home and the chip name the sport (#198).
-  static ActivitySelection _defaultOf(List<String?> newestFirst) {
-    if (newestFirst.isEmpty) {
-      return const ActivitySelection.group(ActivityGroup.wheels);
-    }
-    final group = groupOf(typeOfId(newestFirst.first));
+  /// [group] as a selection: its single used type when only one type of the
+  /// group has rides, so Home and the chip name the sport, else the whole
+  /// group (#198).
+  ActivitySelection defaultFor(ActivityGroup group) {
     final used = {
-      for (final id in newestFirst)
+      for (final id in _newestFirst)
         if (groupOf(typeOfId(id)) == group) typeOfId(id),
     };
     return used.length == 1

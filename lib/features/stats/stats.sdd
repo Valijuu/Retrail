@@ -21,7 +21,8 @@ References:
 
 Must:
   The screen is the route `/stats` above the tabs, opened by tapping the Home week card; back returns to Home.
-  Opening always shows Week, the current week and the default selection; the choices live only as long as the
+  Opening always shows Week, the current week and the default selection of the group chosen on the Home card
+    (else of the newest ride); the choices live only as long as the
     screen. Nothing is stored.
   A segmented switch at the top selects Week, Month, Year or All (German W, M, J, Gesamt).
   Arrows page one period; a disabled arrow stays visible but dimmed. Tapping the title opens a picker for the
@@ -96,6 +97,7 @@ Tasks:
   [x] #198 Device check in light and dark mode (Pixel, demo rides).
   [x] #198 Findings of the second device check: sectioned activity sheet with all types, calendar picker, weekday
     labels and sport name on Home, Back from History reopens the statistics, the History filter resets.
+  [x] #198 Home card pill switches Skate and Snow; the statistics open on that group (Pixel).
   [x] #198 Third device check: own icons for groups, vertical picker, same filter on the History map, no Home flash.
 
 Done when:

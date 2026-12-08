@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:retrail/core/theme/app_theme.dart';
 import 'package:retrail/data/db/app_database.dart' show Ride;
+import 'package:retrail/domain/activity_group.dart';
 import 'package:retrail/features/home/home_providers.dart' show nowMsProvider;
 import 'package:retrail/features/shell/history_request.dart';
 import 'package:retrail/features/stats/stats_providers.dart';
@@ -35,7 +36,11 @@ Ride _ride(
   descentM: descent,
 );
 
-Future<ProviderContainer> _pump(WidgetTester tester, List<Ride> rides) async {
+Future<ProviderContainer> _pump(
+  WidgetTester tester,
+  List<Ride> rides, {
+  ActivityGroup? homeGroup,
+}) async {
   tester.view.physicalSize = const Size(400, 900);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.resetPhysicalSize);
@@ -50,6 +55,8 @@ Future<ProviderContainer> _pump(WidgetTester tester, List<Ride> rides) async {
     overrides: [
       statsRidesProvider.overrideWith((ref) => Stream.value(rides)),
       nowMsProvider.overrideWithValue(() => _now.millisecondsSinceEpoch),
+      if (homeGroup != null)
+        homeGroupProvider.overrideWith(() => _FixedGroup(homeGroup)),
     ],
   );
   addTearDown(container.dispose);
@@ -76,6 +83,13 @@ Future<ProviderContainer> _pump(WidgetTester tester, List<Ride> rides) async {
   return container;
 }
 
+class _FixedGroup extends HomeGroupNotifier {
+  _FixedGroup(this.group);
+  final ActivityGroup group;
+  @override
+  ActivityGroup? build() => group;
+}
+
 void main() {
   testWidgets('opens on the group of the newest ride: Snow, week, descent', (
     tester,
@@ -87,6 +101,16 @@ void main() {
     expect(find.text('Ski'), findsOneWidget); // chip names the only snow type
     expect(find.text('Descent'), findsOneWidget);
     expect(find.text('640 m ↓'), findsWidgets);
+  });
+
+  testWidgets('opens on the group the Home card was switched to', (
+    tester,
+  ) async {
+    await _pump(tester, [
+      _ride(DateTime(2026, 12, 8, 10)),
+    ], homeGroup: ActivityGroup.snow);
+    expect(find.text('Descent'), findsOneWidget);
+    expect(find.text('0 m ↓'), findsWidgets);
   });
 
   testWidgets('the activity sheet lists both groups with every type', (

@@ -4,17 +4,19 @@ import '../../domain/stats_buckets.dart';
 import '../../domain/stats_period.dart';
 
 /// What the rider has chosen on the statistics screen. A null [selection] means
-/// the default of the rides (the group of the newest one).
+/// the default of [group], and without a group of the newest ride.
 class StatsView {
-  const StatsView({required this.period, this.selection});
+  const StatsView({required this.period, this.selection, this.group});
 
   final StatsPeriod period;
   final ActivitySelection? selection;
+  final ActivityGroup? group;
 
   StatsView copyWith({StatsPeriod? period, ActivitySelection? selection}) =>
       StatsView(
         period: period ?? this.period,
         selection: selection ?? this.selection,
+        group: group,
       );
 }
 
@@ -52,7 +54,11 @@ StatsModel buildStatsModel(List<Ride> rides, StatsView? view, DateTime now) {
   ]..sort((a, b) => _rideTime(b)!.compareTo(_rideTime(a)!));
 
   final choices = ActivityChoices([for (final r in finished) r.typ]);
-  final selection = view?.selection ?? choices.defaultSelection;
+  final selection =
+      view?.selection ??
+      (view?.group != null
+          ? choices.defaultFor(view!.group!)
+          : choices.defaultSelection);
   final matching = [
     for (final r in finished)
       if (selection.matches(r.typ)) r,

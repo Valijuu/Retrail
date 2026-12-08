@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/connectivity/connectivity_providers.dart';
 import '../../core/theme/app_shapes.dart';
+import '../../domain/activity_group.dart';
 import '../stats/stats_providers.dart';
 import '../../l10n/app_localizations.dart';
 import '../../tracking/tracking_providers.dart';
@@ -93,6 +94,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     WeekCard(
                       model: weekModel,
                       onTap: () => context.go(AppRoutes.stats),
+                      onSwitch: () => ref
+                          .read(homeGroupProvider.notifier)
+                          .set(
+                            weekModel?.selection.group == ActivityGroup.snow
+                                ? ActivityGroup.wheels
+                                : ActivityGroup.snow,
+                          ),
                     ),
                     const SizedBox(height: 16),
                     _SectionLabel(l10n.sectionRecentRides),
