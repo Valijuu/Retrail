@@ -131,4 +131,36 @@ void main() {
       }
     });
   });
+
+  group('ElevationGain.outsideLifts (#196)', () {
+    test('two runs around a lift count each run on its own', () {
+      final gain = ElevationGain.outsideLifts(
+        [100, 110, 200, 300, 290, 280, 270],
+        [false, false, true, true, false, false, false],
+      )!;
+      expect(gain.ascent, 10);
+      expect(gain.descent, 10);
+    });
+
+    test('no lift points: the same as ElevationGain.of', () {
+      final altitudes = <double>[100, 110, 100, 130, 90];
+      final gain = ElevationGain.outsideLifts(altitudes, [
+        for (final _ in altitudes) false,
+      ])!;
+      final plain = ElevationGain.of(altitudes)!;
+      expect(gain.ascent, plain.ascent);
+      expect(gain.descent, plain.descent);
+    });
+
+    test('only lift points: null', () {
+      expect(ElevationGain.outsideLifts([100, 200], [true, true]), isNull);
+    });
+
+    test('runs of one usable altitude each: null', () {
+      expect(
+        ElevationGain.outsideLifts([100, 150, 200], [false, true, false]),
+        isNull,
+      );
+    });
+  });
 }

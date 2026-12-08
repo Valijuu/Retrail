@@ -19,6 +19,38 @@ class ElevationGain {
     return accumulator.gain;
   }
 
+  /// The summed gain of every run of points that are not lift points, each
+  /// run on its own (#196): the climb of a lift never counts, and a run's start
+  /// is not compared with the end of the run before it. [isLift] has one flag
+  /// per altitude. Null when no run has two usable altitudes.
+  static ElevationGain? outsideLifts(
+    List<double?> altitudes,
+    List<bool> isLift,
+  ) {
+    ElevationGain? total;
+    var run = <double?>[];
+    void close() {
+      final gain = ElevationGain.of(run);
+      if (gain != null) {
+        total = ElevationGain(
+          ascent: (total?.ascent ?? 0) + gain.ascent,
+          descent: (total?.descent ?? 0) + gain.descent,
+        );
+      }
+      run = [];
+    }
+
+    for (var i = 0; i < altitudes.length; i++) {
+      if (isLift[i]) {
+        close();
+      } else {
+        run.add(altitudes[i]);
+      }
+    }
+    close();
+    return total;
+  }
+
   final double ascent;
   final double descent;
 }

@@ -17,6 +17,8 @@ Ride buildRide({
   double? avgSpeedKmh,
   double? maxSpeedKmh,
   bool hasRoute = false,
+  int? liftMs,
+  int? liftCount,
 }) => Ride(
   rideId: rideId,
   description: description,
@@ -32,6 +34,8 @@ Ride buildRide({
   avgSpeedKmh: avgSpeedKmh,
   maxSpeedKmh: maxSpeedKmh,
   hasRoute: hasRoute,
+  liftMs: liftMs,
+  liftCount: liftCount,
 );
 
 int _tpId = 0;
@@ -42,8 +46,9 @@ Trackpoint buildTp({
   double longitude = 0,
   int timestamp = 0,
   double? speed,
+  bool isLift = false,
 }) => Trackpoint(
-  isLift: false,
+  isLift: isLift,
   trackpointId: ++_tpId,
   rideId: rideId,
   latitude: latitude,

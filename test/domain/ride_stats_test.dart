@@ -101,4 +101,67 @@ void main() {
       },
     );
   });
+
+  group('lift points (#196)', () {
+    test('distance counts no segment that touches a lift point', () {
+      final s = computeRideStats(
+        rwt(buildRide(startTime: 0, endTime: 3600000), [
+          buildTp(),
+          buildTp(),
+          buildTp(isLift: true),
+          buildTp(isLift: true),
+          buildTp(),
+          buildTp(),
+        ]),
+        calc,
+      );
+      expect(s.distanceMetres, 200); // the two run segments only
+    });
+
+    test('top speed ignores lift points', () {
+      final s = computeRideStats(
+        rwt(buildRide(startTime: 0, endTime: 1000), [
+          buildTp(speed: 5),
+          buildTp(speed: 12, isLift: true),
+        ]),
+        calc,
+      );
+      expect(s.maxSpeedKmh, closeTo(18, 1e-9));
+    });
+
+    test('a ride of only lift points has top speed 0', () {
+      final s = computeRideStats(
+        rwt(buildRide(startTime: 0, endTime: 1000), [
+          buildTp(speed: 12, isLift: true),
+        ]),
+        calc,
+      );
+      expect(s.maxSpeedKmh, 0);
+    });
+
+    test(
+      'average speed is the run distance over the duration minus the lift time',
+      () {
+        final s = computeRideStats(
+          rwt(buildRide(startTime: 0, endTime: 7200000, liftMs: 3600000), [
+            for (var i = 0; i < 11; i++) buildTp(),
+          ]),
+          calc,
+        );
+        expect(s.durationMs, 7200000); // the duration stays whole
+        expect(s.avgSpeedKmh, closeTo(1.0, 1e-9)); // 1 km in 1 h
+      },
+    );
+
+    test('a lift time as long as the ride gives average speed 0', () {
+      final s = computeRideStats(
+        rwt(buildRide(startTime: 0, endTime: 1000, liftMs: 1000), [
+          buildTp(),
+          buildTp(),
+        ]),
+        calc,
+      );
+      expect(s.avgSpeedKmh, 0);
+    });
+  });
 }

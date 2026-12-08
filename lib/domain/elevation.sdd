@@ -20,6 +20,9 @@ Must:
   @ElevationAccumulator takes one altitude at a time and exposes the running totals; @ElevationGain.of a list
     gives exactly the totals of feeding that list to an accumulator.
   A list with fewer than two usable altitudes has no elevation: the result is `null`, not `0`.
+  @ElevationGain.outsideLifts sums the gain of every run of consecutive points that are not lift points, each run
+    on its own, so the climb of a lift never counts and a run's start is not compared with the end of the run
+    before it (#196). It is `null` when no run has two usable altitudes.
 
 Must not:
   Read the clock, the database or the platform; units are metres.
@@ -41,6 +44,7 @@ Scenario: single spike
   Then the spike adds nothing
 
 Example:
+  outside lifts, `100`, `110` (run), `200`, `300` (lift), `290`, `280`, `270` (run): ascent `10`, descent `10`
   altitudes `100`, `110`, `100`: ascent `10`, descent `10`
   altitudes `null`, `null`: `null`
   one altitude: `null`

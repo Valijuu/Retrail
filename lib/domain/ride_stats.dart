@@ -25,6 +25,9 @@ class RideStats {
 /// - distance = sum of haversine over consecutive trackpoints
 /// - maxSpeed = max provider speed (m/s) × 3.6, else 0
 /// - avgSpeed = km / hours when duration > 0, else 0
+///
+/// Lift points (#196) count for neither distance nor top speed, and the
+/// average runs over the duration minus the ride's stored lift time.
 RideStats computeRideStats(RideWithTrackpoints rwt, DistanceCalculator calc) {
   final ride = rwt.ride;
   final trackpoints = rwt.trackpoints;
@@ -35,6 +38,7 @@ RideStats computeRideStats(RideWithTrackpoints rwt, DistanceCalculator calc) {
 
   var distanceMetres = 0.0;
   for (var i = 1; i < trackpoints.length; i++) {
+    if (trackpoints[i - 1].isLift || trackpoints[i].isLift) continue;
     distanceMetres += calc.distanceBetween(
       trackpoints[i - 1].latitude,
       trackpoints[i - 1].longitude,
@@ -43,11 +47,15 @@ RideStats computeRideStats(RideWithTrackpoints rwt, DistanceCalculator calc) {
     );
   }
 
-  final speeds = trackpoints.map((t) => t.speed).whereType<double>();
+  final speeds = trackpoints
+      .where((t) => !t.isLift)
+      .map((t) => t.speed)
+      .whereType<double>();
   final maxSpeedKmh = speeds.isEmpty ? 0.0 : speeds.reduce(math.max) * 3.6;
 
-  final avgSpeedKmh = durationMs > 0
-      ? (distanceMetres / 1000.0 / (durationMs / 3600000.0))
+  final movingMs = durationMs - (ride.liftMs ?? 0);
+  final avgSpeedKmh = movingMs > 0
+      ? (distanceMetres / 1000.0 / (movingMs / 3600000.0))
       : 0.0;
 
   return RideStats(
