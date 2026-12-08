@@ -20,11 +20,10 @@ StreamProvider<WeeklyStats> _statsFor(Bounds Function(int) boundsOf) {
   return StreamProvider<WeeklyStats>((ref) {
     final now = ref.watch(nowMsProvider)();
     final bounds = boundsOf(now);
-    final calc = ref.watch(distanceCalculatorProvider);
     return ref
         .watch(rideRepositoryProvider)
-        .getRidesWithTrackpointsBetween(bounds.$1, bounds.$2)
-        .map((rides) => aggregateStats(rides, calc));
+        .getRidesInRange(startMs: bounds.$1, endMs: bounds.$2)
+        .map(aggregateStats);
   });
 }
 

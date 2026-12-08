@@ -1,6 +1,9 @@
-import '../data/db/ride_with_trackpoints.dart';
-import 'distance_calculator.dart';
+import '../data/db/app_database.dart' show Ride;
 import 'ride_stats.dart';
+
+const _metresPerKilometre = 1000.0;
+const _millisPerSecond = 1000;
+const _millisPerHour = 3600000.0;
 
 /// Aggregated stats for a set of rides (the "This week"/day/year hero card).
 /// Mirrors the original Kotlin `WeeklyStats`.
@@ -24,26 +27,26 @@ class WeeklyStats {
   final int totalDurationSeconds;
 }
 
-/// Aggregates per-ride stats into [WeeklyStats] — reused for week/day/year,
-/// matching the identical HomeViewModel blocks. Empty input → all zeros.
-WeeklyStats aggregateStats(
-  List<RideWithTrackpoints> rides,
-  DistanceCalculator calc,
-) {
-  final stats = rides.map((r) => computeRideStats(r, calc)).toList();
+/// Aggregates the values stored with each ride into [WeeklyStats], never
+/// reading trackpoints (#198). A ride without stored values adds its
+/// start-to-end duration and no distance. Empty input → all zeros.
+WeeklyStats aggregateStats(List<Ride> rides) {
+  final stats = rides
+      .map((r) => storedRideStats(r) ?? statsWithoutTrackpoints(r))
+      .toList();
   final totalDistanceMetres = stats.fold<double>(
     0.0,
     (sum, s) => sum + s.distanceMetres,
   );
   final totalDurationMs = stats.fold<int>(0, (sum, s) => sum + s.durationMs);
-  final totalKm = totalDistanceMetres / 1000.0;
+  final totalKm = totalDistanceMetres / _metresPerKilometre;
 
   return WeeklyStats(
     totalKm: totalKm,
     rideCount: rides.length,
     avgSpeedKmh: totalDurationMs > 0
-        ? totalKm / (totalDurationMs / 3600000.0)
+        ? totalKm / (totalDurationMs / _millisPerHour)
         : 0.0,
-    totalDurationSeconds: totalDurationMs ~/ 1000,
+    totalDurationSeconds: totalDurationMs ~/ _millisPerSecond,
   );
 }

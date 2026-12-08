@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:retrail/data/repositories/ride_repository.dart';
-import 'package:retrail/domain/distance_calculator.dart';
 import 'package:retrail/domain/stats_aggregation.dart';
 import 'package:retrail/domain/time_bounds.dart';
 
@@ -27,10 +26,8 @@ void main() {
     );
 
     final repo = RideRepository(env.db.rideDao);
-    const calc = HaversineDistanceCalculator();
     Future<WeeklyStats> statsFor(Bounds b) async => aggregateStats(
-      await repo.getRidesWithTrackpointsBetween(b.$1, b.$2).first,
-      calc,
+      await repo.getRidesInRange(startMs: b.$1, endMs: b.$2).first,
     );
 
     final weekly = await statsFor(
