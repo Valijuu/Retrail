@@ -1,6 +1,7 @@
 import 'package:collection/collection.dart';
 
 import '../../domain/activity_type.dart';
+import '../../domain/time_bounds.dart';
 
 /// Sort-order chips for the history filter. Mirrors the original `SortOrder`.
 enum SortOrder { date, distance, speed, duration }
@@ -21,6 +22,7 @@ class HistoryFilter {
     this.monthFrom,
     this.monthTo,
     this.routeIds = const {},
+    this.range,
   });
 
   final SortOrder sort;
@@ -46,6 +48,10 @@ class HistoryFilter {
   /// when it is one of them or followed one. Empty = all rides.
   final Set<int> routeIds;
 
+  /// A fixed local date range set from the statistics screen (#198); it
+  /// replaces [year] and the month range while it is set.
+  final Bounds? range;
+
   HistoryFilter copyWith({
     SortOrder? sort,
     String? query,
@@ -58,6 +64,8 @@ class HistoryFilter {
     int? monthTo,
     bool clearMonthTo = false,
     Set<int>? routeIds,
+    Bounds? range,
+    bool clearRange = false,
   }) => HistoryFilter(
     sort: sort ?? this.sort,
     query: query ?? this.query,
@@ -67,6 +75,7 @@ class HistoryFilter {
     monthFrom: clearMonthFrom ? null : (monthFrom ?? this.monthFrom),
     monthTo: clearMonthTo ? null : (monthTo ?? this.monthTo),
     routeIds: routeIds ?? this.routeIds,
+    range: clearRange ? null : (range ?? this.range),
   );
 
   @override
@@ -79,7 +88,8 @@ class HistoryFilter {
       other.year == year &&
       other.monthFrom == monthFrom &&
       other.monthTo == monthTo &&
-      _setEq.equals(other.routeIds, routeIds);
+      _setEq.equals(other.routeIds, routeIds) &&
+      other.range == range;
 
   @override
   int get hashCode => Object.hash(
@@ -91,6 +101,7 @@ class HistoryFilter {
     monthFrom,
     monthTo,
     _setEq.hash(routeIds),
+    range,
   );
 }
 
@@ -110,6 +121,7 @@ int activeFilterCount(HistoryFilter f) {
   if (f.year != null) count++;
   if (f.monthFrom != null || f.monthTo != null) count++;
   if (f.routeIds.isNotEmpty) count++;
+  if (f.range != null) count++;
   return count;
 }
 
@@ -123,4 +135,5 @@ bool narrowsRides(HistoryFilter f) =>
     f.year != null ||
     f.monthFrom != null ||
     f.monthTo != null ||
-    f.routeIds.isNotEmpty;
+    f.routeIds.isNotEmpty ||
+    f.range != null;

@@ -44,12 +44,19 @@ class HistoryFilterNotifier extends Notifier<HistoryFilter> {
   /// Leaves any month range untouched — a month means the same thing
   /// regardless of year (or "All years"), see [HistoryFilter.monthFrom].
   void setYear(int? year) => state = year == null
-      ? state.copyWith(clearYear: true)
-      : state.copyWith(year: year);
+      ? state.copyWith(clearYear: true, clearRange: true)
+      : state.copyWith(year: year, clearRange: true);
+
+  /// Replaces the whole filter, as the statistics link does (#198).
+  void replace(HistoryFilter filter) => state = filter;
+
+  /// Drops the fixed date range set from the statistics screen.
+  void clearRange() => state = state.copyWith(clearRange: true);
 
   /// Sets the month-range start. Pulls [HistoryFilter.monthTo] up to match if
   /// it would otherwise fall before the new start (Von/Bis range picker UX).
   void setMonthFrom(int month) => state = state.copyWith(
+    clearRange: true,
     monthFrom: month,
     monthTo: state.monthTo != null && month > state.monthTo!
         ? month
@@ -59,6 +66,7 @@ class HistoryFilterNotifier extends Notifier<HistoryFilter> {
   /// Sets the month-range end. Pulls [HistoryFilter.monthFrom] down to match
   /// if it would otherwise fall after the new end (Von/Bis range picker UX).
   void setMonthTo(int month) => state = state.copyWith(
+    clearRange: true,
     monthTo: month,
     monthFrom: state.monthFrom != null && month < state.monthFrom!
         ? month

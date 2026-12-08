@@ -1,4 +1,5 @@
 import '../../data/db/app_database.dart' show Ride;
+import '../../domain/activity_group.dart';
 import '../../domain/formatters.dart';
 import '../../domain/ride_stats.dart';
 import '../../domain/ride_title.dart';
@@ -53,7 +54,11 @@ List<HistoryItem> buildHistoryItems(
             f.routeIds.contains(ride.rideId) ||
             f.routeIds.contains(ride.followedRideId),
       )
-      .where((ride) => activityIds.isEmpty || activityIds.contains(ride.typ))
+      // A ride without a type counts as `other`, as in the statistics (#198).
+      .where(
+        (ride) =>
+            activityIds.isEmpty || activityIds.contains(typeOfId(ride.typ).id),
+      )
       .where((ride) {
         if (!hasMonthRange) return true;
         // A concrete `year` already narrows the DB query to exactly this

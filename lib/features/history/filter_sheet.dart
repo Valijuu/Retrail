@@ -1,3 +1,4 @@
+import 'package:intl/intl.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -80,6 +81,13 @@ class HistoryFilterSheet extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 16),
+            if (filter.range case final range?) ...[
+              InputChip(
+                label: Text(_rangeLabel(range, locale)),
+                onDeleted: notifier.clearRange,
+              ),
+              const SizedBox(height: 16),
+            ],
             FilterSectionLabel(l10n.historySectionYear),
             const SizedBox(height: 8),
             PillDropdown<int?>(
@@ -240,4 +248,12 @@ class _RouteFilterRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// "7 Dec 2026 – 13 Dec 2026" for the fixed range from the statistics (#198).
+String _rangeLabel((int, int) range, String? locale) {
+  final format = DateFormat.yMMMd(locale);
+  final from = DateTime.fromMillisecondsSinceEpoch(range.$1);
+  final to = DateTime.fromMillisecondsSinceEpoch(range.$2);
+  return '${format.format(from)} – ${format.format(to)}';
 }
