@@ -77,7 +77,15 @@ class RideRepository {
       final read = await _dao.getRideWithTrackpointsById(rideId).first;
       if (read == null) return null;
       // Lift flags are cleaned up once the whole ride is known (#196).
-      final lifts = LiftSegmenter.cleanRide(read.trackpoints);
+      // In time order: the clean-up reads stretches along the ride, and the
+      // join gives no order of its own.
+      final ordered = [...read.trackpoints]
+        ..sort(
+          (a, b) => a.timestamp != b.timestamp
+              ? a.timestamp.compareTo(b.timestamp)
+              : a.trackpointId.compareTo(b.trackpointId),
+        );
+      final lifts = LiftSegmenter.cleanRide(ordered);
       final rwt = RideWithTrackpoints(
         ride: read.ride.copyWith(
           liftMs: Value(lifts.liftMs),
