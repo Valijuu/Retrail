@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:retrail/domain/elevation.dart';
+import 'package:retrail/domain/lift_classifier.dart';
 import 'package:retrail/tracking/live_lifts.dart';
 
 // LiveLifts (#196): the live values of a ski or snowboard ride without its
@@ -109,4 +111,47 @@ void main() {
     lifts.add(timeMs: 10000, altitude: 0, speedMs: null, segmentMetres: 0);
     expect(lifts.maxSpeedKmh, 0);
   });
+
+  test(
+    'settling old points gives the totals of counting the whole ride (#201)',
+    () {
+      // Runs and lifts over 40 minutes, so many points settle on the way.
+      final reference = LiftClassifier();
+      final altitudes = <double?>[];
+      final segments = <double>[];
+      final speeds = <double>[];
+      for (var cycle = 0; cycle < 4; cycle++) {
+        add(30, rise: -6, kmh: 35);
+        add(60, rise: 3, kmh: 12);
+      }
+      t = 0;
+      alt = 1000;
+      for (var cycle = 0; cycle < 4; cycle++) {
+        for (final (n, rise, kmh) in [(30, -6.0, 35.0), (60, 3.0, 12.0)]) {
+          for (var i = 0; i < n; i++) {
+            t += 5000;
+            alt += rise;
+            reference.add((timeMs: t, altitude: alt, speedMs: kmh / 3.6));
+            altitudes.add(alt);
+            segments.add(10);
+            speeds.add(kmh);
+          }
+        }
+      }
+      final flags = reference.flags;
+      var distance = 0.0;
+      var top = 0.0;
+      for (var i = 0; i < flags.length; i++) {
+        if (flags[i]) continue;
+        if (i > 0 && !flags[i - 1]) distance += segments[i];
+        if (speeds[i] > top) top = speeds[i];
+      }
+      final gain = ElevationGain.outsideLifts(altitudes, flags)!;
+      expect(flags.where((f) => f), isNotEmpty);
+      expect(lifts.distanceMetres, closeTo(distance, 1e-9));
+      expect(lifts.maxSpeedKmh, closeTo(top, 1e-9));
+      expect(lifts.elevation!.ascent, closeTo(gain.ascent, 1e-9));
+      expect(lifts.elevation!.descent, closeTo(gain.descent, 1e-9));
+    },
+  );
 }

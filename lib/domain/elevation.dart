@@ -69,6 +69,15 @@ class ElevationAccumulator {
   double _descent = 0;
   int _usable = 0;
 
+  /// An independent accumulator in the same state, to try out more altitudes
+  /// without touching this one.
+  ElevationAccumulator copy() => ElevationAccumulator()
+    .._window.addAll(_window)
+    .._level = _level
+    .._ascent = _ascent
+    .._descent = _descent
+    .._usable = _usable;
+
   /// The running totals, or null until two usable altitudes were added.
   ElevationGain? get gain =>
       _usable < 2 ? null : ElevationGain(ascent: _ascent, descent: _descent);

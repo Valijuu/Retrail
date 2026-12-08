@@ -1,3 +1,5 @@
+import 'dart:collection';
+
 import 'elevation.dart';
 
 /// One recorded fix as the lift detection sees it: when it was taken, its
@@ -59,8 +61,9 @@ class LiftClassifier {
   int? _lastGoodMs;
   bool _inLift = false;
 
-  /// One flag per sample given so far, true when that sample is on a lift.
-  List<bool> get flags => List.unmodifiable(_flags);
+  /// One flag per sample given so far, true when that sample is on a lift: a
+  /// live view, which later samples extend and a confirmed lift changes.
+  List<bool> get flags => UnmodifiableListView(_flags);
 
   /// Adds the next sample and updates the flags.
   void add(LiftSample sample) {
