@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:audioplayers/audioplayers.dart';
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:retrail/domain/turn_cues.dart';
@@ -103,5 +104,71 @@ void main() {
     await build('en').play('level');
 
     verify(() => player.play(any(), volume: 1)).called(1);
+  });
+
+  test('a start that never answers is given up on and the player replaced', () {
+    fakeAsync((async) {
+      final fresh = _MockPlayer();
+      final freshCache = _MockCache();
+      when(() => fresh.audioCache).thenReturn(freshCache);
+      when(() => freshCache.loadAll(any())).thenAnswer((_) async => []);
+      when(() => fresh.setAudioContext(any())).thenAnswer((_) async {});
+      when(() => fresh.onPlayerComplete).thenAnswer((_) => complete.stream);
+      when(
+        () => fresh.play(any(), volume: any(named: 'volume')),
+      ).thenAnswer((_) async => complete.add(null));
+      when(
+        () => player.play(any(), volume: any(named: 'volume')),
+      ).thenAnswer((_) => Completer<void>().future);
+      when(() => player.dispose()).thenAnswer((_) async {});
+      final p = PlatformNavigationClipPlayer(
+        language: 'en',
+        player: player,
+        playerFactory: () => fresh,
+        isIos: false,
+      );
+
+      Object? error;
+      p.play('remaining_500').catchError((Object e) => error = e);
+      async.elapse(navigationClipStartMaxLength + const Duration(seconds: 1));
+      expect(error, isA<TimeoutException>());
+      verify(() => player.dispose()).called(1);
+
+      p.play('remaining_500');
+      async.flushMicrotasks();
+      verify(() => fresh.setAudioContext(any())).called(1);
+      verify(() => fresh.play(any(), volume: 1)).called(1);
+    });
+  });
+
+  test('a readying that never answers is given up on too', () {
+    fakeAsync((async) {
+      final fresh = _MockPlayer();
+      when(() => fresh.audioCache).thenReturn(cache);
+      when(() => fresh.setAudioContext(any())).thenAnswer((_) async {});
+      when(() => fresh.onPlayerComplete).thenAnswer((_) => complete.stream);
+      when(
+        () => fresh.play(any(), volume: any(named: 'volume')),
+      ).thenAnswer((_) async => complete.add(null));
+      when(
+        () => player.setAudioContext(any()),
+      ).thenAnswer((_) => Completer<void>().future);
+      when(() => player.dispose()).thenAnswer((_) async {});
+      final p = PlatformNavigationClipPlayer(
+        language: 'en',
+        player: player,
+        playerFactory: () => fresh,
+        isIos: false,
+      );
+
+      Object? error;
+      p.play('remaining_500').catchError((Object e) => error = e);
+      async.elapse(navigationClipStartMaxLength + const Duration(seconds: 1));
+      expect(error, isA<TimeoutException>());
+
+      p.play('remaining_500');
+      async.flushMicrotasks();
+      verify(() => fresh.play(any(), volume: 1)).called(1);
+    });
   });
 }

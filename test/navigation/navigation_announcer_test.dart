@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:retrail/domain/navigation_cues.dart';
 import 'package:retrail/navigation/navigation_announcer.dart';
@@ -15,10 +16,16 @@ class _FakePlayer implements NavigationClipPlayer {
   bool holdClips = false;
   bool failPrepare = false;
 
+  /// The first clip never completes, as a hung native player does.
+  bool hangFirstClip = false;
+
   @override
   Future<void> play(String clip) async {
     if (failing.contains(clip)) throw StateError('no clip $clip');
     played.add(clip);
+    if (hangFirstClip && played.length == 1) {
+      await Completer<void>().future;
+    }
     if (!holdClips) return;
     final gate = Completer<void>();
     _gates.add(gate);
@@ -292,4 +299,30 @@ void main() {
       expect(player.played, ['remaining_50']);
     },
   );
+
+  test('a clip that never completes does not block the cues after it', () {
+    fakeAsync((async) {
+      player.hangFirstClip = true;
+      announcer.enqueue(_distance('remaining_500'));
+      async.flushMicrotasks();
+      announcer.enqueue(_time('behind_10'));
+      async.elapse(navigationClipPlayMaxLength + const Duration(seconds: 1));
+
+      expect(player.played, ['remaining_500', 'behind_10']);
+      expect(log.single, contains('remaining_500'));
+    });
+  });
+
+  test('stop ends although a clip never completes', () {
+    fakeAsync((async) {
+      player.hangFirstClip = true;
+      announcer.enqueue(_distance('remaining_500'));
+      async.flushMicrotasks();
+      var stopped = false;
+      announcer.stop().then((_) => stopped = true);
+      async.elapse(navigationClipPlayMaxLength + const Duration(seconds: 1));
+
+      expect(stopped, isTrue);
+    });
+  });
 }

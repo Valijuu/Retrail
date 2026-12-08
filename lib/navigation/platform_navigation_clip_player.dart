@@ -13,6 +13,11 @@ import 'navigation_clip.dart';
 /// A clip that has not ended after this is given up on.
 const Duration navigationClipMaxLength = Duration(seconds: 15);
 
+/// A clip whose native start has not answered after this is given up on and
+/// the audio player is replaced (iOS: audioplayers_darwin can leave a start
+/// waiting for ever, audioplayers#1982). A start takes well under a second.
+const Duration navigationClipStartMaxLength = Duration(seconds: 5);
+
 /// Plays the bundled navigation clips of one language through the countdown's
 /// audio settings (music ducks for one sentence, media volume). Like the
 /// countdown, Android speaks only with the ringer on; iOS plays either way.
@@ -21,9 +26,11 @@ class PlatformNavigationClipPlayer implements NavigationClipPlayer {
     required this.language,
     this.turnHints = false,
     AudioPlayer? player,
+    AudioPlayer Function()? playerFactory,
     this.channel = audioChannel,
     bool? isIos,
-  }) : _player = player ?? AudioPlayer(),
+  }) : _newPlayer = playerFactory ?? AudioPlayer.new,
+       _player = player ?? (playerFactory ?? AudioPlayer.new)(),
        _isIos = isIos ?? Platform.isIOS;
 
   /// `de` or `en`, fixed for the ride.
@@ -32,7 +39,8 @@ class PlatformNavigationClipPlayer implements NavigationClipPlayer {
   /// Whether the turn clips are copied out of the bundle in [prepare] too.
   final bool turnHints;
   final MethodChannel channel;
-  final AudioPlayer _player;
+  final AudioPlayer Function() _newPlayer;
+  AudioPlayer _player;
   final bool _isIos;
   bool _prepared = false;
 
@@ -64,16 +72,28 @@ class PlatformNavigationClipPlayer implements NavigationClipPlayer {
   Future<void> play(String clip) async {
     final stops = _stops;
     if (!await _maySpeak()) return;
+    final player = _player;
     if (!_prepared) {
-      await prepare();
+      try {
+        await prepare().timeout(navigationClipStartMaxLength);
+      } on TimeoutException {
+        _replacePlayer(player);
+        rethrow;
+      }
     }
     if (stops != _stops) return;
     final cut = _cut = Completer<void>();
-    final ended = _player.onPlayerComplete.first;
-    await _player.play(
-      AssetSource(navigationClipPath(language, clip)),
-      volume: 1,
-    );
+    final ended = player.onPlayerComplete.first;
+    try {
+      await player
+          .play(AssetSource(navigationClipPath(language, clip)), volume: 1)
+          .timeout(navigationClipStartMaxLength);
+    } on TimeoutException {
+      // The disposed player closes its events, so the wait for the end fails.
+      ended.ignore();
+      _replacePlayer(player);
+      rethrow;
+    }
     if (stops != _stops) {
       await _silence();
       return;
@@ -92,7 +112,19 @@ class PlatformNavigationClipPlayer implements NavigationClipPlayer {
     await _silence();
   }
 
-  Future<void> _silence() => _isIos ? _player.setVolume(0) : _player.stop();
+  /// A hung [broken] player is let go without waiting for it (it may hang on
+  /// that too); the next clip gets a new one with the same audio settings.
+  void _replacePlayer(AudioPlayer broken) {
+    if (!identical(broken, _player)) return;
+    unawaited(broken.dispose().catchError((Object _) {}));
+    _player = _newPlayer();
+    _prepared = false;
+    _preparing = null;
+  }
+
+  /// A hung player may not answer this either; the ride does not wait for it.
+  Future<void> _silence() => (_isIos ? _player.setVolume(0) : _player.stop())
+      .timeout(navigationClipStartMaxLength, onTimeout: () {});
 
   /// iOS first lets a muted clip run out, for the reason given at [stop].
   @override

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../domain/navigation_cues.dart';
 import '../domain/turn_cues.dart' show turnNowClipSuffix;
 
@@ -24,6 +26,12 @@ const int navigationCueMaxWaitMs = 10000;
 /// most this long, so "Ziel erreicht, Zeitvergleich beendet" is not cut when the
 /// rider stops the recording right at the finish.
 const Duration navigationFinishGrace = Duration(seconds: 8);
+
+/// One clip that has not completed after this is given up on, so a hung native
+/// player cannot hold back every cue after it (the iPhone fell silent after
+/// about 3 km; audioplayers#1982). Longer than the start limit plus the
+/// longest clip of the player.
+const Duration navigationClipPlayMaxLength = Duration(seconds: 25);
 
 /// A turn hint is time-critical: waiting longer than this makes it stale.
 const int navigationTurnMaxWaitMs = 3000;
@@ -171,7 +179,7 @@ class NavigationAnnouncer {
       if (_stopped || generation != _generation) return;
       try {
         trace('playing $clip');
-        await player.play(clip);
+        await player.play(clip).timeout(navigationClipPlayMaxLength);
       } catch (error) {
         log('clip $clip failed: $error');
         return;

@@ -30,6 +30,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions as in
 - Recorded lines follow bends more closely while you are moving: a point is stored about every 3 m instead of 8 m (#176).
 
 ### Fixed
+- iOS: the spoken announcements no longer fall silent for the rest of a ride when one sound hangs; they carry on a few seconds later (#197).
 - History: on a small screen the switch "List / Map / Routes" no longer breaks "Strecken" into two lines; its icons go when there is no room.
 - Map: tapping the stretch where a repeat ride went beyond its route now selects that ride, and its line shows the part beyond the route in a second colour (#190).
 - Countdown: the spoken 5 now comes on time, like the other numbers (#191).

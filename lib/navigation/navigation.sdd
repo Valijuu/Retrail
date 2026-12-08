@@ -39,6 +39,11 @@ Must:
     starts and a change during the ride applies from the next one.
   A cue without a clip, or a clip that fails to play, is silent and goes to the app log; it never throws into the
     ride and never delays a fix.
+  No clip holds the queue back for ever (#197): the player gives up on a readying or a start that has not answered
+    after `5` s and replaces the audio player by a new one with the same settings (iOS: audioplayers_darwin can leave
+    a start waiting, audioplayers#1982); silencing a clip waits at most `5` s too; the announcer gives up on any clip
+    not complete after `25` s (more than readying, start and the `15` s a clip may run). The clip is then silent and
+    logged like a failing clip, and the next cue plays.
   Cues wait in a queue and play one after the other. A distance cue plays before a time cue; a cue older than
     `10` s is dropped, and a newer cue of the same kind replaces an older one still waiting.
   Playback uses the countdown's audio settings: music ducks for one sentence and the clip plays at the media
@@ -112,6 +117,9 @@ Tasks:
   [!] #166 Device check: a short recorded follow with Bluetooth headphones, music, screen off, a deliberate shortcut,
     a GPS gap and notifications refused (Android and iOS); on iOS also two follows right after each other (the
     first player lets its muted clip run out while the next one may already speak).
+
+  [x] #197 A clip start or play that hangs does not silence the cues after it (5 s start limit with a new player,
+    25 s limit in the queue). [!] Device check on an iPhone: screen locked, 30 min, cues of several clips in a row.
 
 Done when:
   `flutter analyze` is clean, `flutter test` passes and `specdd lint` passes.
