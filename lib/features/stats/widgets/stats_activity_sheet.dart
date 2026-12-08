@@ -40,7 +40,7 @@ Future<ActivitySelection?> pickStatsActivity(
             _row(
               context,
               label: l10n.statsAllInGroup,
-              icon: groupIcon(group),
+              glyph: groupIcon(group),
               selection: ActivitySelection.group(group),
               current: current,
             ),
@@ -65,14 +65,13 @@ Widget _row(
   required String label,
   required ActivitySelection selection,
   required ActivitySelection current,
-  IconData? icon,
   Widget? glyph,
   bool indent = false,
 }) {
   final chosen = selection == current;
   return ListTile(
     contentPadding: EdgeInsets.only(left: indent ? 36 : 20, right: 20),
-    leading: glyph ?? Icon(icon),
+    leading: glyph,
     title: Text(label),
     selected: chosen,
     trailing: chosen ? const Icon(Icons.check) : null,

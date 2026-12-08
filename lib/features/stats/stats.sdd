@@ -33,7 +33,7 @@ Must:
   Below the switch an activity chip names the selection ("Longboard", "Skate (all)", "Snow (all)") and opens a
     sheet of the options of @ActivityGroup. The sheet has two headed sections, Skate and Snow, each with "All"
     first and then every type of the group, the chosen one ticked. The chip is hidden with no ride at all.
-  Icons never repeat: a group (all of Skate, all of Snow) has its own icon, a tyre and a snowflake; a single
+  Icons never repeat: a group (all of Skate, all of Snow) has its own icon, four wheels and a snowflake; a single
     type shows its own glyph, on the chip, before the big number and on Home.
   The big number is kilometres for Wheels and descent metres for Snow, with its unit and the group's icon; a
     label says which. Under it the stat row shows rides, Ø speed and duration, Snow also kilometres. Durations of

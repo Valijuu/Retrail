@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart' show Color, Icon, IconData, Icons;
-import 'package:flutter/widgets.dart' show Widget;
+import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
 
 import '../../domain/activity_group.dart';
@@ -77,16 +77,31 @@ String groupName(ActivityGroup group, AppLocalizations l10n) =>
     ? l10n.statsSectionWheels
     : l10n.statsSectionSnow;
 
-/// The icon of a whole group. A single type has its own glyph, so no icon
-/// repeats (#198).
-IconData groupIcon(ActivityGroup group) =>
-    group == ActivityGroup.snow ? Icons.ac_unit : Icons.tire_repair;
+/// The icon of a whole group: four wheels for Skate (drawn for the app,
+/// `group_wheels.svg`), a snowflake for Snow. A single type has its own glyph,
+/// so no icon repeats (#198).
+Widget groupIcon(ActivityGroup group, {double size = 24, Color? color}) =>
+    group == ActivityGroup.snow
+    ? Icon(Icons.ac_unit, size: size, color: color)
+    : Builder(
+        builder: (context) {
+          final tint = color ?? IconTheme.of(context).color;
+          return SvgPicture.asset(
+            'assets/icons/activity/group_wheels.svg',
+            width: size,
+            height: size,
+            colorFilter: tint == null
+                ? null
+                : ColorFilter.mode(tint, BlendMode.srcIn),
+          );
+        },
+      );
 
 /// The icon of a selection: the glyph of a single type, else its group's icon.
 Widget selectionIcon(ActivitySelection s, {double size = 24, Color? color}) =>
     s.type != null
     ? s.type!.glyph(size: size, color: color)
-    : Icon(groupIcon(s.group), size: size, color: color);
+    : groupIcon(s.group, size: size, color: color);
 
 /// What Home calls the selection: the single sport, else its group.
 String selectionShortName(ActivitySelection s, AppLocalizations l10n) =>
