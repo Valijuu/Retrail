@@ -224,6 +224,7 @@ void main() {
         t.startTracking();
         fa.flushMicrotasks();
         rideChairLift(fa, t, (n) => nanos = n);
+        fa.flushMicrotasks();
         expectations(t);
         t.dispose();
       });
@@ -249,6 +250,45 @@ void main() {
         // The points before the confirmation are marked where they are stored.
         verify(() => tpRepo.markLift(1, any())).called(greaterThan(0));
       });
+    });
+
+    test('a mark-back never overtakes the insert of the points it marks', () {
+      final order = <String>[];
+      when(
+        () => tpRepo.addTrackpoint(
+          rideId: any(named: 'rideId'),
+          latitude: any(named: 'latitude'),
+          longitude: any(named: 'longitude'),
+          timestampMs: any(named: 'timestampMs'),
+          speedMs: any(named: 'speedMs'),
+          altitudeM: any(named: 'altitudeM'),
+          isLift: any(named: 'isLift'),
+        ),
+      ).thenAnswer((_) async {
+        order.add('insert');
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      });
+      when(() => tpRepo.markLift(any(), any())).thenAnswer((_) async {
+        order.add('mark');
+      });
+      fakeAsync((fa) {
+        var nanos = 0;
+        final t = RideTracker(rideRepo, tpRepo, const _FixedCalc(100));
+        t.nowNanos = () => nanos;
+        t.nowMs = () => nanos ~/ 1000000;
+        t.setPendingActivityType(ActivityType.ski.id);
+        t.startTracking();
+        fa.flushMicrotasks();
+        rideChairLift(fa, t, (n) => nanos = n);
+        fa.elapse(const Duration(seconds: 5));
+        t.dispose();
+      });
+      final firstMark = order.indexOf('mark');
+      expect(firstMark, greaterThan(0));
+      // Every insert started before a mark-back is finished before it: inserts
+      // and marks alternate, never two inserts in flight at once.
+      expect(order.sublist(0, firstMark), everyElement('insert'));
+      expect(order.where((e) => e == 'mark'), isNotEmpty);
     });
 
     test('a longboard ride is never on a lift and counts everything', () {

@@ -24,13 +24,13 @@ Must:
     the ride detail dialog does not offer it (#184). A ride without a route does not offer it. A route with
     fewer than two points shows a message for this one ride (only one point, cannot be shared) instead of sharing;
     the trackpoints are loaded when the rider taps the entry.
-  Share route writes the recorded route without its lift points, with its title and activity type to a GPX file in a new
+  Share route writes the whole recorded route (see below) with its title and activity type to a GPX file in a new
     folder of its own in the temporary folder and opens the system share sheet. Nothing leaves the device unless the rider picks a target.
   The file name is the ride's title, when it has one, then its date and time: `Morning-roll-20260616-0830.gpx`.
     The title is cleaned like any title, then only letters and digits of any script stay, joined by `-`, cut to
     `40` characters. A ride without a title, or one with nothing usable left, is `retrail-20260616-0830.gpx`.
     The name never holds a separator, dot, colon or control character, so it cannot leave the folder or be hidden.
-  The shared route is the full, real line: no trimming of start or end, no hint, no switch (#169).
+  The shared route is the full, real line of the points that are not lift points (#196): no trimming of start or end, no hint, no switch (#169).
   In the History selection mode, a share button next to delete shares the chosen rides, a GPX file for one ride and one ZIP
     for several, in one share sheet. At most `20` rides are shared, the first `20` of the selection in list
     order. A ride that cannot be shared (it has fewer than `2` route points, or no route) is left out. When any ride

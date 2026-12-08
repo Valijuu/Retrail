@@ -139,7 +139,9 @@ class RideDao extends DatabaseAccessor<AppDatabase> with _$RideDaoMixin {
       const TrackpointsCompanion(isLift: Value(false)),
     );
     if (liftIds.isEmpty) return;
-    await (update(trackpoints)..where((t) => t.trackpointId.isIn(liftIds)))
+    await (update(
+          trackpoints,
+        )..where((t) => t.rideId.equals(rideId) & t.trackpointId.isIn(liftIds)))
         .write(const TrackpointsCompanion(isLift: Value(true)));
   }
 

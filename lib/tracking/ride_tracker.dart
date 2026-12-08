@@ -76,6 +76,11 @@ class RideTracker {
   /// (another activity, or the switch off).
   LiveLifts? _lifts;
 
+  /// The writes of a ride with lift detection, one after the other: a lift
+  /// confirmed later marks points back by an update, and that update must not
+  /// overtake the insert of a point it marks (#196).
+  Future<void> _liftWrites = Future.value();
+
   int? _activeRideId;
   int? _lastCompletedRideId;
 
@@ -385,20 +390,30 @@ class RideTracker {
       speedMs: speedMs,
       segmentMetres: segmentMetres,
     );
-    unawaited(
-      _trackpointRepository.addTrackpoint(
-        rideId: rideId,
-        latitude: fix.latitude,
-        longitude: fix.longitude,
-        timestampMs: timestampMs,
-        speedMs: speedMs,
-        altitudeM: fix.recordedAltitude,
-        isLift: lifts?.onLift ?? false,
-      ),
+    Future<void> insert() => _trackpointRepository.addTrackpoint(
+      rideId: rideId,
+      latitude: fix.latitude,
+      longitude: fix.longitude,
+      timestampMs: timestampMs,
+      speedMs: speedMs,
+      altitudeM: fix.recordedAltitude,
+      isLift: lifts?.onLift ?? false,
     );
-    if (markedBack != null && markedBack.isNotEmpty) {
-      unawaited(_trackpointRepository.markLift(rideId, markedBack));
+    if (lifts == null) {
+      unawaited(insert());
+      return;
     }
+    _liftWrites = _liftWrites.then((_) async {
+      try {
+        await insert();
+        if (markedBack != null && markedBack.isNotEmpty) {
+          await _trackpointRepository.markLift(rideId, markedBack);
+        }
+      } on Object catch (error, stack) {
+        // Like an unawaited write: the error surfaces, the next write runs.
+        Zone.current.handleUncaughtError(error, stack);
+      }
+    });
   }
 
   /// Prefer the provider's speed; else fall back to displacement / time between

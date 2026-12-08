@@ -42,10 +42,11 @@ class LiveLifts {
     required double? speedMs,
     required double segmentMetres,
   }) {
-    _classifier.add((timeMs: timeMs, altitude: altitude, speedMs: speedMs));
+    final speed = speedMs ?? _speedFromSegment(timeMs, segmentMetres);
+    _classifier.add((timeMs: timeMs, altitude: altitude, speedMs: speed));
     _timesMs.add(timeMs);
     _altitudes.add(altitude);
-    _speedsKmh.add(speedMs == null ? null : speedMs * 3.6);
+    _speedsKmh.add(speed == null ? null : speed * 3.6);
     _segmentsMetres.add(segmentMetres);
 
     final before = _flags;
@@ -56,6 +57,14 @@ class LiveLifts {
     ];
     _recompute();
     return newlyMarked;
+  }
+
+  // The speed over the last segment, for a fix whose provider gave none (the
+  // norm on iOS); null for the first point and right after a pause (`0` m).
+  double? _speedFromSegment(int timeMs, double segmentMetres) {
+    if (_timesMs.isEmpty || segmentMetres <= 0) return null;
+    final seconds = (timeMs - _timesMs.last) / 1000;
+    return seconds > 0 ? segmentMetres / seconds : null;
   }
 
   // Every value from scratch: flags change backwards when a lift is confirmed.

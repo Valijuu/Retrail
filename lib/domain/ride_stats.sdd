@@ -1,7 +1,7 @@
 Spec: Ride stats
 
 Purpose:
-  Duration, distance, top speed and average speed of one saved ride, exactly as the original app computed them.
+  Duration, distance, top speed and average speed of one saved ride, as the original app computed them, leaving a ski or snowboard ride's lifts out (#196).
 
 Owns:
   ./ride_stats.dart
@@ -13,13 +13,12 @@ References:
   /lib/domain/lift_segmenter.sdd
 
 Must:
-  On a ride with lift points, `distanceMetres` and `maxSpeedKmh` count only points that are not lift, no
-    distance is summed across a lift point, and `avgSpeedKmh` is that distance divided by the duration minus the
-    lift time. The duration stays whole; the lift time is reported next to it (#196).
   `durationMs` is `endTime - startTime` when both are set, else `0`.
-  `distanceMetres` is the sum of distances between consecutive trackpoints.
-  `maxSpeedKmh` is the largest non-null trackpoint speed times `3.6`, else `0`.
-  `avgSpeedKmh` is km divided by hours of duration, and `0` without a duration.
+  `distanceMetres` is the sum of distances between consecutive trackpoints; a segment that touches a lift point (#196)
+    is skipped.
+  `maxSpeedKmh` is the largest non-null speed of a trackpoint that is not a lift point, times `3.6`, else `0`.
+  `avgSpeedKmh` is km divided by hours of the duration minus the ride's lift time (#196), and `0` without a duration
+    left. The duration itself stays whole; the lift time is reported next to it.
 
 Scenario: ride without an end time
   Given a ride with a start time and no end time

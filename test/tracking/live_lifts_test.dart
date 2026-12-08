@@ -73,4 +73,40 @@ void main() {
     expect(lifts.onLift, isFalse);
     expect(lifts.distanceMetres, greaterThan(150));
   });
+
+  test('without a provider speed the speed comes from distance and time', () {
+    // 16.7 m every 5 s is 12 km/h, up a chair lift; no point has a speed.
+    for (var i = 0; i < 24; i++) {
+      t += 5000;
+      alt += 3;
+      marked.addAll(
+        lifts.add(
+          timeMs: t,
+          altitude: alt,
+          speedMs: null,
+          segmentMetres: 12 / 3.6 * 5,
+        ),
+      );
+    }
+    expect(lifts.onLift, isTrue);
+  });
+
+  test('the fallback speed counts as top speed on a run', () {
+    for (var i = 0; i < 10; i++) {
+      t += 5000;
+      lifts.add(
+        timeMs: t,
+        altitude: alt - i * 6,
+        speedMs: null,
+        segmentMetres: 30 / 3.6 * 5,
+      );
+    }
+    expect(lifts.maxSpeedKmh, closeTo(30, 1e-6));
+  });
+
+  test('no fallback speed right after a pause (segment of 0 m)', () {
+    lifts.add(timeMs: 5000, altitude: 0, speedMs: null, segmentMetres: 0);
+    lifts.add(timeMs: 10000, altitude: 0, speedMs: null, segmentMetres: 0);
+    expect(lifts.maxSpeedKmh, 0);
+  });
 }
