@@ -15,7 +15,8 @@ References:
 Must:
   @LiftSegmenter takes the points of one ride in time order, each with its live lift flag, and returns the flags
     again plus the lift time in milliseconds and the number of lifts.
-  A gap of less than `30` s between two lift stretches is closed, so one lift is one stretch.
+  A gap of at most `60` s between two lift stretches is closed, so one lift with a stop (a middle station, a halt) is
+    one stretch.
   A stretch shorter than `90` s or with less than `30` m of net climb is dropped: its points are no lift.
   A stretch is counted as one lift; its time runs from its first to its last point.
   The result depends only on the points, so running it twice gives the same flags.
@@ -25,7 +26,7 @@ Must not:
   Read the clock, the database or the platform, and never remove a point: it only changes flags.
 
 Scenario: two parts of one lift
-  Given two lift stretches `20` s apart
+  Given two lift stretches `40` s apart
   When the ride is cleaned up
   Then the points between are lift too and the ride has `1` lift
 
@@ -40,6 +41,7 @@ Scenario: no lift
   Then the flags stay, the lift time is `0` and the lift count is `0`
 
 Example:
+  two stretches `61` s apart: `2` lifts
   no points: no flags, lift time `0`, `0` lifts
   all points are lift: one stretch, from the first to the last point
 

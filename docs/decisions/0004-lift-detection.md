@@ -16,11 +16,16 @@ mistake shuttles, cars and snow cats now and then. Retrail has no barometer acce
 
 - Only ski and snowboard are checked, behind one global switch "Detect lifts" (on by default) in its own
   Settings category after "Activity". The category is always visible.
-- A lift is any ride uphill without your own power: gondola, chair, drag lift, conveyor. Climbing on foot or
-  with skins (under `3` km/h) is not a lift. Shuttles, cars and snow cats get no special handling.
-- Detection runs live on a `60` s window (net climb at least `25` m, `3` to `25` km/h, an even speed) and marks
-  the points back to the window start once a lift is confirmed. After the ride a second pass over the whole
-  track closes gaps under `30` s and drops stretches under `90` s or `30` m of climb. All values are starting
+- A lift is any ride uphill without your own power: gondola, chair, drag lift, funicular. Climbing on foot or
+  with skins (under `3` km/h) is not a lift, and neither is a conveyor belt: it is too slow and too flat to tell
+  from walking. Shuttles, cars and snow cats get no special handling.
+- Detection runs live on a trailing `60` s window: a lift starts at a net climb of at least `25` m with a median
+  speed of `3` to `45` km/h and an even speed (90th minus 10th percentile at most `5` km/h), and continues while
+  the window still climbs with that speed. Starting is strict, continuing is lenient, so a flatter part of a lift
+  does not end it. Gaps without a usable fix (the GPS filter often drops every fix in a cabin) hold the lift for
+  up to `30` s. Once a lift is confirmed the points back to the window start are marked. After the ride a second
+  pass over the whole track closes gaps of up to `60` s (a middle station, a halt) and drops stretches under `90`
+  s or `30` m of climb. All values are starting
   values and get tuned on a real day on the snow.
 - Lift points are marked and kept (`trackpoints.is_lift`), never deleted. The ride stores `lift_ms` and
   `lift_count` next to its other stats (schema 11). Older rides are not looked at again.
@@ -44,4 +49,9 @@ mistake shuttles, cars and snow cats now and then. Retrail has no barometer acce
   platform; revisit if the GPS result proves too coarse on real days.
 - **A separate table of lift stretches.** The flag on the point is enough: the cleanup rewrites flags and the map
   draws runs of equal flags.
+- **Spread as fastest minus slowest speed, `3` km/h, upper limit `25` km/h.** The first draft. GPS speed is
+  noisy by about ±3.6 km/h and drag lifts jerk, so one outlier would end a lift; funiculars run up to about
+  `40` km/h. A review of the test list found both before any code was written.
+- **The same rule for starting and continuing a lift.** A flatter part or a short halt would split one lift in
+  two.
 - **A switch per activity.** One global switch is simpler and has no effect on the other activities.
