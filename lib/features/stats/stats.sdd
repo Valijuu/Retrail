@@ -75,7 +75,7 @@ Scenario: The History link carries the filter
 
 Tasks:
   [ ] #198 Providers, screen, chart widget, picker, chip sheet, History hand-off.
-  [!] #198 Device check in light and dark mode (pending the build).
+  [x] #198 Device check in light and dark mode (Pixel, demo rides).
 
 Done when:
   Every scenario passes as a widget or provider test, every Must is covered, `flutter test` passes,
