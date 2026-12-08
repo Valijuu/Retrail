@@ -37,15 +37,6 @@ class RideDao extends DatabaseAccessor<AppDatabase> with _$RideDaoMixin {
     });
   }
 
-  Stream<List<RideWithTrackpoints>> getRidesWithTrackpointsBetween(
-    int weekStartMs,
-    int weekEndMs,
-  ) {
-    final query = _joinedRides()
-      ..where(rides.startTime.isBetweenValues(weekStartMs, weekEndMs));
-    return query.watch().map(_group);
-  }
-
   // Uses coalesce(date, startTime) rather than startTime alone to replicate
   // the timestamp fallback the History feature uses in Dart
   // (`ride.date ?? ride.startTime ?? 0`, history_items.dart).

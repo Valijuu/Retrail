@@ -202,6 +202,45 @@ void main() {
     });
   });
 
+  group('unit and current bar', () {
+    test('week bars are days and today is accented', () {
+      final b = build(
+        [],
+        periodOf(StatsPeriodKind.week, DateTime(2026, 12, 9)),
+      );
+      expect(b.unit, BucketUnit.day);
+      expect(b.currentIndex, 2); // Wednesday
+    });
+
+    test('a past week has no current bar', () {
+      final b = build(
+        [],
+        periodOf(StatsPeriodKind.week, DateTime(2026, 11, 9)),
+      );
+      expect(b.currentIndex, isNull);
+    });
+
+    test('year bars are months, all over several years are years', () {
+      expect(
+        build([], periodOf(StatsPeriodKind.year, DateTime(2026))).unit,
+        BucketUnit.month,
+      );
+      final all = build([
+        ride(DateTime(2024, 5, 1)),
+      ], periodOf(StatsPeriodKind.all, DateTime(2026, 12, 9)));
+      expect(all.unit, BucketUnit.year);
+      expect(all.currentIndex, 2);
+    });
+
+    test('all within one year has month bars', () {
+      final all = build([
+        ride(DateTime(2026, 5, 1)),
+      ], periodOf(StatsPeriodKind.all, DateTime(2026, 12, 9)));
+      expect(all.unit, BucketUnit.month);
+      expect(all.currentIndex, 11);
+    });
+  });
+
   group('best bucket', () {
     final week = periodOf(StatsPeriodKind.week, DateTime(2026, 12, 9));
 

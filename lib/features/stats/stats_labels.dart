@@ -15,9 +15,10 @@ const _secondsPerHour = 3600;
 String periodTitle(StatsPeriod p, AppLocalizations l10n, String locale) {
   switch (p.kind) {
     case StatsPeriodKind.week:
-      final end = p.shifted(1).anchor.subtract(const Duration(days: 1));
-      final day = DateFormat.MMMd(locale);
-      return '${day.format(p.anchor)} – ${day.format(end)}';
+      // Calendar arithmetic, not 24 h steps: a DST week has a 23 h day.
+      final end = DateTime(p.anchor.year, p.anchor.month, p.anchor.day + 6);
+      return '${DateFormat.MMMd(locale).format(p.anchor)} – '
+          '${DateFormat.yMMMd(locale).format(end)}';
     case StatsPeriodKind.month:
       return DateFormat.yMMMM(locale).format(p.anchor);
     case StatsPeriodKind.year:
@@ -27,31 +28,33 @@ String periodTitle(StatsPeriod p, AppLocalizations l10n, String locale) {
   }
 }
 
-/// The label of one bar: week `Mo`, month the day number, year the month, all
-/// the year (or the month of a single year).
+/// The label of one bar: a week day as `Mo`, a month day as its number, a
+/// month as its abbreviation, a year as the year.
 String bucketLabel(
   StatsBucket b,
   StatsPeriodKind kind,
-  List<StatsBucket> all,
+  BucketUnit unit,
   String locale,
-) => switch (kind) {
-  StatsPeriodKind.week => DateFormat.E(locale).format(b.start),
-  StatsPeriodKind.month => '${b.start.day}',
-  StatsPeriodKind.year => DateFormat.MMM(locale).format(b.start),
-  StatsPeriodKind.all =>
-    all.length == 12 && all[1].start.year == all[0].start.year
-        ? DateFormat.MMM(locale).format(b.start)
-        : '${b.start.year}',
+) => switch (unit) {
+  BucketUnit.day =>
+    kind == StatsPeriodKind.week
+        ? DateFormat.E(locale).format(b.start).replaceAll('.', '')
+        : '${b.start.day}',
+  BucketUnit.month => DateFormat.MMM(
+    locale,
+  ).format(b.start).replaceAll('.', ''),
+  BucketUnit.year => '${b.start.year}',
 };
 
 /// The big number's text: km with one decimal, or whole metres of descent;
 /// from 100 on no decimals.
 String figureText(double value, ActivityGroup group, String locale) {
-  if (group == ActivityGroup.snow) {
-    return '${formatDecimal(value, 0, locale: locale)} m ↓';
-  }
-  final decimals = value >= _bigNumberNoDecimalsFrom ? 0 : 1;
-  return '${formatDecimal(value, decimals, locale: locale)} km';
+  String grouped(int decimals) => NumberFormat.decimalPatternDigits(
+    locale: locale,
+    decimalDigits: decimals,
+  ).format(value);
+  if (group == ActivityGroup.snow) return '${grouped(0)} m ↓';
+  return '${grouped(value >= _bigNumberNoDecimalsFrom ? 0 : 1)} km';
 }
 
 /// Durations of 100 h or more show whole hours.

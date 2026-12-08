@@ -17,6 +17,9 @@ import 'package:retrail/features/active_ride/active_ride_providers.dart';
 import 'package:retrail/features/history/history_items.dart';
 import 'package:retrail/features/history/history_ride_card.dart';
 import 'package:retrail/features/home/top_header.dart';
+import 'package:retrail/features/history/history_filter.dart';
+import 'package:retrail/features/history/history_providers.dart';
+import 'package:retrail/features/shell/history_request.dart';
 import 'package:retrail/features/shell/main_shell.dart';
 import 'package:retrail/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -56,6 +59,27 @@ Future<Widget> _app(
 }
 
 void main() {
+  testWidgets('a History request from the statistics replaces the filter and '
+      'opens the History tab', (tester) async {
+    await tester.pumpWidget(await _app(tester));
+    await tester.pump();
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(MainShell)),
+    );
+    container
+        .read(historyFilterProvider.notifier)
+        .replace(const HistoryFilter(favoritesOnly: true, query: 'old'));
+    const request = HistoryFilter(range: (1000, 2000));
+    container.read(historyFilterRequestProvider.notifier).request(request);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(container.read(historyFilterProvider), request);
+    expect(container.read(historyFilterRequestProvider), isNull);
+    final pages = tester.widget<PageView>(find.byType(PageView));
+    expect(pages.controller!.page, 1);
+  });
+
   testWidgets('the tabs do not swipe, they change through the bar', (
     tester,
   ) async {

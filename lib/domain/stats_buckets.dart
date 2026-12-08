@@ -13,6 +13,9 @@ class StatsBucket {
 }
 
 /// Bars, figure and totals of one period and selection.
+/// What one bar stands for.
+enum BucketUnit { day, month, year }
+
 class StatsBuckets {
   const StatsBuckets({
     required this.buckets,
@@ -20,6 +23,8 @@ class StatsBuckets {
     required this.withoutElevation,
     required this.bestIndex,
     required this.stats,
+    required this.unit,
+    required this.currentIndex,
   });
 
   final List<StatsBucket> buckets;
@@ -35,6 +40,13 @@ class StatsBuckets {
 
   /// Rides, Ø speed and duration of the same rides.
   final WeeklyStats stats;
+
+  /// Whether a bar is a day, a month or a year.
+  final BucketUnit unit;
+
+  /// The bar holding today (the injected now), or null when the period does
+  /// not hold it.
+  final int? currentIndex;
 }
 
 DateTime? _rideDay(Ride ride) {
@@ -101,29 +113,35 @@ StatsBuckets buildBuckets({
     withoutElevation: withoutElevation,
     bestIndex: total > 0 ? _firstMaxIndex(values) : null,
     stats: aggregateStats(inPeriod),
+    unit: axis.unit,
+    currentIndex: axis.indexOfOrNull(DateTime(now.year, now.month, now.day)),
   );
 }
 
 /// The bar starts of a chart and the rule that puts a ride day on its bar, so
 /// the two can never disagree.
 class _BucketAxis {
-  _BucketAxis(this.starts, this._startOf)
+  _BucketAxis(this.starts, this.unit)
     : _indexByStart = {for (var i = 0; i < starts.length; i++) starts[i]: i};
 
   final List<DateTime> starts;
-  final DateTime Function(DateTime day) _startOf;
+  final BucketUnit unit;
   final Map<DateTime, int> _indexByStart;
 
-  int indexOf(DateTime day) => _indexByStart[_startOf(day)]!;
-}
+  DateTime _startOf(DateTime day) => switch (unit) {
+    BucketUnit.day => day,
+    BucketUnit.month => DateTime(day.year, day.month),
+    BucketUnit.year => DateTime(day.year),
+  };
 
-DateTime _dayStart(DateTime day) => day;
-DateTime _monthStart(DateTime day) => DateTime(day.year, day.month);
-DateTime _yearStart(DateTime day) => DateTime(day.year);
+  int indexOf(DateTime day) => _indexByStart[_startOf(day)]!;
+
+  int? indexOfOrNull(DateTime day) => _indexByStart[_startOf(day)];
+}
 
 _BucketAxis _monthsOf(int year) => _BucketAxis([
   for (var m = DateTime.january; m <= DateTime.december; m++) DateTime(year, m),
-], _monthStart);
+], BucketUnit.month);
 
 _BucketAxis _axisFor(
   StatsPeriod period,
@@ -133,7 +151,7 @@ _BucketAxis _axisFor(
   switch (period.kind) {
     case StatsPeriodKind.week:
     case StatsPeriodKind.month:
-      return _BucketAxis(period.days, _dayStart);
+      return _BucketAxis(period.days, BucketUnit.day);
     case StatsPeriodKind.year:
       return _monthsOf(period.anchor.year);
     case StatsPeriodKind.all:
@@ -143,7 +161,7 @@ _BucketAxis _axisFor(
       if (first == last) return _monthsOf(first);
       return _BucketAxis([
         for (var y = first; y <= last; y++) DateTime(y),
-      ], _yearStart);
+      ], BucketUnit.year);
   }
 }
 

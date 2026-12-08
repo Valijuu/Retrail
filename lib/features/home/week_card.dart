@@ -32,11 +32,15 @@ class WeekCard extends StatelessWidget {
     final buckets = model?.data.buckets ?? const [];
     final peak = buckets.fold<double>(0, (m, b) => b.value > m ? b.value : m);
     final ink = colors.onPrimaryContainer;
-    final todayIndex = DateTime.now().weekday - DateTime.monday;
+    final todayIndex = model?.data.currentIndex;
+    final label = snow ? l10n.statsHomeSnow : l10n.statsHomeWheels;
+    final figure = figureText(total, group, locale);
 
     return Semantics(
       button: true,
-      label: l10n.statsOpen,
+      label: '$label, $figure',
+      hint: l10n.statsOpen,
+      excludeSemantics: true,
       child: Material(
         color: colors.primaryContainer,
         borderRadius: AppShapes.heroCard,
@@ -62,7 +66,7 @@ class WeekCard extends StatelessWidget {
                           const SizedBox(width: 6),
                           Flexible(
                             child: Text(
-                              snow ? l10n.statsHomeSnow : l10n.statsHomeWheels,
+                              label,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: text.labelMedium?.copyWith(
@@ -74,7 +78,7 @@ class WeekCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        figureText(total, group, locale),
+                        figure,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: text.headlineMedium?.copyWith(

@@ -356,8 +356,6 @@
   "statsKindAll": "Gesamt",
   "statsGroupWheels": "Rollsport (alle)",
   "statsGroupSnow": "Snow (alle)",
-  "statsLabelWheels": "Skate",
-  "statsLabelSnow": "Snow",
   "statsHomeWheels": "Skate · diese Woche",
   "statsHomeSnow": "Snow · diese Woche",
   "statsDescent": "Abfahrt",
@@ -371,6 +369,5 @@
   "statsAllPeriods": "Gesamt",
   "statsChartSummary": "{period}: {total}",
   "statsChartBest": "{period}: {total}, Bestwert {best}",
-  "statsBarSemantics": "{label}: {value}",
   "statsOpen": "Statistik öffnen"
 }

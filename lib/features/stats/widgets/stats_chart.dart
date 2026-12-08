@@ -14,6 +14,7 @@ class StatsChart extends StatefulWidget {
     required this.labelOf,
     required this.valueText,
     this.accentIndex,
+    this.animationKey,
     this.height = 180,
   });
 
@@ -21,6 +22,10 @@ class StatsChart extends StatefulWidget {
   final String Function(StatsBucket bucket) labelOf;
   final String Function(double value) valueText;
   final int? accentIndex;
+
+  /// Bars grow in again and the selection resets only when this changes
+  /// (period and selection), not on every rebuild of the data.
+  final Object? animationKey;
   final double height;
 
   static const growDuration = Duration(milliseconds: 300);
@@ -35,7 +40,7 @@ class _StatsChartState extends State<StatsChart> {
   @override
   void didUpdateWidget(StatsChart old) {
     super.didUpdateWidget(old);
-    if (old.buckets != widget.buckets) _selected = null;
+    if (old.animationKey != widget.animationKey) _selected = null;
   }
 
   int _nearest(double dx, double width) {
@@ -54,68 +59,81 @@ class _StatsChartState extends State<StatsChart> {
       (max, b) => b.value > max ? b.value : max,
     );
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          height: 24,
-          child: selected == null
-              ? null
-              : Text(
-                  '${widget.labelOf(widget.buckets[selected])} · '
-                  '${widget.valueText(widget.buckets[selected].value)}',
-                  style: text.labelLarge?.copyWith(color: colors.onSurface),
+    return TapRegion(
+      onTapOutside: (_) {
+        if (_selected != null) setState(() => _selected = null);
+      },
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            height: 24,
+            child: selected == null
+                ? null
+                : Text(
+                    '${widget.labelOf(widget.buckets[selected])} · '
+                    '${widget.valueText(widget.buckets[selected].value)}',
+                    style: text.labelLarge?.copyWith(color: colors.onSurface),
+                  ),
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: widget.height,
+            child: LayoutBuilder(
+              builder: (context, box) => GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapUp: (d) => setState(
+                  () => _selected = _nearest(d.localPosition.dx, box.maxWidth),
                 ),
-        ),
-        const SizedBox(height: 8),
-        SizedBox(
-          height: widget.height,
-          child: LayoutBuilder(
-            builder: (context, box) => GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTapUp: (d) => setState(
-                () => _selected = _nearest(d.localPosition.dx, box.maxWidth),
-              ),
-              child: Stack(
-                children: [
-                  TweenAnimationBuilder<double>(
-                    key: ValueKey(widget.buckets),
-                    tween: Tween(begin: reduced ? 1 : 0, end: 1),
-                    duration: reduced ? Duration.zero : StatsChart.growDuration,
-                    curve: Curves.easeOutCubic,
-                    builder: (_, grow, _) => CustomPaint(
-                      size: Size.infinite,
-                      painter: _BarsPainter(
-                        values: [for (final b in widget.buckets) b.value],
-                        peak: peak,
-                        grow: grow,
-                        accentIndex: widget.accentIndex,
-                        selected: selected,
-                        accent: colors.primary,
-                        quiet: colors.onSurfaceVariant.withValues(alpha: 0.28),
-                        empty: colors.onSurfaceVariant.withValues(alpha: 0.12),
+                child: Stack(
+                  children: [
+                    TweenAnimationBuilder<double>(
+                      key: ValueKey(widget.animationKey),
+                      tween: Tween(begin: reduced ? 1 : 0, end: 1),
+                      duration: reduced
+                          ? Duration.zero
+                          : StatsChart.growDuration,
+                      curve: Curves.easeOutCubic,
+                      builder: (_, grow, _) => CustomPaint(
+                        size: Size.infinite,
+                        painter: _BarsPainter(
+                          values: [for (final b in widget.buckets) b.value],
+                          peak: peak,
+                          grow: grow,
+                          accentIndex: widget.accentIndex,
+                          selected: selected,
+                          accent: colors.primary,
+                          quiet: colors.onSurfaceVariant.withValues(
+                            alpha: 0.28,
+                          ),
+                          empty: colors.onSurfaceVariant.withValues(
+                            alpha: 0.12,
+                          ),
+                          ink: colors.onSurface,
+                        ),
                       ),
                     ),
-                  ),
-                  Row(
-                    children: [
-                      for (final b in widget.buckets)
-                        Expanded(
-                          child: Semantics(
-                            label:
-                                '${widget.labelOf(b)}: '
-                                '${widget.valueText(b.value)}',
-                            child: const SizedBox.expand(),
+                    Row(
+                      children: [
+                        for (var i = 0; i < widget.buckets.length; i++)
+                          Expanded(
+                            child: Semantics(
+                              label: widget.labelOf(widget.buckets[i]),
+                              value: widget.valueText(widget.buckets[i].value),
+                              selected: i == selected,
+                              onTap: () => setState(() => _selected = i),
+                              child: const SizedBox.expand(),
+                            ),
                           ),
-                        ),
-                    ],
-                  ),
-                ],
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -130,6 +148,7 @@ class _BarsPainter extends CustomPainter {
     required this.accent,
     required this.quiet,
     required this.empty,
+    required this.ink,
   });
 
   final List<double> values;
@@ -140,6 +159,7 @@ class _BarsPainter extends CustomPainter {
   final Color accent;
   final Color quiet;
   final Color empty;
+  final Color ink;
 
   static const _minBarHeight = 4.0;
   static const _gapShare = 0.3;
@@ -153,8 +173,13 @@ class _BarsPainter extends CustomPainter {
       final height = values[i] > 0
           ? _minBarHeight + (size.height - _minBarHeight) * share * grow
           : _minBarHeight;
-      final highlighted = i == (selected ?? accentIndex);
-      final color = values[i] <= 0 ? empty : (highlighted ? accent : quiet);
+      // The current bar keeps its accent; a tapped bar is marked in the ink
+      // colour, so both stay visible at once.
+      final color = i == accentIndex
+          ? accent
+          : i == selected
+          ? ink
+          : (values[i] <= 0 ? empty : quiet);
       final rect = RRect.fromRectAndRadius(
         Rect.fromLTWH(
           i * slot + (slot - barWidth) / 2,

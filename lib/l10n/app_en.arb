@@ -368,8 +368,6 @@
   "statsKindAll": "All",
   "statsGroupWheels": "Wheels (all)",
   "statsGroupSnow": "Snow (all)",
-  "statsLabelWheels": "Skate",
-  "statsLabelSnow": "Snow",
   "statsHomeWheels": "Skate · this week",
   "statsHomeSnow": "Snow · this week",
   "statsDescent": "Descent",
@@ -383,10 +381,8 @@
   "statsAllPeriods": "All time",
   "statsChartSummary": "{period}: {total}",
   "statsChartBest": "{period}: {total}, best {best}",
-  "statsBarSemantics": "{label}: {value}",
   "statsOpen": "Open statistics",
   "@statsWithoutElevation": {"placeholders": {"count": {"type": "int"}}},
   "@statsChartSummary": {"placeholders": {"period": {"type": "String"}, "total": {"type": "String"}}},
-  "@statsChartBest": {"placeholders": {"period": {"type": "String"}, "total": {"type": "String"}, "best": {"type": "String"}}},
-  "@statsBarSemantics": {"placeholders": {"label": {"type": "String"}, "value": {"type": "String"}}}
+  "@statsChartBest": {"placeholders": {"period": {"type": "String"}, "total": {"type": "String"}, "best": {"type": "String"}}}
 }

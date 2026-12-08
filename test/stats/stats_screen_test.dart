@@ -157,6 +157,10 @@ void main() {
     );
     await tester.pump();
     expect(find.text('Wed · 4.0 km'), findsOneWidget);
+
+    await tester.tapAt(const Offset(200, 120)); // the header, outside the chart
+    await tester.pump();
+    expect(find.text('Wed · 4.0 km'), findsNothing);
   });
 
   testWidgets('Show in History hands the period and the types to the shell', (

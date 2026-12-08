@@ -34,11 +34,13 @@ Must:
   When rides of the period lack stored descent, a quiet line under the number says how many ("3 rides without
     elevation").
   The chart is drawn by an own pure widget that takes the buckets and an accent index; no chart package. One bar
-    per bucket, the bar of the current day, month or year accented, the others in the theme's quiet colour.
+    per bucket, the bar holding today (from the injected clock) accented, the others in the theme's quiet colour;
+    a tapped bar is marked in the ink colour while the current bar keeps its accent.
   A tap selects the nearest bar by x-position and shows its label and value above the chart; a tap outside the
-    chart clears it. Labels: week `Mo` to `So` (English `Mon` to `Sun`), month the day number, year the month
+    chart clears it. Labels: week `Mo` to `So` without a dot (English `Mon` to `Sun`), month the day number, year the month
     abbreviation, all the year. The value uses the big number's unit.
-  Bars grow in over `300` ms when period or selection change; with reduced motion they show at once.
+  Bars grow in over `300` ms when period or selection change, not when only the rides update; with reduced
+    motion they show at once. Every bar is a semantics node with label, value and a tap action.
   An empty period shows `0`, flat small bars and no error text. With no ride at all the chip and the History
     link are hidden.
   Chart and number are readable by screen readers: the chart announces period, total and best bucket (not when
@@ -54,7 +56,7 @@ Forbids:
 Scenario: Opening from the Home card
   Given a rider whose newest ride is a ski ride and who also rode a longboard
   When the Snow week card is tapped
-  Then Week, the current week and Snow (all) are shown
+  Then Week, the current week and the Ski chip are shown (a group with one used type shows as that type)
 
 Scenario: A rider with one activity type
   Given only longboard rides exist

@@ -104,17 +104,4 @@ void main() {
     await db.rideDao.deleteById(id);
     expect(await db.rideDao.getById(id).first, isNull);
   });
-
-  test(
-    'getRidesWithTrackpointsBetween filters by startTime (inclusive)',
-    () async {
-      await db.rideDao.insert(ride(title: 'before', start: 50));
-      await db.rideDao.insert(ride(title: 'inside', start: 150));
-      await db.rideDao.insert(ride(title: 'after', start: 350));
-      final res = await db.rideDao
-          .getRidesWithTrackpointsBetween(100, 300)
-          .first;
-      expect(res.map((e) => e.ride.description), ['inside']);
-    },
-  );
 }

@@ -35,6 +35,9 @@ class HistoryTargetRide extends Notifier<int?> {
 }
 
 /// How long the shell takes to slide to another tab.
+/// Page index of the History tab in the shell's tab list.
+const int _historyTab = 1;
+
 const Duration _tabSwitchDuration = Duration(milliseconds: 250);
 
 /// Top-level tab shell: a [PageView] of Home, History and Settings plus a
@@ -138,7 +141,7 @@ class _MainShellState extends ConsumerState<MainShell> {
       ref.read(historyFilterProvider.notifier).replace(request);
       ref.read(historyMapControllerProvider).setView(HistoryView.list);
       ref.read(historyFilterRequestProvider.notifier).clear();
-      _goToTab(1);
+      _goToTab(_historyTab);
     });
     final tabs = <_TabSpec>[
       _TabSpec(Icons.home, l10n.navHome),
@@ -170,7 +173,7 @@ class _MainShellState extends ConsumerState<MainShell> {
                     greetingIndex: greetingIndex,
                     onOpenRide: (rideId) {
                       ref.read(historyTargetRideProvider.notifier).set(rideId);
-                      _goToTab(1);
+                      _goToTab(_historyTab);
                     },
                     onAvatarTap: () => showAppBottomSheet<void>(
                       context: context,

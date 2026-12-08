@@ -65,8 +65,6 @@ class _StatsBody extends ConsumerWidget {
       StatsPeriodKind.year: l10n.statsKindYear,
       StatsPeriodKind.all: l10n.statsKindAll,
     };
-    final today = DateTime.now();
-    final accent = _accentIndex(model, today);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
@@ -152,12 +150,28 @@ class _StatsBody extends ConsumerWidget {
           group == ActivityGroup.snow ? l10n.statsDescent : l10n.statsDistance,
           style: text.labelMedium?.copyWith(color: colors.subtleText),
         ),
-        Text(
-          figureText(data.total, group, locale),
-          style: text.displayMedium?.copyWith(
-            color: colors.onSurface,
-            fontWeight: FontWeight.w600,
-          ),
+        Row(
+          children: [
+            Icon(
+              group == ActivityGroup.snow
+                  ? Icons.downhill_skiing
+                  : Icons.skateboarding,
+              size: 32,
+              color: colors.primary,
+            ),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                figureText(data.total, group, locale),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: text.displayMedium?.copyWith(
+                  color: colors.onSurface,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
         ),
         if (group == ActivityGroup.snow && data.withoutElevation > 0)
           Padding(
@@ -196,8 +210,9 @@ class _StatsBody extends ConsumerWidget {
           label: _chartSummary(l10n, model, locale),
           child: StatsChart(
             buckets: data.buckets,
-            accentIndex: accent,
-            labelOf: (b) => bucketLabel(b, period.kind, data.buckets, locale),
+            accentIndex: data.currentIndex,
+            animationKey: (period, model.selection),
+            labelOf: (b) => bucketLabel(b, period.kind, data.unit, locale),
             valueText: (v) => figureText(v, group, locale),
           ),
         ),
@@ -207,7 +222,7 @@ class _StatsBody extends ConsumerWidget {
           children: [
             for (final i in _edgeLabelIndexes(data.buckets.length))
               Text(
-                bucketLabel(data.buckets[i], period.kind, data.buckets, locale),
+                bucketLabel(data.buckets[i], period.kind, data.unit, locale),
                 style: text.labelSmall?.copyWith(color: colors.subtleText),
               ),
           ],
@@ -230,26 +245,6 @@ class _StatsBody extends ConsumerWidget {
   static List<int> _edgeLabelIndexes(int length) =>
       length <= 1 ? [0] : [0, length ~/ 2, length - 1];
 
-  /// The bar of today, this month or this year, when the period holds it.
-  static int? _accentIndex(StatsModel model, DateTime today) {
-    final buckets = model.data.buckets;
-    final kind = model.period.kind;
-    for (var i = 0; i < buckets.length; i++) {
-      final s = buckets[i].start;
-      final hit = switch (kind) {
-        StatsPeriodKind.week || StatsPeriodKind.month =>
-          s.year == today.year && s.month == today.month && s.day == today.day,
-        StatsPeriodKind.year => s.year == today.year && s.month == today.month,
-        StatsPeriodKind.all =>
-          buckets.length == 12 && buckets[1].start.year == s.year
-              ? s.year == today.year && s.month == today.month
-              : s.year == today.year,
-      };
-      if (hit) return i;
-    }
-    return null;
-  }
-
   static String _chartSummary(
     AppLocalizations l10n,
     StatsModel model,
@@ -264,7 +259,7 @@ class _StatsBody extends ConsumerWidget {
     return l10n.statsChartBest(
       period,
       total,
-      bucketLabel(data.buckets[best], model.period.kind, data.buckets, locale),
+      bucketLabel(data.buckets[best], model.period.kind, data.unit, locale),
     );
   }
 

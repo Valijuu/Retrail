@@ -98,3 +98,4 @@ English is the default and should read naturally (not a literal back-translation
 | Descent | Abfahrt |
 | Show in History | Im Verlauf ansehen |
 | Rides without elevation | Fahrten ohne Höhendaten |
+| Skate · this week (Home card) | Skate · diese Woche (the card names the activity, the chip names the group: Rollsport) |

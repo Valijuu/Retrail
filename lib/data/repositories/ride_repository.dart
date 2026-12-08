@@ -39,11 +39,6 @@ class RideRepository {
   Stream<List<RideWithTrackpoints>> getAllRidesWithTrackpoints() =>
       _dao.getAllRidesWithTrackpoints();
 
-  Stream<List<RideWithTrackpoints>> getRidesWithTrackpointsBetween(
-    int weekStartMs,
-    int weekEndMs,
-  ) => _dao.getRidesWithTrackpointsBetween(weekStartMs, weekEndMs);
-
   /// Drives the History list — rides only, no trackpoints join (see
   /// issue #21 / [RideDao.getRidesInRange]).
   Stream<List<Ride>> getRidesInRange({int? startMs, int? endMs}) =>
