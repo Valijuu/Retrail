@@ -25,14 +25,18 @@ Die Aktivitätsauswahl der Statistik listet Rollsport und Snow, je mit "Alle" un
 Why: Nutzerbefund am Gerät: "Andere" fehlte, der Filter blieb hängen, Zurück landete auf Home.
 "Im Verlauf ansehen" setzt neben dem Verlaufsfilter auch die Aktivitäten der Karte auf dieselben Typen und merkt den Start-Standard der Karte als erledigt, damit er sie nicht überschreibt. Beim Verlassen des Verlaufs kommt die vorherige Karten-Auswahl zurück.
 Der Zeitraum-Picker ist eine umgekehrte Liste (neuester Block unten) mit festen Blockhöhen, so ist der Start-Offset auf den gewählten Zeitraum exakt.
+Die Gruppe "Alle Skate" zeigt vier Ringe in einem 2x2-Raster, selbst gezeichnet. Snow behält die Schneeflocke (der Nutzer findet sie gut).
 
 ## Tried and ruled out
 Nur genutzte Typen anbieten (erste Fassung): verbarg "Andere" und machte die Auswahl je nach Daten unterschiedlich lang.
 Nur den Verlaufsfilter setzen: die Karte filtert Aktivitäten absichtlich nicht über ihn, sie zeigte weiter alle Typen.
 Vor dem Öffnen der Statistik zu Home springen: Home blitzte kurz auf; jetzt blendet die Statistik zuerst ein, die Shell wechselt danach.
+Das Material-Icon "tire_repair" für die Gruppe: wirkte falsch und passte nicht zu den Typ-Glyphen. Das Material-Icon "skateboarding" für die Gruppe: sah aus wie das Skateboard-Icon des Typs, also doppelt.
 
 ## Watch out
 Der Rückweg parkt die Ansicht in statsReturnProvider; StatsViewNotifier liest sie einmal und räumt per Microtask auf (Provider-State darf beim Bauen nicht geändert werden).
 In the code: lib/domain/activity_group.dart, lib/features/shell/main_shell.dart (_reopenStats, _dropStatsFilter), lib/features/stats/stats_providers.dart.
 Auf dem Pixel steht die Karte auch ohne Filter auf der Weltansicht; das ist nicht diese Änderung und ungeklärt.
 In the code: lib/features/shell/main_shell.dart (Listener der Anfrage, _reopenStats), lib/features/history_map/map_activities.dart, lib/features/stats/widgets/stats_period_picker.dart (_BlockList).
+Die Startkarte folgt der Sportart der neuesten Fahrt, nicht der Statistik-Auswahl; das fiel dem Nutzer auf. Ob die Auswahl gemerkt werden soll, ist offen (Frage an den Nutzer gestellt).
+In the code: assets/icons/activity/group_wheels.svg, lib/features/stats/stats_labels.dart (groupIcon).
