@@ -11,6 +11,7 @@ import '../../domain/stats_period.dart';
 import '../../l10n/app_localizations.dart';
 import '../history/history_filter.dart';
 import '../shell/history_request.dart';
+import '../shell/routes.dart';
 import 'stats_labels.dart';
 import 'stats_model.dart';
 import 'stats_providers.dart';
@@ -32,7 +33,10 @@ class StatsScreen extends ConsumerWidget {
       appBar: AppBar(
         backgroundColor: colors.surface,
         title: Text(l10n.statsTitle),
-        leading: BackButton(onPressed: () => context.pop()),
+        leading: BackButton(
+          onPressed: () =>
+              context.canPop() ? context.pop() : context.go(AppRoutes.main),
+        ),
       ),
       body: model == null
           ? const Center(child: CircularProgressIndicator())
@@ -242,8 +246,9 @@ class _StatsBody extends ConsumerWidget {
     );
   }
 
+  /// First, middle and last bar, each once (two bars give two labels).
   static List<int> _edgeLabelIndexes(int length) =>
-      length <= 1 ? [0] : [0, length ~/ 2, length - 1];
+      {0, length ~/ 2, length - 1}.where((i) => i >= 0).toList();
 
   static String _chartSummary(
     AppLocalizations l10n,
@@ -274,7 +279,7 @@ class _StatsBody extends ConsumerWidget {
     ref
         .read(historyFilterRequestProvider.notifier)
         .request(HistoryFilter(activities: types, range: model.period.bounds));
-    context.pop();
+    context.canPop() ? context.pop() : context.go(AppRoutes.main);
   }
 }
 
