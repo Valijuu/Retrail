@@ -92,8 +92,10 @@ route need none and keep the rules: silent unless sure, nothing off the phone, o
 - **When:** about `8` s ahead at the rider's pace (`100`, `50` or `30` m, whole sentences, so no free numbers), and
   "now" `3.5` s ahead at the rider's pace, between `15` and `28` m (was `10` to `20` m: too late on the ride of 2026-12-04); at most two sentences per turn; they go first in the queue and expire after `3` s.
 - **Turns from the line:** the route is resampled every `10` m and the heading change over `20` m before and after
-  is read; `35`, `60`, `120` and `160` degrees divide slight, normal, sharp and U-turn (to be tuned on the owner's
-  rides and in the simulation). A route with more than `50` m between two points is too coarse: no hints, and the
+  is read; `35`, `45`, `120` and `160` degrees divide slight, normal, sharp and U-turn (`60` until 2026-12-08). A
+  corner inside a long bend is measured on its own over `20` m on each side, as the routing engines (Valhalla, OSRM,
+  GraphHopper) read the angle at the junction; a long bend is at most a normal left or right. The sum over a long
+  bend once made a `139` degree corner plus `40` degrees of bend after it into a false "U-turn now". A route with more than `50` m between two points is too coarse: no hints, and the
   screen says so.
 - **Acceptance:** no wrong side, no turn on a straight, at least `90` % of the real turns announced, checked in the
   cue simulation and on the owner's real rides, plus an iOS device check, before the switch is released. A wrong

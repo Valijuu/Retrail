@@ -29,7 +29,8 @@ class Turn {
   final double alongM;
   final TurnKind kind;
 
-  /// The whole heading change in degrees; positive to the right.
+  /// The heading change in degrees, positive to the right: of the whole
+  /// stretch, or of the corner alone when a long stretch was split.
   final double angleDeg;
 }
 
@@ -67,12 +68,21 @@ const double _confirmShare = 0.6;
 
 /// A turn has at least this heading change at its sharpest sample.
 const double _slightDeg = 35;
-const double _normalDeg = 60;
+const double _normalDeg = 45;
+
+/// A long soft bend counts from this total heading change on.
+const double _softBendMinDeg = 60;
 const double _sharpDeg = 120;
 const double _uTurnDeg = 160;
 
-/// A turn of a stretch longer than this counts only from [_normalDeg] on.
+/// A turn of a stretch longer than this counts only from [_softBendMinDeg] on.
 const double _softBendM = 60;
+
+/// A corner is measured from this many samples before its sharpest sample.
+const int _cornerLeadSamples = 2 * _window;
+
+/// The rest of a bend after a corner is announced no earlier than this after it.
+const double _afterCornerM = 40;
 
 /// Turns this close to the start or the end of the route are silent.
 const double _edgeM = 40;
@@ -130,8 +140,7 @@ List<Turn>? turnsOf(
         _sameSide(changes[j], changes[j + 1])) {
       j++;
     }
-    final turn = _turnOf(i, j, changes, headings, samples);
-    if (turn != null) turns.add(turn);
+    turns.addAll(_turnOf(i, j, changes, headings, samples));
     i = j + 1;
   }
   final uTurns = _uTurnsOf(samples, distance);
@@ -188,34 +197,78 @@ List<double> _uTurnsOf(List<LatLng> samples, DistanceCalculator distance) {
 bool _sameSide(double a, double b) =>
     a.sign == b.sign || a.abs() >= _ambiguousDeg || b.abs() >= _ambiguousDeg;
 
-Turn? _turnOf(
+List<Turn> _turnOf(
   int i,
   int j,
   List<double> changes,
   List<double> headings,
   List<LatLng> samples,
 ) {
-  if (j - i + 1 < _minRun) return null;
+  if (j - i + 1 < _minRun) return const [];
   var peak = i;
   for (var k = i; k <= j; k++) {
     if (changes[k].abs() > changes[peak].abs()) peak = k;
   }
-  var angle = 0.0;
-  for (var k = i - _window; k < j; k++) {
-    angle += _signedDiff(headings[k + 1], headings[k]);
+  final angle = _headingSum(headings, i - _window, j);
+  final soft = (j - i) * _sampleM > _softBendM;
+  final cornerPoint = _reaches(changes[peak], _slightDeg);
+  if (!soft && !cornerPoint) return const [];
+  if (soft && cornerPoint && angle.abs() <= _roundaboutDeg) {
+    return _splitAtCorner(i, j, peak, headings);
   }
-  final spanM = (j - i) * _sampleM;
-  final soft = spanM > _softBendM;
-  if (!soft && changes[peak].abs() < _slightDeg - _epsilonDeg) return null;
-  final size = angle.abs();
-  if (size < (soft ? _normalDeg : _slightDeg) - _epsilonDeg) return null;
-  if (!soft && !_confirmed(angle, i, j, samples)) return null;
-  final kind = _kindOf(angle);
-  return Turn(
-    alongM: (soft ? i : peak) * _sampleM,
-    kind: kind,
-    angleDeg: angle,
-  );
+  if (!_reaches(angle, soft ? _softBendMinDeg : _slightDeg)) return const [];
+  if (!soft && !_confirmed(angle, i, j, samples)) return const [];
+  if (soft && !cornerPoint) return [_softBend(i * _sampleM, angle)];
+  return [
+    Turn(
+      alongM: (soft ? i : peak) * _sampleM,
+      kind: _kindOf(angle),
+      angleDeg: angle,
+    ),
+  ];
+}
+
+/// A long stretch with a corner point becomes the corner alone, plus the soft
+/// bend before it and the one after it when each is long and bent enough.
+List<Turn> _splitAtCorner(int i, int j, int peak, List<double> headings) {
+  final stretchStart = i - _window;
+  final from = math.max(peak - _cornerLeadSamples, stretchStart);
+  final to = math.min(peak + _window, j);
+  final corner = _headingSum(headings, from, to);
+  final head = _headingSum(headings, stretchStart, from);
+  final tail = _headingSum(headings, to, j);
+  return [
+    if (_isSoftBend((from - stretchStart) * _sampleM, head))
+      _softBend(i * _sampleM, head),
+    if (_reaches(corner, _slightDeg))
+      Turn(alongM: peak * _sampleM, kind: _kindOf(corner), angleDeg: corner),
+    if (_isSoftBend((j - to) * _sampleM, tail))
+      _softBend(math.max(to * _sampleM, peak * _sampleM + _afterCornerM), tail),
+  ];
+}
+
+/// A long, clearly bent stretch of route.
+bool _isSoftBend(double lengthM, double angle) =>
+    lengthM > _softBendM && _reaches(angle, _softBendMinDeg);
+
+/// A soft bend is at most a normal left or right, never slight or sharp.
+Turn _softBend(double alongM, double angle) => Turn(
+  alongM: alongM,
+  kind: angle > 0 ? TurnKind.right : TurnKind.left,
+  angleDeg: angle,
+);
+
+/// Whether [angle] is at least [minDeg] in size, with [_epsilonDeg] give.
+bool _reaches(double angle, double minDeg) =>
+    angle.abs() >= minDeg - _epsilonDeg;
+
+/// The signed heading changes from index [from] up to index [to].
+double _headingSum(List<double> headings, int from, int to) {
+  var sum = 0.0;
+  for (var k = from; k < to; k++) {
+    sum += _signedDiff(headings[k + 1], headings[k]);
+  }
+  return sum;
 }
 
 /// A real turn keeps its new heading: the `40` m after the stretch point

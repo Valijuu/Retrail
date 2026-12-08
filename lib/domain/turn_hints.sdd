@@ -19,17 +19,30 @@ Must:
     runs backwards, so left and right come from the direction of travel) and returns the turns in order of
     distance along it, or `null` when the route is too coarse: any two consecutive points further than `50` m apart.
   A turn has the metres along the route where it is (`alongM`: the sharpest sample of a corner, the start of a long
-    soft bend), its kind and its total heading change in degrees (positive to the right). Metres are along the points
+    soft bend), its kind and its heading change in degrees (positive to the right). Metres are along the points
     given, as @RouteTrack counts them.
   The route is laid out again every `10` m along its line, so that a dense recording (about `3` m between points) and
     a sparse planned route read alike; GPS jitter of a few metres does not make a turn.
   The heading change at a sample is the difference between the heading of the `20` m after it and of the `20` m
-    before it. A turn is a stretch of samples whose heading change keeps the same sign and stays at or above
-    `35` degrees at some point; its angle is the heading change across the whole stretch.
-  A stretch longer than `60` m (a long soft bend) counts when its total angle is at least `60` degrees and is
-    announced once, at its start.
-  Kinds by the absolute angle: `35` to under `60` slight, `60` to under `120` normal, `120` to under `160` sharp,
-    `160` and more a U-turn (no side). Sides are left (negative) and right (positive).
+    before it. A stretch is a run of samples whose heading change is at least `5` degrees and keeps the same sign; a
+    sample with `35` degrees or more is a corner point.
+  A stretch of up to `60` m is one turn when it has a corner point: its angle is the heading change across the whole
+    stretch, announced at its sharpest sample.
+  A longer stretch without a corner point (a long soft bend) is one turn when its total angle is at least `60` degrees,
+    announced once, at its start; it is a normal left or right, never slight, sharp or a U-turn: a long curve needs no
+    hard braking (#193, decided 2026-12-08 after a false U-turn on a real ride).
+  A longer stretch with a corner point is split: the corner is measured on its own, as the heading change from the
+    `20` m that end `20` m before its sharpest sample to the `20` m that start `20` m after it, and announced at its
+    sharpest sample with the kind of that angle. The parts of the stretch before and after the corner count as long
+    soft bends of their own (longer than `60` m and at least `60` degrees, else silent); the part after is announced
+    at its start, but no earlier than `40` m after the corner. A stretch of more than `270` degrees is not split (see
+    the roundabout rule). The corner of a split stretch needs no confirmation (below): the long stretch around it
+    already shows the route keeps turning.
+  Kinds by the absolute angle: `35` to under `45` slight, `45` to under `120` normal, `120` to under `160` sharp,
+    `160` and more a U-turn (no side). Sides are left (negative) and right (positive). A U-turn by angle comes only
+    from a corner or a stretch of up to `60` m, never from the sum of a long bend: the way back then lies within about
+    `30` m of the way out. The cut-offs follow the routing engines (Valhalla `45`/`135`/`160`, OSRM `40`/`120`,
+    GraphHopper `46`/`103`), which all read the angle at the junction, not over a long curve.
   A turn is confirmed by the route after it: the heading over the next `40` m differs from that over the `40` m before
     the turn by at least `60` % of its angle, on the same side. A wobble of the GPS that comes back is dropped.
   A U-turn is also found from the line itself: the route returns to within `10` m of the place `30` m back, having
@@ -59,18 +72,36 @@ Scenario: a straight line with jitter
   When the turns are found
   Then there are none
 
+Scenario: a sharp corner with a bend after it
+  Given a route that turns `140` degrees right within `10` m and then bends another `45` degrees right over `100` m
+  When the turns are found
+  Then there is one turn, sharp right, at the corner; no U-turn
+
+Scenario: a long even half circle
+  Given a route that bends `180` degrees right evenly over `300` m
+  When the turns are found
+  Then there is one turn, a normal right, at the start of the bend
+
+Scenario: a tight hairpin
+  Given a route that turns back with its way back `30` m beside the way out
+  When the turns are found
+  Then there is one U-turn
+
 Scenario: an import with `80` m between points
   Given a planned route whose points lie `80` m apart
   When the turns are found
   Then the result is `null`
 
 Example:
-  `34` degrees: no turn; `35`: slight; `59` slight; `60` normal; `119` normal; `120` sharp; `159` sharp; `160` U-turn
+  `34` degrees: no turn; `35`: slight; `44` slight; `45` normal; `119` normal; `120` sharp; `159` sharp; `160` U-turn
 
 Tasks:
   [x] #193 EXACT tests and `turn_hints.dart`.
   [x] #193 Thresholds checked against nine of the owner's own rides (2026-12-03): all `20` turns of an independent
     simplification (Douglas-Peucker `10` m, turns of `40` degrees or more) were found on the right side; the three
     straight rides gave none. Only a zigzag in a `30` km ride was ambiguous (kinds differ between the directions).
+  [ ] #193 Measure a corner inside a long bend on its own, long bends at most normal, slight/normal at `45` degrees
+    (false "U-turn now" 180 m before the finish of the owner's ride of 2026-12-06: a `139` degree corner plus a
+    `40` degree bend after it).
   [ ] #193 Device check on a real follow with the switch on.
   [ ] #194 Close opposite turns (under 70 m) and turns beside a U-turn are dropped.

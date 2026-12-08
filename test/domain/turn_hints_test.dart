@@ -69,7 +69,8 @@ void main() {
 
     test('34 degrees is no turn', () => expect(kindOf(34), isNull));
     test('35 is slight', () => expect(kindOf(35), TurnKind.slightRight));
-    test('59 is slight', () => expect(kindOf(59), TurnKind.slightRight));
+    test('44 is slight', () => expect(kindOf(44), TurnKind.slightRight));
+    test('45 is a normal turn', () => expect(kindOf(45), TurnKind.right));
     test('60 is a normal turn', () => expect(kindOf(60), TurnKind.right));
     test('119 is normal', () => expect(kindOf(119), TurnKind.right));
     test('120 is sharp', () => expect(kindOf(120), TurnKind.sharpRight));
@@ -77,7 +78,8 @@ void main() {
     test('160 is a U-turn', () => expect(kindOf(160), TurnKind.uTurn));
     test('175 is a U-turn', () => expect(kindOf(175), TurnKind.uTurn));
     test('-90 is a left turn', () => expect(kindOf(-90), TurnKind.left));
-    test('-45 is slight left', () => expect(kindOf(-45), TurnKind.slightLeft));
+    test('-40 is slight left', () => expect(kindOf(-40), TurnKind.slightLeft));
+    test('-45 is a left turn', () => expect(kindOf(-45), TurnKind.left));
     test('-130 is sharp left', () {
       expect(kindOf(-130), TurnKind.sharpLeft);
     });
@@ -138,6 +140,18 @@ void main() {
       expect(turns.single.alongM, closeTo(400 + 12, 15));
     });
 
+    test('a hairpin with the way back 30 m beside the way out is a U-turn', () {
+      final legs = <(double, double)>[(0, 400)];
+      for (var k = 1; k <= 18; k++) {
+        legs.add((180.0 * k / 18, math.pi * 15 / 18));
+      }
+      legs.add((180, 400));
+
+      final turns = turnsOf(_route(legs, step: 1))!;
+
+      expect(turns.single.kind, TurnKind.uTurn);
+    });
+
     test('an out-and-back that retraces itself exactly turns round once', () {
       final turns = turnsOf(_route([(0, 400), (180, 400)]))!;
 
@@ -167,6 +181,33 @@ void main() {
       expect(turns.single.angleDeg, closeTo(90, 12));
     });
 
+    test('an even half circle over 300 m is one normal right at its start', () {
+      final legs = <(double, double)>[(0, 300)];
+      for (var i = 1; i <= 30; i++) {
+        legs.add((180.0 * i / 30, 10));
+      }
+      legs.add((180, 300));
+
+      final turns = turnsOf(_route(legs))!;
+
+      expect(turns, hasLength(1));
+      expect(turns.single.kind, TurnKind.right);
+      expect(turns.single.alongM, inInclusiveRange(280, 330));
+    });
+
+    test('of 130 degrees over 260 m is a normal right, not sharp', () {
+      final legs = <(double, double)>[(0, 300)];
+      for (var i = 1; i <= 26; i++) {
+        legs.add((130.0 * i / 26, 10));
+      }
+      legs.add((130, 300));
+
+      final turns = turnsOf(_route(legs))!;
+
+      expect(turns, hasLength(1));
+      expect(turns.single.kind, TurnKind.right);
+    });
+
     test('of 45 degrees over 235 m is not announced (under 60)', () {
       final legs = <(double, double)>[(0, 300)];
       for (var i = 1; i <= 30; i++) {
@@ -175,6 +216,99 @@ void main() {
       legs.add((45, 300));
 
       expect(turnsOf(_route(legs)), isEmpty);
+    });
+  });
+
+  group('a corner inside a long bend', () {
+    // [corner] degrees to the right round an 8 m radius after 300 m, then
+    // [bend] more degrees over [bendM] metres, then 300 m straight on.
+    List<LatLng> cornerThenBend(double corner, double bend, double bendM) {
+      final legs = <(double, double)>[(0, 300)];
+      const cornerParts = 10;
+      for (var k = 1; k <= cornerParts; k++) {
+        legs.add((
+          corner * k / cornerParts,
+          8 * corner * math.pi / 180 / cornerParts,
+        ));
+      }
+      final bendParts = (bendM / 10).round();
+      for (var k = 1; k <= bendParts; k++) {
+        legs.add((corner + bend * k / bendParts, 10));
+      }
+      legs.add((corner + bend, 300));
+      return _route(legs, step: 1);
+    }
+
+    test('a 140 degree corner, then 45 degrees over 100 m: one sharp right at '
+        'the corner, no U-turn', () {
+      final turns = turnsOf(cornerThenBend(140, 45, 100))!;
+
+      expect(turns, hasLength(1));
+      expect(turns.single.kind, TurnKind.sharpRight);
+      expect(turns.single.alongM, closeTo(310, 15));
+    });
+    test('the same ridden backwards: one sharp left at the corner', () {
+      final route = cornerThenBend(140, 45, 100);
+      final lengthM = 300 + 8 * 140 * math.pi / 180 + 100 + 300;
+
+      final turns = turnsOf(route.reversed.toList())!;
+
+      expect(turns, hasLength(1));
+      expect(turns.single.kind, TurnKind.sharpLeft);
+      expect(turns.single.alongM, closeTo(lengthM - 310, 15));
+    });
+    test('a 140 degree corner, then 90 degrees over 200 m: sharp right at the '
+        'corner, a normal right for the rest at least 40 m after it', () {
+      final turns = turnsOf(cornerThenBend(140, 90, 200))!;
+
+      expect(turns, hasLength(2));
+      expect(turns.first.kind, TurnKind.sharpRight);
+      expect(turns.first.alongM, closeTo(310, 15));
+      expect(turns.last.kind, TurnKind.right);
+      expect(turns.last.alongM - turns.first.alongM, greaterThanOrEqualTo(40));
+      expect(turns.every((t) => t.kind != TurnKind.uTurn), isTrue);
+    });
+    test('a 210 degree corner with a bend after it is a U-turn, never the '
+        'wrong side', () {
+      for (final corner in [200.0, 210.0, 230.0]) {
+        final turns = turnsOf(cornerThenBend(corner, 30, 100))!;
+
+        expect(turns, hasLength(1), reason: '$corner');
+        expect(turns.single.kind, TurnKind.uTurn, reason: '$corner');
+      }
+    });
+
+    test('a 90 degree bend over 235 m, then a 90 degree corner: right at the '
+        'start of the bend, right at the corner', () {
+      final legs = <(double, double)>[(0, 300)];
+      for (var k = 1; k <= 30; k++) {
+        legs.add((90.0 * k / 30, 150 * math.pi / 2 / 30));
+      }
+      for (var k = 1; k <= 10; k++) {
+        legs.add((90 + 90.0 * k / 10, 8 * math.pi / 2 / 10));
+      }
+      legs.add((180, 300));
+
+      final turns = turnsOf(_route(legs, step: 1))!;
+
+      expect(turns, hasLength(2));
+      expect(turns.first.kind, TurnKind.right);
+      expect(turns.first.alongM, inInclusiveRange(290, 360));
+      expect(turns.last.kind, TurnKind.right);
+      expect(turns.last.alongM, closeTo(300 + 236 + 6, 15));
+    });
+    test('a turn back with the way back 50 m beside the way out is sharp, not '
+        'a U-turn', () {
+      final legs = <(double, double)>[(0, 400)];
+      for (var k = 1; k <= 18; k++) {
+        legs.add((180.0 * k / 18, math.pi * 25 / 18));
+      }
+      legs.add((180, 400));
+
+      final turns = turnsOf(_route(legs, step: 1))!;
+
+      expect(turns, hasLength(1));
+      expect(turns.single.kind, TurnKind.sharpRight);
     });
   });
 

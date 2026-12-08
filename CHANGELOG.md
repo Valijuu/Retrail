@@ -23,6 +23,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions as in
 - Navigation announcements: spoken turn hints ("in fifty metres, turn left", "turn left now") while you follow a saved route with recording. Switch it off in Settings under the announcements if you do not want it. Routes with long gaps between points get no hints and say so on the follow screen (#193).
 
 ### Changed
+- Navigation announcements: a sharp corner followed by a bend is now announced as the corner it is ("sharp right"), no longer as "turn around"; "turn around" now means the way back really lies beside the way out. A long gentle curve is at most "right"/"left". The line between "slight" and "right"/"left" moved from 60 to 45 degrees (#193).
 - Navigation announcements: "turn now" comes earlier (about 3.5 seconds before the turn, at least 15 m), and "finish reached" is still said when you stop the recording right at the finish (#193).
 - Navigation announcements: the distance left is spoken every kilometre (from 9 km), and the comparison with the best ride follows it at every kilometre left. "Time comparison ended" is no longer cut off when you stop the recording at the finish (#166).
 - iOS: the app needs iOS 16.0 or newer (before: iOS 15), because opening GPX files with Retrail needs it (#185).
