@@ -19,7 +19,8 @@ Must:
     instead. Every used type is also offered on its own when its group has two or more used types.
   Nothing is offered when there is a single option.
   The default selection is the group of the newest finished ride, and Wheels without rides.
-  A stored selection that has no rides any more is replaced by the default.
+  A stored selection that has no rides any more is replaced by the default. A whole group with one used type
+    resolves to that type, since only the type is offered.
 
 Example:
   only longboard: options [Longboard], chip hidden

@@ -73,11 +73,21 @@ class ActivityChoices {
     ];
   }
 
-  /// Keeps [stored] while rides match it, else falls back to the default.
+  /// Keeps [stored] while rides match it, else falls back to the default. A
+  /// whole group with just one used type is shown as that type, since only the
+  /// type is offered (#198).
   ActivitySelection resolve(ActivitySelection stored) {
     final hasRides = stored.type != null
         ? _used.contains(stored.type)
         : _used.any((type) => groupOf(type) == stored.group);
-    return hasRides ? stored : defaultSelection;
+    final chosen = hasRides ? stored : defaultSelection;
+    if (chosen.type != null) return chosen;
+    final inGroup = [
+      for (final type in _used)
+        if (groupOf(type) == chosen.group) type,
+    ];
+    return inGroup.length == 1
+        ? ActivitySelection.type(inGroup.single)
+        : chosen;
   }
 }

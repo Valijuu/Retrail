@@ -1,0 +1,180 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:retrail/core/theme/app_theme.dart';
+import 'package:retrail/data/db/app_database.dart' show Ride;
+import 'package:retrail/features/home/home_providers.dart' show nowMsProvider;
+import 'package:retrail/features/shell/history_request.dart';
+import 'package:retrail/features/stats/stats_providers.dart';
+import 'package:retrail/features/stats/stats_screen.dart';
+import 'package:retrail/features/stats/widgets/stats_chart.dart';
+import 'package:retrail/l10n/app_localizations.dart';
+
+import '../domain/domain_test_helpers.dart';
+
+final _now = DateTime(2026, 12, 9, 12);
+
+Ride _ride(
+  DateTime at, {
+  String typ = 'LONGBOARD',
+  double km = 5,
+  double? descent,
+  int id = 1,
+}) => buildRide(
+  rideId: id,
+  typ: typ,
+  startTime: at.millisecondsSinceEpoch,
+  endTime: at.add(const Duration(hours: 1)).millisecondsSinceEpoch,
+  date: at.millisecondsSinceEpoch,
+  distanceMetres: km * 1000,
+  durationMs: 3600000,
+  avgSpeedKmh: km,
+  maxSpeedKmh: 10,
+  descentM: descent,
+);
+
+Future<ProviderContainer> _pump(WidgetTester tester, List<Ride> rides) async {
+  tester.view.physicalSize = const Size(400, 900);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  final router = GoRouter(
+    routes: [
+      GoRoute(path: '/', builder: (_, _) => const Scaffold()),
+      GoRoute(path: '/stats', builder: (_, _) => const StatsScreen()),
+    ],
+  );
+  final container = ProviderContainer(
+    overrides: [
+      statsRidesProvider.overrideWith((ref) => Stream.value(rides)),
+      nowMsProvider.overrideWithValue(() => _now.millisecondsSinceEpoch),
+    ],
+  );
+  addTearDown(container.dispose);
+  await tester.pumpWidget(
+    UncontrolledProviderScope(
+      container: container,
+      child: MaterialApp.router(
+        routerConfig: router,
+        locale: const Locale('en'),
+        theme: buildTheme(Brightness.light),
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: AppLocalizations.supportedLocales,
+      ),
+    ),
+  );
+  router.push('/stats');
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 400));
+  return container;
+}
+
+void main() {
+  testWidgets('opens on the group of the newest ride: Snow, week, descent', (
+    tester,
+  ) async {
+    await _pump(tester, [
+      _ride(DateTime(2026, 12, 8, 10), typ: 'SKI', descent: 640),
+      _ride(DateTime(2026, 12, 2, 10), id: 2),
+    ]);
+    expect(find.text('Ski'), findsOneWidget); // chip names the only snow type
+    expect(find.text('Descent'), findsOneWidget);
+    expect(find.text('640 m ↓'), findsWidgets);
+  });
+
+  testWidgets('a rider with one activity type sees no activity chip', (
+    tester,
+  ) async {
+    await _pump(tester, [_ride(DateTime(2026, 12, 8, 10))]);
+    expect(find.byType(ActionChip), findsNothing);
+    expect(find.text('5.0 km'), findsWidgets);
+  });
+
+  testWidgets('switching the kind keeps the period: week to year', (
+    tester,
+  ) async {
+    await _pump(tester, [_ride(DateTime(2026, 12, 8, 10))]);
+    await tester.tap(find.text('Y'));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('2026'), findsOneWidget);
+  });
+
+  testWidgets('the back arrow is disabled at the earliest period', (
+    tester,
+  ) async {
+    await _pump(tester, [_ride(DateTime(2026, 12, 8, 10))]);
+    final back = tester.widget<IconButton>(
+      find.widgetWithIcon(IconButton, Icons.chevron_left),
+    );
+    final forward = tester.widget<IconButton>(
+      find.widgetWithIcon(IconButton, Icons.chevron_right),
+    );
+    expect(back.onPressed, isNull);
+    expect(forward.onPressed, isNull);
+  });
+
+  testWidgets('paging back shows the earlier week and its rides', (
+    tester,
+  ) async {
+    await _pump(tester, [
+      _ride(DateTime(2026, 12, 8, 10)),
+      _ride(DateTime(2026, 11, 25, 10), km: 7, id: 2),
+    ]);
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(find.widgetWithIcon(IconButton, Icons.chevron_left));
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+    expect(find.text('7.0 km'), findsWidgets);
+  });
+
+  testWidgets('an empty period shows 0 and no error', (tester) async {
+    await _pump(tester, [_ride(DateTime(2026, 11, 25, 10))]);
+    expect(find.text('0.0 km'), findsOneWidget);
+    expect(find.byType(StatsChart), findsOneWidget);
+  });
+
+  testWidgets('snow rides without descent are flagged', (tester) async {
+    await _pump(tester, [
+      _ride(DateTime(2026, 12, 8, 10), typ: 'SKI'),
+      _ride(DateTime(2026, 12, 7, 10), typ: 'SKI', id: 2),
+    ]);
+    expect(find.text('2 rides without elevation'), findsOneWidget);
+  });
+
+  testWidgets('tapping a bar shows its label and value', (tester) async {
+    await _pump(tester, [_ride(DateTime(2026, 12, 9, 10), km: 4)]);
+    // Wednesday is the third of seven bars.
+    final chart = tester.getRect(find.byType(StatsChart));
+    await tester.tapAt(
+      Offset(chart.left + chart.width * 2.5 / 7, chart.center.dy),
+    );
+    await tester.pump();
+    expect(find.text('Wed · 4.0 km'), findsOneWidget);
+  });
+
+  testWidgets('Show in History hands the period and the types to the shell', (
+    tester,
+  ) async {
+    final c = await _pump(tester, [
+      _ride(DateTime(2026, 12, 8, 10)),
+      _ride(DateTime(2026, 12, 7, 10), typ: 'SKI', id: 2, descent: 100),
+    ]);
+    await tester.tap(find.text('Show in History'));
+    await tester.pumpAndSettle();
+    final request = c.read(historyFilterRequestProvider)!;
+    expect(request.range, isNotNull);
+    expect(
+      DateTime.fromMillisecondsSinceEpoch(request.range!.$1),
+      DateTime(2026, 12, 7),
+    );
+    expect(request.activities.map((a) => a.id), contains('LONGBOARD'));
+    expect(request.activities.map((a) => a.id), isNot(contains('SKI')));
+  });
+}

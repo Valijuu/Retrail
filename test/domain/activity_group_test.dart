@@ -101,15 +101,21 @@ void main() {
     });
 
     test('a stored selection with rides stays', () {
-      final c = ActivityChoices(['SKI', 'LONGBOARD']);
+      final c = ActivityChoices(['SKI', 'LONGBOARD', 'SKATEBOARD']);
       expect(c.resolve(t(ActivityType.longboard)), t(ActivityType.longboard));
       expect(c.resolve(wheels), wheels);
     });
 
+    test('a group with a single used type resolves to that type', () {
+      final c = ActivityChoices(['SKI', 'LONGBOARD']);
+      expect(c.resolve(snow), t(ActivityType.ski));
+      expect(c.resolve(c.defaultSelection), t(ActivityType.ski));
+    });
+
     test('a stored selection without rides becomes the default', () {
       final c = ActivityChoices(['LONGBOARD']);
-      expect(c.resolve(t(ActivityType.ski)), c.defaultSelection);
-      expect(c.resolve(snow), c.defaultSelection);
+      expect(c.resolve(t(ActivityType.ski)), t(ActivityType.longboard));
+      expect(c.resolve(snow), t(ActivityType.longboard));
     });
   });
 }
