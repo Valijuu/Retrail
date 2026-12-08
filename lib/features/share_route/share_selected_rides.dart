@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import '../../data/db/ride_with_trackpoints.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -54,7 +55,9 @@ Future<bool> shareSelectedRides(
       if (r.ride.hasRoute) {
         if (usable < ExportSelection.maxRides) {
           final points = [
-            for (final tp in await trackpoints.getForRide(r.ride.rideId).first)
+            for (final tp
+                in (await trackpoints.getForRide(r.ride.rideId).first)
+                    .runPoints)
               (lat: tp.latitude, lng: tp.longitude),
           ];
           loaded[r.ride.rideId] = points;

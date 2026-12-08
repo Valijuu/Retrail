@@ -121,6 +121,22 @@ void main() {
   });
 
   group('writeRideRouteFile', () {
+    test('leaves the lift points out (#196)', () async {
+      final points = [
+        for (final tp in _points(10)) tp.copyWith(isLift: tp.trackpointId >= 5),
+      ];
+      final path = await writeRideRouteFile(
+        ride: _ride(typ: 'SKI'),
+        trackpoints: points,
+        directory: dir,
+        locale: 'en',
+      );
+      final route =
+          (readGpxBytes(File(path).readAsBytesSync()) as GpxRoute).route;
+      expect(route.points, hasLength(5));
+      expect(route.points.last.lat, closeTo(48 + 4 * 1e-5, 1e-6));
+    });
+
     test('writes the whole recorded route, title and activity', () async {
       final path = await writeRideRouteFile(
         ride: _ride(),

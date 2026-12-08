@@ -1,3 +1,4 @@
+import '../data/db/app_database.dart' show Trackpoint;
 import 'elevation.dart';
 
 /// One saved point of a ride as the lift clean-up sees it.
@@ -28,6 +29,26 @@ abstract final class LiftSegmenter {
 
   // Points on each side of a point in its centred median.
   static const _medianReach = medianSize ~/ 2;
+
+  /// The points of a saved ride with their lift flags cleaned up, in their
+  /// order, and the ride's lift time and count, none of both when no lift is
+  /// left (#196).
+  static ({List<Trackpoint> trackpoints, int? liftMs, int? liftCount})
+  cleanRide(List<Trackpoint> points) {
+    final result = clean([
+      for (final p in points)
+        (timeMs: p.timestamp, altitude: p.altitude, isLift: p.isLift),
+    ]);
+    final lifts = result.liftCount > 0;
+    return (
+      trackpoints: [
+        for (var i = 0; i < points.length; i++)
+          points[i].copyWith(isLift: result.flags[i]),
+      ],
+      liftMs: lifts ? result.liftMs : null,
+      liftCount: lifts ? result.liftCount : null,
+    );
+  }
 
   /// The cleaned flags of [points], given in time order.
   static LiftSegments clean(List<LiftPoint> points) {

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import '../../data/db/ride_with_trackpoints.dart';
 import 'dart:io';
 
 import 'package:intl/intl.dart';
@@ -17,7 +18,7 @@ SharedRoute sharedRouteOf(
   List<Trackpoint> trackpoints, {
   String? locale,
 }) => sharedRouteFromPoints(ride, [
-  for (final tp in trackpoints) (lat: tp.latitude, lng: tp.longitude),
+  for (final tp in trackpoints.runPoints) (lat: tp.latitude, lng: tp.longitude),
 ], locale: locale);
 
 /// [sharedRouteOf] for points that are already read.
@@ -73,7 +74,10 @@ Future<String> writeRideRouteFile({
   String? locale,
 }) => writeRideRouteFileFromPoints(
   ride: ride,
-  points: [for (final tp in trackpoints) (lat: tp.latitude, lng: tp.longitude)],
+  points: [
+    for (final tp in trackpoints.runPoints)
+      (lat: tp.latitude, lng: tp.longitude),
+  ],
   directory: directory,
   locale: locale,
 );

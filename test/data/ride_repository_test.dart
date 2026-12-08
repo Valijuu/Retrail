@@ -229,4 +229,72 @@ void main() {
       expect(r.descentM, isNull);
     });
   });
+
+  group('lifts at finalization (#196)', () {
+    // A point every 5 s: a minute flat, a lift of 2 minutes rising 3 m a
+    // point, then a minute down. Lift flags as the live detection set them.
+    Future<int> snowRide({bool withLift = true, int falseStart = 0}) async {
+      final id = await repo.startRide(startedAtMs: 0);
+      var t = 0;
+      var alt = 1000.0;
+      Future<void> add(int count, double rise, bool lift) async {
+        for (var i = 0; i < count; i++) {
+          t += 5000;
+          alt += rise;
+          await db.trackpointDao.insert(
+            TrackpointsCompanion.insert(
+              rideId: id,
+              latitude: 0,
+              longitude: 0,
+              timestamp: t,
+              speed: Value(lift ? 3.3 : 9.0),
+              altitude: Value(alt),
+              isLift: Value(lift),
+            ),
+          );
+        }
+      }
+
+      await add(12, 0, false);
+      await add(falseStart, 0, true); // a stretch too short to be a lift
+      await add(12, -6, false);
+      await add(24, 3, withLift);
+      await add(12, -6, false);
+      return id;
+    }
+
+    test('stores the lift time and count of the cleaned-up flags', () async {
+      final id = await snowRide();
+      await repo.updateEndTime(id, 400000);
+      final r = (await repo.getById(id).first)!;
+      expect(r.liftCount, 1);
+      expect(r.liftMs, 115000);
+    });
+
+    test('writes the cleaned-up flags back to the points', () async {
+      final id = await snowRide(falseStart: 6);
+      await repo.updateEndTime(id, 400000);
+      final points = await db.trackpointDao.getByRideId(id).first;
+      expect(points.where((p) => p.isLift), hasLength(24));
+      expect(points.sublist(12, 18).map((p) => p.isLift), everyElement(false));
+    });
+
+    test('distance, top speed and climb leave the lift out', () async {
+      final id = await snowRide();
+      await repo.updateEndTime(id, 400000);
+      final r = (await repo.getById(id).first)!;
+      // 60 points, 24 of them lift: 35 run segments of 100 m, none touching a lift.
+      expect(r.distanceMetres, 100 * (59 - 25));
+      expect(r.maxSpeedKmh, closeTo(9.0 * 3.6, 1e-9));
+      expect(r.ascentM, 0);
+    });
+
+    test('a ride without lift points stores no lift data', () async {
+      final id = await snowRide(withLift: false);
+      await repo.updateEndTime(id, 400000);
+      final r = (await repo.getById(id).first)!;
+      expect(r.liftMs, isNull);
+      expect(r.liftCount, isNull);
+    });
+  });
 }

@@ -26,6 +26,8 @@ Must:
   After closing and trimming, a stretch shorter than `90` s (first to last point) or with less than `30` m of net
     climb (smoothed altitude of its last point minus that of its first) is dropped: its points are no lift.
   Each remaining stretch is one lift; its time runs from its first to its last point, and the lift time is the sum.
+  @LiftSegmenter.cleanRide applies this to the points of a saved ride: they get the cleaned flags in their order,
+    and the ride its lift time and count, or none of both when no lift is left.
   The result depends only on the points, so running it on its own output gives the same flags.
 
 Must not:

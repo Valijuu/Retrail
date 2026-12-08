@@ -22,7 +22,7 @@ List<BestCandidate> bestCandidatesOf(
       ),
       isOriginal: entry.ride.rideId == originalId,
       samples: samplesAlong(track, [
-        for (final tp in entry.trackpoints)
+        for (final tp in entry.trackpoints.runPoints)
           (position: (lat: tp.latitude, lng: tp.longitude), atMs: tp.timestamp),
       ]),
     ),

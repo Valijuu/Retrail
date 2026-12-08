@@ -133,7 +133,9 @@ mixin HistoryRideActions on ConsumerState<HistoryScreen> {
     await launchFollowRoute(
       context,
       ref,
-      reference: [for (final tp in tps) (lat: tp.latitude, lng: tp.longitude)],
+      reference: [
+        for (final tp in tps.runPoints) (lat: tp.latitude, lng: tp.longitude),
+      ],
       rideTitle: source.description,
       sourceRideId: source.rideId,
     );

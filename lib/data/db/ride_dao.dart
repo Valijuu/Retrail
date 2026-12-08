@@ -116,6 +116,8 @@ class RideDao extends DatabaseAccessor<AppDatabase> with _$RideDaoMixin {
     required bool hasRoute,
     double? ascentM,
     double? descentM,
+    int? liftMs,
+    int? liftCount,
   }) => (update(rides)..where((r) => r.rideId.equals(rideId))).write(
     RidesCompanion(
       distanceMetres: Value(distanceMetres),
@@ -125,8 +127,21 @@ class RideDao extends DatabaseAccessor<AppDatabase> with _$RideDaoMixin {
       hasRoute: Value(hasRoute),
       ascentM: Value(ascentM),
       descentM: Value(descentM),
+      liftMs: Value(liftMs),
+      liftCount: Value(liftCount),
     ),
   );
+
+  /// Sets the lift flag of the trackpoints in [liftIds] and clears it on the
+  /// other points of [rideId] (#196).
+  Future<void> setLiftFlags(int rideId, Set<int> liftIds) async {
+    await (update(trackpoints)..where((t) => t.rideId.equals(rideId))).write(
+      const TrackpointsCompanion(isLift: Value(false)),
+    );
+    if (liftIds.isEmpty) return;
+    await (update(trackpoints)..where((t) => t.trackpointId.isIn(liftIds)))
+        .write(const TrackpointsCompanion(isLift: Value(true)));
+  }
 
   /// One ride row, or null when it is gone (the "Ride saved" hint, #75).
   Future<Ride?> findById(int rideId) =>

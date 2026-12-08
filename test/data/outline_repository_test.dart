@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:retrail/data/db/app_database.dart';
 import 'package:retrail/data/repositories/outline_repository.dart';
@@ -58,6 +59,32 @@ void main() {
     final id = await rides.startRide(startedAtMs: 0);
     await rides.updateEndTime(id, 10);
     expect(await db.select(db.rideOutlines).get(), isEmpty);
+  });
+
+  test('fillNext builds the outline from the run points only (#196)', () async {
+    final id = await rides.startRide(startedAtMs: 0);
+    for (var i = 0; i < 10; i++) {
+      await db.trackpointDao.insert(
+        TrackpointsCompanion.insert(
+          rideId: id,
+          latitude: 48,
+          longitude: 11 + i * 0.001,
+          timestamp: i,
+          isLift: Value(i >= 5),
+        ),
+      );
+    }
+    await db.rideDao.updateStats(
+      id,
+      distanceMetres: 1,
+      durationMs: 1,
+      avgSpeedKmh: 1,
+      maxSpeedKmh: 1,
+      hasRoute: true,
+    );
+    await outlines.fillNext();
+    final row = (await db.select(db.rideOutlines).get()).single;
+    expect(row.east, closeTo(11.004, 1e-6));
   });
 
   test('fillNext fills one ride at a time and reports what is left', () async {

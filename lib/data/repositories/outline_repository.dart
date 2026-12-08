@@ -1,5 +1,6 @@
 import 'dart:isolate';
 
+import '../../data/db/ride_with_trackpoints.dart';
 import 'package:drift/drift.dart' show Value;
 
 import '../../domain/heading.dart' show LatLng;
@@ -52,7 +53,7 @@ class OutlineRepository {
     final rideId = pending.first;
     final rows = await _trackpoints.getByRideId(rideId).first;
     final points = [
-      for (final tp in rows) (lat: tp.latitude, lng: tp.longitude),
+      for (final tp in rows.runPoints) (lat: tp.latitude, lng: tp.longitude),
     ];
     await afterRead?.call();
     final outline = await Isolate.run(() => RideOutline.simplify(points));

@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' show Value;
 
 import '../../domain/distance_calculator.dart';
 import '../../domain/elevation.dart';
+import '../../domain/lift_segmenter.dart';
 import '../../domain/ride_stats.dart';
 import '../db/app_database.dart';
 import '../db/followed_route.dart';
@@ -73,11 +74,27 @@ class RideRepository {
     // finished ride without its stats (#141).
     final rwt = await _dao.inTransaction(() async {
       await _dao.updateEndTime(rideId, endTime);
-      final rwt = await _dao.getRideWithTrackpointsById(rideId).first;
-      if (rwt == null) return null;
+      final read = await _dao.getRideWithTrackpointsById(rideId).first;
+      if (read == null) return null;
+      // Lift flags are cleaned up once the whole ride is known (#196).
+      final lifts = LiftSegmenter.cleanRide(read.trackpoints);
+      final rwt = RideWithTrackpoints(
+        ride: read.ride.copyWith(
+          liftMs: Value(lifts.liftMs),
+          liftCount: Value(lifts.liftCount),
+        ),
+        trackpoints: lifts.trackpoints,
+      );
+      if (read.trackpoints.any((tp) => tp.isLift)) {
+        await _dao.setLiftFlags(rideId, {
+          for (final tp in rwt.trackpoints)
+            if (tp.isLift) tp.trackpointId,
+        });
+      }
       final stats = computeRideStats(rwt, _calc);
-      final elevation = ElevationGain.of(
-        rwt.trackpoints.map((tp) => tp.altitude),
+      final elevation = ElevationGain.outsideLifts(
+        [for (final tp in rwt.trackpoints) tp.altitude],
+        [for (final tp in rwt.trackpoints) tp.isLift],
       );
       await _dao.updateStats(
         rideId,
@@ -88,6 +105,8 @@ class RideRepository {
         hasRoute: rwt.trackpoints.isNotEmpty,
         ascentM: elevation?.ascent,
         descentM: elevation?.descent,
+        liftMs: rwt.ride.liftMs,
+        liftCount: rwt.ride.liftCount,
       );
       return rwt;
     });
@@ -96,7 +115,8 @@ class RideRepository {
     // fill (OutlineRepository.fillNext) makes it later, the ride is saved.
     try {
       await _outlines?.save(rideId, [
-        for (final tp in rwt.trackpoints) (lat: tp.latitude, lng: tp.longitude),
+        for (final tp in rwt.trackpoints)
+          if (!tp.isLift) (lat: tp.latitude, lng: tp.longitude),
       ]);
     } on Object {
       // Left to the background fill.

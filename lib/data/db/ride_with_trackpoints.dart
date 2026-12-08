@@ -9,3 +9,9 @@ class RideWithTrackpoints {
   final Ride ride;
   final List<Trackpoint> trackpoints;
 }
+
+/// The points of a ride that were not recorded on a lift (#196): what sharing,
+/// following and the overview outline use, so one piste is one line.
+extension RunPoints on Iterable<Trackpoint> {
+  Iterable<Trackpoint> get runPoints => where((tp) => !tp.isLift);
+}
