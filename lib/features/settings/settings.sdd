@@ -1,7 +1,7 @@
 Spec: Settings
 
 Purpose:
-  Settings tab: default activity, language, appearance, the countdown cue and the navigation announcements.
+  Settings tab: default activity, language, appearance, the countdown cue, the navigation announcements and the lift detection.
 
 Owns:
   ./*.dart
@@ -12,9 +12,11 @@ References:
   /docs/specs/history/14-settings-profile.md
   /docs/specs/history/21-countdown-cue.md
   /docs/decisions/0003-navigation-announcements.md
+  /docs/decisions/0004-lift-detection.md
   /lib/navigation/navigation.sdd
 
 Must:
+  Lift detection is its own category "Lift detection" after "Activity", always visible, with one switch "Detect lifts", on by default, stored as `lift_detection`. Its text says it works for ski and snowboard only and that lifts are marked and do not count in distance, speed and ascent. The switch has no effect on any other activity and applies to the next ride, not one in progress (#196).
   Language is system, English or German, stored as `app_language` and applied in-app at once.
   Appearance is system, light or dark.
   The default activity is picked from a grid of activity tiles.

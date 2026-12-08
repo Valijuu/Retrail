@@ -13,8 +13,11 @@ References:
   /docs/specs/history/17-follow-route.md
   /docs/specs/history/18-follow-reverse.md
   /lib/tracking/tracking.sdd
+  /docs/decisions/0004-lift-detection.md
 
 Must:
+  While the ride is on a lift, a hint "Lift detected" shows on the screen and the live speed, distance and
+    ascent stop counting; the elapsed time keeps running (#196).
   The ride starts once per screen session.
   An external stop (notification, Live Activity, swipe-away) returns home.
   Back while recording asks to discard first.

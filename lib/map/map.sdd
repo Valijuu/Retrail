@@ -37,8 +37,11 @@ References:
   /lib/domain/route_markers.sdd
   /lib/domain/heading.sdd
   /lib/features/history_map/history_map.sdd
+  /docs/decisions/0004-lift-detection.md
 
 Must:
+  A ride's line is drawn in stretches of equal lift flag: lift stretches muted and dashed, runs as before. A ride
+    without lift points looks as it did (#196).
   The live map is native MapLibre with the bundled Retrail Light or Retrail Dark style, handed over as an
     asset path, never as a JSON string.
   Place names follow the app language (#128): `de` shows `name_de` and `en` (also any other language) `name_en`,

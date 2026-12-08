@@ -34,6 +34,7 @@ References:
   /docs/decisions/0003-share-routes-as-gpx.md
   /docs/decisions/0002-elevation-from-gps.md
   /docs/decisions/0001-ride-outlines.md
+  /docs/decisions/0004-lift-detection.md
 
 Must:
   Tables are `rides` (@Ride), `trackpoints` (@Trackpoint) and `ride_outlines`; trackpoints are deleted with their ride
@@ -54,7 +55,8 @@ Must:
     (@RoutePointsCodec), point count, distance, a unique fingerprint and the save time. It is not related to `rides`.
   @SavedRouteDao.insertIfNew stores a route only when its fingerprint is new; check and write share one transaction.
     @SavedRouteDao.watchSummaries lists newest first and never reads the points.
-  The schema version is `10`; every older version upgrades in place without losing rides. Version 9 drops the empty outline markers, so rides with one point are filled again (#136). Version 10 adds `saved_routes` (#169).
+  `trackpoints.is_lift` marks a point recorded on a lift (default false); `rides.lift_ms` and `rides.lift_count` are the lift time and the number of lifts stored at save, or none on a ride without lift detection and on every ride recorded before schema v11 (#196).
+  The schema version is `11`; every older version upgrades in place without losing rides. Version 9 drops the empty outline markers, so rides with one point are filled again (#136). Version 10 adds `saved_routes` (#169). Version 11 adds the three lift columns and changes no existing row (#196).
   Every schema change raises the version and adds an upgrade step.
   An upgrade step reads and writes only the columns that exist at its version (fixed SQL, not the DAOs), and
     `/test/data/migration_chain_test.dart` walks the chain from v1 and from v3 to the current version (#139).

@@ -1,0 +1,65 @@
+Spec: Lift classifier
+
+Purpose:
+  Tells live, point by point, whether a ski or snowboard ride is on a lift, from the recorded altitude, speed and
+    time alone (#196).
+
+Owns:
+  ./lift_classifier.dart
+  /test/domain/lift_classifier_test.dart
+
+References:
+  /docs/decisions/0004-lift-detection.md
+  /lib/domain/lift_segmenter.sdd
+  /lib/domain/elevation.sdd
+  /lib/tracking/tracking.sdd
+
+Must:
+  @LiftClassifier takes one sample at a time (time, altitude, speed in m/s, each altitude or speed possibly
+    missing) and answers for every sample so far whether it is a lift point; it holds no clock and no state
+    beyond the samples it was given.
+  A window of the last `60` s of samples is a lift when the smoothed altitude rose by at least `25` m net, the
+    speed stayed between `3` and `25` km/h, and the speed varied little (the spread of the speeds is at most `3`
+    km/h); all four numbers are named constants.
+  The altitude is smoothed like @ElevationAccumulator (median over `5` samples), so a spike does not make a lift.
+  When a window is confirmed as a lift, the samples back to the start of that window are marked too, so the lift
+    starts where it started and the live totals can be corrected (the caller reads every sample's flag again).
+  Samples without altitude or speed never start a lift; inside a confirmed lift they keep it for at most `30` s.
+  A lift ends when the window no longer qualifies; the points after that are not lift.
+  Climbing on foot or with skins (the speed stays under `3` km/h) is never a lift.
+
+Must not:
+  Read the clock, the database, the platform or the activity type; the caller decides whether to ask at all.
+
+Scenario: a chair lift
+  Given samples every `5` s for `4` minutes, rising `3` m per `5` s at `12` km/h, then a downhill at `35` km/h
+  When all samples are given
+  Then the samples of the climb, from its start, are lift points and the downhill is not
+
+Scenario: a standing queue
+  Given samples at the same place for `3` minutes with altitude noise of `±2` m
+  When all samples are given
+  Then no sample is a lift point
+
+Scenario: climbing on skins
+  Given samples rising `40` m in `10` minutes at `2` km/h
+  When all samples are given
+  Then no sample is a lift point
+
+Scenario: a short uphill inside a run
+  Given a downhill with a `20` s uphill of `8` m at `10` km/h
+  When all samples are given
+  Then no sample is a lift point
+
+Scenario: a gap in the GPS inside a lift
+  Given a confirmed lift whose samples lose the altitude for `20` s
+  When the samples continue
+  Then the gap stays part of the lift
+
+Example:
+  no samples: no lift points
+  one sample: not a lift point
+
+Done when:
+  `flutter analyze` is clean, `flutter test` passes and `specdd lint` passes.
+  The thresholds hold on a real day on the snow: lifts are marked, runs are not (device check, #196).

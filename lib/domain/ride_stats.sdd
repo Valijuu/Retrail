@@ -9,8 +9,13 @@ Owns:
 
 References:
   /docs/specs/history/04-domain.md
+  /docs/decisions/0004-lift-detection.md
+  /lib/domain/lift_segmenter.sdd
 
 Must:
+  On a ride with lift points, `distanceMetres` and `maxSpeedKmh` count only points that are not lift, no
+    distance is summed across a lift point, and `avgSpeedKmh` is that distance divided by the duration minus the
+    lift time. The duration stays whole; the lift time is reported next to it (#196).
   `durationMs` is `endTime - startTime` when both are set, else `0`.
   `distanceMetres` is the sum of distances between consecutive trackpoints.
   `maxSpeedKmh` is the largest non-null trackpoint speed times `3.6`, else `0`.

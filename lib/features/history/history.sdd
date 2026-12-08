@@ -14,9 +14,12 @@ References:
   /docs/specs/history/20-followed-rides.md
   /lib/map/map.sdd
   /docs/decisions/0002-elevation-from-gps.md
+  /docs/decisions/0004-lift-detection.md
   /lib/features/history_map/history_map.sdd
 
 Must:
+  The ride detail of a ski or snowboard ride with lifts shows the lift time and the number of lifts; a ride without
+    lift data shows neither, never `0` (#196).
   Sort by date groups by day, newest day first; distance and top speed sort descending; duration ascending.
   The year, month range, activities, favourites and search filters combine; at All years a month range means
     those months in every year.

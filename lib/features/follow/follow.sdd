@@ -14,8 +14,10 @@ References:
   /docs/specs/history/20-followed-rides.md
   /lib/domain/follow_tracker.sdd
   /lib/navigation/navigation.sdd
+  /docs/decisions/0004-lift-detection.md
 
 Must:
+  A followed ride's line is made of its run points only; lift points are left out (#196).
   @routeFollowProvider is process-lifetime and `null` means no reference; then every screen behaves
     as without the feature.
   Follow route is offered for rides with a route from the detail dialog and first in the card menu; a route

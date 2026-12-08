@@ -17,8 +17,11 @@ Owns:
 References:
   /docs/specs/history/03-data-layer.md
   /docs/decisions/0001-ride-outlines.md
+  /docs/decisions/0004-lift-detection.md
 
 Must:
+  A ride's outline is built from its run points only; lift points are left out, so one piste is one line and
+    runs on it match (#196).
   @RideRepository and @TrackpointRepository delegate to the DAOs and stay concrete classes.
   Favouriting stores the injected clock's time; unfavouriting clears it.
   @PreferencesRepository wraps `shared_preferences` and re-emits a stream value on every write.
