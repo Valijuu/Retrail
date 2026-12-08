@@ -223,19 +223,24 @@ void main() {
       ),
     );
 
-    testWidgets('has its own section right after the activity, on by default', (
-      tester,
-    ) async {
-      await pump(tester);
-      expect(find.text('LIFT DETECTION'), findsOneWidget);
-      expect(find.textContaining('Ski and snowboard only'), findsOneWidget);
-      final activityY = tester.getTopLeft(find.text('Activity')).dy;
-      final liftY = tester.getTopLeft(find.text('LIFT DETECTION')).dy;
-      final languageY = tester.getTopLeft(find.text('LANGUAGE')).dy;
-      expect(liftY, greaterThan(activityY));
-      expect(liftY, lessThan(languageY));
-      expect(liftSwitch(tester).value, isTrue);
-    });
+    testWidgets(
+      'has its own section after the navigation and before the activity, on by default',
+      (tester) async {
+        await pump(tester);
+        expect(find.text('LIFT DETECTION'), findsOneWidget);
+        expect(find.textContaining('Ski and snowboard only'), findsOneWidget);
+        final activityY = tester.getTopLeft(find.text('Activity')).dy;
+        final liftY = tester.getTopLeft(find.text('LIFT DETECTION')).dy;
+        final languageY = tester.getTopLeft(find.text('LANGUAGE')).dy;
+        final navigationY = tester
+            .getTopLeft(find.text('NAVIGATION ANNOUNCEMENTS'))
+            .dy;
+        expect(liftY, greaterThan(navigationY));
+        expect(liftY, lessThan(activityY));
+        expect(activityY, lessThan(languageY));
+        expect(liftSwitch(tester).value, isTrue);
+      },
+    );
 
     testWidgets('reflects a switched-off detection', (tester) async {
       await pump(tester, liftDetection: false);

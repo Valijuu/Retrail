@@ -16,7 +16,7 @@ References:
   /lib/navigation/navigation.sdd
 
 Must:
-  Lift detection is its own category "Lift detection" after "Activity", always visible, with one switch "Detect lifts", on by default, stored as `lift_detection`. Its text says it works for ski and snowboard only and that lifts are marked and do not count in distance, speed and ascent. The switch has no effect on any other activity and applies to the next ride, not one in progress (#196).
+  Lift detection is its own category "Lift detection" after "Navigation" and before "Activity", always visible, with one switch "Detect lifts", on by default, stored as `lift_detection`. Its text says it works for ski and snowboard only and that lifts are marked and do not count in distance, speed and ascent. The switch has no effect on any other activity and applies to the next ride, not one in progress (#196).
   Language is system, English or German, stored as `app_language` and applied in-app at once.
   Appearance is system, light or dark.
   The default activity is picked from a grid of activity tiles.

@@ -112,18 +112,6 @@ class SettingsScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 16),
 
-                // Default activity.
-                _SectionHeader(
-                  title: l10n.settingsSectionActivity,
-                  subtitle: l10n.settingsActivitySubtitle,
-                ),
-                const SizedBox(height: 8),
-                _ActivitySummaryRow(
-                  activity: activity,
-                  onTap: () => _pickActivity(context, ref, activity),
-                ),
-                const SizedBox(height: 16),
-
                 // Lift detection on ski and snowboard rides (#196).
                 _SectionHeader(
                   title: l10n.settingsSectionLifts,
@@ -135,6 +123,18 @@ class SettingsScreen extends ConsumerWidget {
                   label: l10n.settingsLiftsLabel,
                   value: liftDetection,
                   onChanged: controller.setLiftDetection,
+                ),
+                const SizedBox(height: 16),
+
+                // Default activity.
+                _SectionHeader(
+                  title: l10n.settingsSectionActivity,
+                  subtitle: l10n.settingsActivitySubtitle,
+                ),
+                const SizedBox(height: 8),
+                _ActivitySummaryRow(
+                  activity: activity,
+                  onTap: () => _pickActivity(context, ref, activity),
                 ),
                 const SizedBox(height: 16),
 
