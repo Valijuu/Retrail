@@ -218,6 +218,10 @@ void main() {
       expect(lines[1] as List, hasLength(2));
     });
 
+    test('flags that do not match the points give the empty document', () {
+      expect(liftLinesGeoJson(pts, const [true, true]), emptyGeoJson);
+    });
+
     test('no lift, or a lift of one point, gives the empty document', () {
       expect(liftLinesGeoJson(pts, List.filled(8, false)), emptyGeoJson);
       expect(

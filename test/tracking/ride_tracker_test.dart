@@ -254,6 +254,7 @@ void main() {
 
     test('a mark-back never overtakes the insert of the points it marks', () {
       final order = <String>[];
+      final lifted = <bool>[];
       when(
         () => tpRepo.addTrackpoint(
           rideId: any(named: 'rideId'),
@@ -264,7 +265,8 @@ void main() {
           altitudeM: any(named: 'altitudeM'),
           isLift: any(named: 'isLift'),
         ),
-      ).thenAnswer((_) async {
+      ).thenAnswer((inv) async {
+        lifted.add(inv.namedArguments[#isLift] as bool);
         order.add('start');
         await Future<void>.delayed(const Duration(milliseconds: 50));
         order.add('end');
@@ -292,6 +294,9 @@ void main() {
         if (event == 'end') inFlight--;
         if (event == 'mark') expect(inFlight, 0);
       }
+      // Each point keeps the flag it had when it was recorded: the ride starts
+      // at the valley station, not on the lift.
+      expect(lifted.first, isFalse);
     });
 
     test('stopping finalizes the ride after its last lift writes', () {

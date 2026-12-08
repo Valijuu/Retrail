@@ -33,6 +33,7 @@ String routeLineGeoJson(List<RoutePoint> points) {
 /// consecutive points flagged in [isLift] (one flag per point of [points]),
 /// drawn muted and dashed over the route; the empty document without any.
 String liftLinesGeoJson(List<RoutePoint> points, List<bool> isLift) {
+  if (isLift.length != points.length) return emptyGeoJson;
   final stretches = <List<RoutePoint>>[];
   List<RoutePoint>? current;
   for (var i = 0; i < points.length; i++) {

@@ -401,6 +401,8 @@ class RideTracker {
       speedMs: speedMs,
       segmentMetres: segmentMetres,
     );
+    // Read now: a queued insert runs after later fixes moved the classifier on.
+    final isLift = lifts?.onLift ?? false;
     Future<void> insert() => _trackpointRepository.addTrackpoint(
       rideId: rideId,
       latitude: fix.latitude,
@@ -408,7 +410,7 @@ class RideTracker {
       timestampMs: timestampMs,
       speedMs: speedMs,
       altitudeM: fix.recordedAltitude,
-      isLift: lifts?.onLift ?? false,
+      isLift: isLift,
     );
     if (lifts == null) {
       unawaited(insert());
