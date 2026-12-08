@@ -190,4 +190,49 @@ void main() {
       expect(g.ahead, referenceGeoJson(b, null).ahead);
     });
   });
+
+  group('liftLinesGeoJson (#196)', () {
+    final pts = [
+      for (var i = 0; i < 8; i++) (lat: 47.0 + i * 0.001, lng: 11.0),
+    ];
+
+    test('one line per run of lift points, in lng,lat order', () {
+      final f =
+          jsonDecode(
+                liftLinesGeoJson(pts, [
+                  false,
+                  true,
+                  true,
+                  true,
+                  false,
+                  true,
+                  true,
+                  false,
+                ]),
+              )
+              as Map<String, dynamic>;
+      final lines = (f['geometry'] as Map)['coordinates'] as List;
+      expect(lines, hasLength(2));
+      expect((lines[0] as List).first, [11.0, 47.001]);
+      expect(lines[0] as List, hasLength(3));
+      expect(lines[1] as List, hasLength(2));
+    });
+
+    test('no lift, or a lift of one point, gives the empty document', () {
+      expect(liftLinesGeoJson(pts, List.filled(8, false)), emptyGeoJson);
+      expect(
+        liftLinesGeoJson(pts, [
+          false,
+          true,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+        ]),
+        emptyGeoJson,
+      );
+    });
+  });
 }

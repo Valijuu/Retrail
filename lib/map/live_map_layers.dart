@@ -93,7 +93,8 @@ class LiveMapLayers {
     required this.pixelRatio,
     required this.superseded,
   }) : halo = mapHex(colors.routeLineHalo),
-       blue = mapHex(colors.routeLineBlue);
+       blue = mapHex(colors.routeLineBlue),
+       liftGrey = mapHex(colors.onSurfaceVariant);
 
   final StyleController style;
   final AppColors colors;
@@ -105,6 +106,9 @@ class LiveMapLayers {
   /// `#RRGGBB` of the route line's halo and blue.
   final String halo;
   final String blue;
+
+  /// `#RRGGBB` of the dashed lift stretches (#196): the theme's muted text grey.
+  final String liftGrey;
 
   /// Badge images already registered on the style (`addImage` would throw on a
   /// duplicate id), so a live activity swap only rasterizes each type once.
@@ -219,6 +223,37 @@ class LiveMapLayers {
         paint: const {'icon-opacity': kReferenceRouteOpacity},
       ),
       belowLayerId: 'route-halo',
+    );
+  }
+
+  /// The lift stretches of a ski or snowboard ride (#196), above the route:
+  /// a halo-coloured line hides the blue, a thin dashed grey line shows the
+  /// lift, so a lift reads muted next to the runs. Below the arrowheads.
+  Future<void> addLifts(String liftLines) async {
+    await style.addSource(GeoJsonSource(id: 'route-lifts', data: liftLines));
+    if (superseded()) return;
+    await style.addLayer(
+      LineStyleLayer(
+        id: 'route-lifts-cover',
+        sourceId: 'route-lifts',
+        layout: _lineLayout,
+        paint: {'line-color': halo, 'line-width': 5.0},
+      ),
+      belowLayerId: 'route-arrows',
+    );
+    if (superseded()) return;
+    await style.addLayer(
+      LineStyleLayer(
+        id: 'route-lifts-line',
+        sourceId: 'route-lifts',
+        layout: const {'line-cap': 'butt', 'line-join': 'round'},
+        paint: {
+          'line-color': liftGrey,
+          'line-width': 3.0,
+          'line-dasharray': const [2.0, 1.5],
+        },
+      ),
+      belowLayerId: 'route-arrows',
     );
   }
 

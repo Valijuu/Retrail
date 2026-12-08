@@ -29,6 +29,24 @@ String routeLineGeoJson(List<RoutePoint> points) {
   });
 }
 
+/// GeoJSON for the lift stretches of a ride (#196): one line per run of
+/// consecutive points flagged in [isLift] (one flag per point of [points]),
+/// drawn muted and dashed over the route; the empty document without any.
+String liftLinesGeoJson(List<RoutePoint> points, List<bool> isLift) {
+  final stretches = <List<RoutePoint>>[];
+  List<RoutePoint>? current;
+  for (var i = 0; i < points.length; i++) {
+    if (isLift[i]) {
+      (current ??= []).add(points[i]);
+    } else if (current != null) {
+      stretches.add(current);
+      current = null;
+    }
+  }
+  if (current != null) stretches.add(current);
+  return _multiLineGeoJson(stretches);
+}
+
 /// Opacity of the reference route being followed (Spec 17): clearly behind
 /// the live line, still readable on both basemaps.
 const double kReferenceRouteOpacity = 0.45;

@@ -322,6 +322,21 @@ void main() {
     },
   );
 
+  testWidgets('on a lift the screen says the lift is not counted (#196)', (
+    tester,
+  ) async {
+    await pumpScreen(
+      tester,
+      state: const RideTrackingState(isTracking: true, onLift: true),
+    );
+    expect(find.text('Lift detected – not counted'), findsOneWidget);
+  });
+
+  testWidgets('no lift hint off a lift (#196)', (tester) async {
+    await pumpScreen(tester);
+    expect(find.textContaining('Lift detected'), findsNothing);
+  });
+
   testWidgets('no location banner while services are on', (tester) async {
     await pumpScreen(tester);
     expect(find.textContaining('Location is off'), findsNothing);

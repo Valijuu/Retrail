@@ -55,7 +55,13 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
-    // The language option is shown in English before switching.
+    // The language option is shown in English before switching; it sits below
+    // the lift detection section, so scroll to it first.
+    await tester.scrollUntilVisible(
+      find.text('Deutsch'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
     expect(find.text('Deutsch'), findsOneWidget);
 
     // Switch the app language to German (the list is longer than the screen).

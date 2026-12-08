@@ -7,6 +7,7 @@ import 'package:retrail/data/repositories/preferences_repository.dart';
 import 'package:retrail/domain/activity_type.dart';
 import 'package:retrail/features/home/home_providers.dart';
 import 'package:retrail/features/settings/settings_providers.dart';
+import 'package:retrail/features/settings/widgets/settings_rows.dart';
 import 'package:retrail/features/settings/settings_screen.dart';
 import 'package:retrail/features/shell/theme_mode_provider.dart';
 import 'package:retrail/l10n/app_localizations.dart';
@@ -25,6 +26,9 @@ class FakeSettingsController extends SettingsController {
       calls.add('activity:${t.id}');
   @override
   Future<void> setCountdownCue(bool enabled) async => calls.add('cue:$enabled');
+  @override
+  Future<void> setLiftDetection(bool enabled) async =>
+      calls.add('lift:$enabled');
   @override
   Future<void> setNavigationAnnouncements(bool enabled) async =>
       calls.add('nav:$enabled');
@@ -71,6 +75,7 @@ void main() {
     bool announce = false,
     bool bestTime = true,
     bool turnHints = false,
+    bool liftDetection = true,
     _Notifications? notifications,
     Locale locale = const Locale('en'),
   }) async {
@@ -98,6 +103,9 @@ void main() {
           ),
           navigationTurnHintsEnabledProvider.overrideWith(
             (ref) => Stream.value(turnHints),
+          ),
+          liftDetectionEnabledProvider.overrideWith(
+            (ref) => Stream.value(liftDetection),
           ),
           notificationPermissionSourceProvider.overrideWithValue(
             notifications ?? _Notifications(),
@@ -201,6 +209,50 @@ void main() {
       await pump(tester, locale: const Locale('de'));
       expect(find.text('COUNTDOWN'), findsOneWidget);
       expect(find.text('Countdown ansagen'), findsOneWidget);
+    });
+  });
+
+  group('lift detection (#196)', () {
+    Switch liftSwitch(WidgetTester tester) => tester.widget<Switch>(
+      find.descendant(
+        of: find.ancestor(
+          of: find.text('Detect lifts'),
+          matching: find.byType(SettingsSwitchRow),
+        ),
+        matching: find.byType(Switch),
+      ),
+    );
+
+    testWidgets('has its own section right after the activity, on by default', (
+      tester,
+    ) async {
+      await pump(tester);
+      expect(find.text('LIFT DETECTION'), findsOneWidget);
+      expect(find.textContaining('Ski and snowboard only'), findsOneWidget);
+      final activityY = tester.getTopLeft(find.text('Activity')).dy;
+      final liftY = tester.getTopLeft(find.text('LIFT DETECTION')).dy;
+      final languageY = tester.getTopLeft(find.text('LANGUAGE')).dy;
+      expect(liftY, greaterThan(activityY));
+      expect(liftY, lessThan(languageY));
+      expect(liftSwitch(tester).value, isTrue);
+    });
+
+    testWidgets('reflects a switched-off detection', (tester) async {
+      await pump(tester, liftDetection: false);
+      expect(liftSwitch(tester).value, isFalse);
+    });
+
+    testWidgets('tapping the row switches the detection off', (tester) async {
+      await pump(tester);
+      await tester.ensureVisible(find.text('Detect lifts'));
+      await tester.tap(find.text('Detect lifts'));
+      expect(controller.calls, contains('lift:false'));
+    });
+
+    testWidgets('German copy', (tester) async {
+      await pump(tester, locale: const Locale('de'));
+      expect(find.text('LIFTERKENNUNG'), findsOneWidget);
+      expect(find.text('Lifte erkennen'), findsOneWidget);
     });
   });
 

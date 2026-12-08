@@ -98,6 +98,11 @@ final navigationTurnHintsEnabledProvider = StreamProvider<bool>(
   (ref) => ref.watch(preferencesRepositoryProvider).navigationTurnHintsEnabled,
 );
 
+/// Lift detection on ski and snowboard rides (#196). On by default.
+final liftDetectionEnabledProvider = StreamProvider<bool>(
+  (ref) => ref.watch(preferencesRepositoryProvider).liftDetectionEnabled,
+);
+
 /// Thin testable seam over the preference writers (mirrors `SettingsViewModel`).
 /// DataStore stays the single source of truth — the screen reads the live
 /// providers and the controller only writes back.
@@ -129,6 +134,9 @@ class SettingsController {
 
   Future<void> setNavigationTurnHints(bool enabled) =>
       _prefs.setNavigationTurnHintsEnabled(enabled);
+
+  Future<void> setLiftDetection(bool enabled) =>
+      _prefs.setLiftDetectionEnabled(enabled);
 }
 
 final settingsControllerProvider = Provider<SettingsController>(

@@ -8,6 +8,7 @@ import '../domain/heading.dart' show HeadingState, nextHeading;
 import '../domain/route_markers.dart';
 import '../domain/route_progress.dart' show RouteTrack;
 import '../l10n/app_localizations.dart';
+import 'live_map_geojson.dart' show liftLinesGeoJson;
 import 'live_map_layers.dart';
 import 'live_map_sources.dart';
 import 'map_language.dart';
@@ -30,6 +31,7 @@ export 'live_map_geojson.dart'
         referenceGeoJson,
         referenceMarkerPoints,
         referencePushTarget,
+        liftLinesGeoJson,
         referenceUpdateGeoJson,
         routeLineGeoJson;
 export 'live_map_layers.dart'
@@ -134,9 +136,15 @@ class LiveMap extends StatefulWidget {
     this.reference,
     this.referenceDone,
     this.headingTrail,
+    this.liftFlags,
   });
 
   final List<RoutePoint> points;
+
+  /// One lift flag per point of [points] on a ski or snowboard ride (#196):
+  /// the lift stretches are drawn muted and dashed over the route. Null or no
+  /// lift point draws the route as before. Read once, when the route is added.
+  final List<bool>? liftFlags;
   final RoutePoint? current;
 
   /// The ride's activity, deciding the live current-position marker: an amber
@@ -457,6 +465,11 @@ class _LiveMapState extends State<LiveMap> with SingleTickerProviderStateMixin {
     }
     await layers.addRoute(widget.points, reference: reference);
     if (superseded()) return;
+    final liftFlags = widget.liftFlags;
+    if (liftFlags != null && liftFlags.contains(true)) {
+      await layers.addLifts(liftLinesGeoJson(widget.points, liftFlags));
+      if (superseded()) return;
+    }
     if (!widget.fitBounds) {
       await layers.addTail();
       if (superseded()) return;

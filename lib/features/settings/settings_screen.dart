@@ -44,6 +44,8 @@ class SettingsScreen extends ConsumerWidget {
         ref.watch(navigationBestTimeEnabledProvider).asData?.value ?? true;
     final turnHints =
         ref.watch(navigationTurnHintsEnabledProvider).asData?.value ?? true;
+    final liftDetection =
+        ref.watch(liftDetectionEnabledProvider).asData?.value ?? true;
     final notificationsOk =
         ref.watch(notificationPermissionProvider).asData?.value ?? true;
 
@@ -119,6 +121,20 @@ class SettingsScreen extends ConsumerWidget {
                 _ActivitySummaryRow(
                   activity: activity,
                   onTap: () => _pickActivity(context, ref, activity),
+                ),
+                const SizedBox(height: 16),
+
+                // Lift detection on ski and snowboard rides (#196).
+                _SectionHeader(
+                  title: l10n.settingsSectionLifts,
+                  subtitle: l10n.settingsLiftsSubtitle,
+                ),
+                const SizedBox(height: 8),
+                SettingsSwitchRow(
+                  icon: Icons.airline_seat_recline_normal_outlined,
+                  label: l10n.settingsLiftsLabel,
+                  value: liftDetection,
+                  onChanged: controller.setLiftDetection,
                 ),
                 const SizedBox(height: 16),
 

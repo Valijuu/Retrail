@@ -248,6 +248,31 @@ void main() {
       expect(find.text('0 m'), findsNothing);
     });
 
+    testWidgets('a ski ride with lifts shows lift time and lift rides (#196)', (
+      tester,
+    ) async {
+      await pumpDetail(
+        tester,
+        _ride().copyWith(
+          typ: const Value('SKI'),
+          liftMs: const Value(1500000),
+          liftCount: const Value(4),
+        ),
+      );
+      expect(find.text('Lift time'), findsOneWidget);
+      expect(find.text('25:00'), findsOneWidget);
+      expect(find.text('Lift rides'), findsOneWidget);
+      expect(find.text('4'), findsOneWidget);
+    });
+
+    testWidgets('a ride without lift data shows no lift rows (#196)', (
+      tester,
+    ) async {
+      await pumpDetail(tester, _ride().copyWith(typ: const Value('SKI')));
+      expect(find.text('Lift time'), findsNothing);
+      expect(find.text('Lift rides'), findsNothing);
+    });
+
     testWidgets('a flat ride with data shows 0 m for both', (tester) async {
       await pumpDetail(
         tester,

@@ -70,6 +70,13 @@ class _RideDetailDialogState extends State<RideDetailDialog> {
   /// re-push its route source on each dialog rebuild (issue #42).
   late List<RoutePoint> _points = _routeOf(widget.rwt);
 
+  /// The lift flag of every route point (#196), built with [_points].
+  late List<bool> _liftFlags = _liftFlagsOf(widget.rwt);
+
+  static List<bool> _liftFlagsOf(RideWithTrackpoints rwt) => [
+    for (final tp in rwt.trackpoints) tp.isLift,
+  ];
+
   static List<RoutePoint> _routeOf(RideWithTrackpoints rwt) => [
     for (final tp in rwt.trackpoints) (lat: tp.latitude, lng: tp.longitude),
   ];
@@ -77,7 +84,10 @@ class _RideDetailDialogState extends State<RideDetailDialog> {
   @override
   void didUpdateWidget(RideDetailDialog oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.rwt != oldWidget.rwt) _points = _routeOf(widget.rwt);
+    if (widget.rwt != oldWidget.rwt) {
+      _points = _routeOf(widget.rwt);
+      _liftFlags = _liftFlagsOf(widget.rwt);
+    }
   }
 
   /// The route link line, if any: to the original, or to the comparison
@@ -125,6 +135,23 @@ class _RideDetailDialogState extends State<RideDetailDialog> {
       ],
   ];
 
+  /// Lift time and lift rides of a ski or snowboard ride (#196); only built
+  /// for a ride with lift data, never as `0`.
+  List<Widget> _liftRows(AppLocalizations l10n, Ride ride) {
+    final liftMs = ride.liftMs;
+    final liftCount = ride.liftCount;
+    if (liftMs == null || liftCount == null) return const [];
+    return [
+      const SizedBox(height: 10),
+      _DetailRow(
+        label: l10n.detailLiftTimeLabel,
+        value: formatDuration(liftMs),
+      ),
+      const SizedBox(height: 10),
+      _DetailRow(label: l10n.detailLiftCountLabel, value: '$liftCount'),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -146,6 +173,7 @@ class _RideDetailDialogState extends State<RideDetailDialog> {
       points: points,
       fitBounds: true,
       activityType: activity,
+      liftFlags: _liftFlags,
     );
 
     if (_fullscreen && points.isNotEmpty) {
@@ -310,6 +338,7 @@ class _RideDetailDialogState extends State<RideDetailDialog> {
                       ),
                       if (ride.ascentM != null)
                         ..._elevationRows(l10n, locale, ride),
+                      ..._liftRows(l10n, ride),
                     ],
                   ),
                 ),

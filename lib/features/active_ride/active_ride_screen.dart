@@ -292,6 +292,9 @@ class _ActiveRideScreenState extends ConsumerState<ActiveRideScreen> {
                               onTap: _recording.openLocationSettings,
                             ),
                           ?banner,
+                          // On a lift the live values stop counting (#196).
+                          if (state.onLift)
+                            RideWarningBanner(label: l10n.rideOnLiftBanner),
                           Expanded(key: const ValueKey('ride-map'), child: map),
                           if (following != null)
                             FollowRemainingLine(
