@@ -20,6 +20,7 @@ Owns:
   ./render_ios_store_graphics.sh
   ./check_raw_sql.py
   ./android_device_check.py
+  ./integration_test_on_device.sh
   ./generate_navigation_clips.sh
   ./demo_rides
 
@@ -30,6 +31,9 @@ References:
   /docs/specs/history/19-openfreemap.md
 
 Must:
+  `integration_test_on_device.sh` runs one test of `/integration_test` on a phone and leaves the debug app as it
+    was: it saves the database and settings first, and afterwards installs a normal debug build, restores the
+    data and checks the database (the test run uninstalls the app and leaves a test build that hangs on start).
   `build_release.sh` builds the Play bundle, refuses a bundle not signed by `CN=Valijuu` and stores it as
     `release/retrail-<version>.aab`.
   `build_map_styles.dart` regenerates `/assets/map` from OpenFreeMap Liberty and Dark and fails when a

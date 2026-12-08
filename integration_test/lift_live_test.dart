@@ -20,7 +20,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Live lift detection (#196) on a device: a scripted ski day (queue, chair
 /// lift, run, twice) is fed through the real recording pipeline, tracker, DB
 /// and screens; a fix comes every 100 ms of real time, one second of script time.
-/// Run with `flutter test integration_test/lift_live_test.dart -d <device>`.
+/// Run with `tool/integration_test_on_device.sh integration_test/lift_live_test.dart` (keeps the debug app's data).
 const _speedUp = 10;
 
 /// The script's clock: it moves by exactly one second per fix, whatever the
