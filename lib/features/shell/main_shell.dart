@@ -6,7 +6,12 @@ import '../../l10n/app_localizations.dart';
 import '../history/history_providers.dart';
 import '../history/history_screen.dart';
 import '../history_map/history_map_providers.dart';
+import 'package:go_router/go_router.dart';
+
+import '../history/history_filter.dart';
+import '../stats/stats_providers.dart';
 import 'history_request.dart';
+import 'routes.dart';
 import '../share_route/incoming_route_listener.dart';
 import '../home/home_screen.dart';
 import '../profile/profile_edit_sheet.dart';
@@ -89,15 +94,47 @@ class _MainShellState extends ConsumerState<MainShell> {
   void _onBack(bool didPop) {
     if (didPop) return;
     if (_current.value == 1 && (_historyBack?.call() ?? false)) return;
+    if (_current.value == 1 && _filterFromStats) {
+      _reopenStats();
+      return;
+    }
     if (_tabHistory.length > 1) _tabHistory.removeLast();
     _goToTab(_tabHistory.last);
   }
 
-  void _goToTab(int index) => _controller.animateToPage(
-    index,
-    duration: _tabSwitchDuration,
-    curve: Curves.easeOut,
-  );
+  /// True while History shows a filter that came from the statistics (#198).
+  bool _filterFromStats = false;
+
+  /// Back from such a History: reset the filter, land on Home and open the
+  /// statistics again where the rider left them.
+  void _reopenStats() {
+    _dropStatsFilter();
+    _tabHistory
+      ..clear()
+      ..add(0);
+    _controller.jumpToPage(0);
+    context.go(AppRoutes.stats);
+  }
+
+  /// The filter set from the statistics is temporary: it goes with the rider
+  /// leaving History.
+  void _dropStatsFilter() {
+    if (!_filterFromStats) return;
+    _filterFromStats = false;
+    ref.read(historyFilterProvider.notifier).replace(const HistoryFilter());
+  }
+
+  void _goToTab(int index) {
+    if (index != _historyTab) {
+      _dropStatsFilter();
+      ref.read(statsReturnProvider.notifier).clear();
+    }
+    _controller.animateToPage(
+      index,
+      duration: _tabSwitchDuration,
+      curve: Curves.easeOut,
+    );
+  }
 
   void _onPageChanged(int index) => _current.value = index;
 
@@ -138,6 +175,7 @@ class _MainShellState extends ConsumerState<MainShell> {
     final colors = context.colors;
     ref.listen(historyFilterRequestProvider, (_, request) {
       if (request == null) return;
+      _filterFromStats = true;
       ref.read(historyFilterProvider.notifier).replace(request);
       ref.read(historyMapControllerProvider).setView(HistoryView.list);
       ref.read(historyFilterRequestProvider.notifier).clear();

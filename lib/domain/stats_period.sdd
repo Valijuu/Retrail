@@ -20,8 +20,7 @@ Must:
   The earliest period is the one holding the oldest finished ride of the selection; the latest is the later of
     the current period and the period of the newest ride, so a ride dated in the future stays reachable.
   Previous is unavailable at the earliest period and next at the latest; with no ride both are unavailable.
-  The picker lists, newest first, every period from the latest back to the earliest: weeks of the last `52` weeks,
-    months of the last `24` months, every year. All has no picker.
+  The picker offers every period from the earliest to the latest; All has no picker.
 
 Scenario: Switching from week to year keeps the year of that week
   Given the week of 2025-03-10 is shown
@@ -43,7 +42,7 @@ Example:
   week of 2026-03-30: ends on 2026-04-05 and belongs to March and April
 
 Tasks:
-  [ ] #198 Period, paging, picker list.
+  [ ] #198 Period, paging, picker range.
 
 Done when:
   Every scenario and example is a passing test, `flutter test` passes, `flutter analyze` and `specdd lint` are clean.

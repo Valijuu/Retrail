@@ -27,4 +27,7 @@ Must:
   Tapping a ride on Home switches to History and scrolls to that ride.
   The History link of @Stats returns to the shell, selects the History tab in the list view and hands the filter
     over as one request (#198).
+  A History filter that came from @Stats is temporary: when the rider leaves History (Back or another tab) it is
+    reset to the default. Back from such a History lands on Home with @Stats open again on the period and selection
+    it was left on; a tab tap goes to that tab and does not reopen @Stats.
   Theme mode follows the stored preference; `system`, `light` and `dark` map to @ThemeMode.

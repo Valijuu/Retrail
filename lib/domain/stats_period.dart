@@ -93,9 +93,6 @@ class StatsPeriodLimits {
   final DateTime? oldestRide;
   final DateTime? newestRide;
 
-  static const _weeksInPicker = 52;
-  static const _monthsInPicker = 24;
-
   StatsPeriod earliest(StatsPeriodKind kind) =>
       StatsPeriod.containing(kind, oldestRide ?? now);
 
@@ -117,25 +114,5 @@ class StatsPeriodLimits {
     if (period.kind == StatsPeriodKind.all) return null;
     if (!period.anchor.isBefore(latest(period.kind).anchor)) return null;
     return period.shifted(1);
-  }
-
-  /// Periods to pick from, newest first, down to the earliest.
-  List<StatsPeriod> picker(StatsPeriodKind kind) {
-    final max = switch (kind) {
-      StatsPeriodKind.week => _weeksInPicker,
-      StatsPeriodKind.month => _monthsInPicker,
-      StatsPeriodKind.year => null,
-      StatsPeriodKind.all => 0,
-    };
-    final result = <StatsPeriod>[];
-    var current = latest(kind);
-    final stop = earliest(kind).anchor;
-    while (current.kind != StatsPeriodKind.all &&
-        !current.anchor.isBefore(stop) &&
-        (max == null || result.length < max)) {
-      result.add(current);
-      current = current.shifted(-1);
-    }
-    return result;
   }
 }

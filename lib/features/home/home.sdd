@@ -15,8 +15,9 @@ References:
 Must:
   The hero card shows the current week of the default group of @ActivityGroup (the group of the newest ride):
     km for Wheels, descent metres for Snow, with a Monday to Sunday mini bar chart from the same buckets as @Stats.
-    The group is always named on the card: its icon, a label ("Skate" or "Snow", with "this week") and the unit
-    on the number (`km` or `m ↓`). A tap opens @Stats on that week and group. Day, year and the stat row live
+    The selection is always named on the card: its icon, its name (the single sport such as "Ski" or "Longboard",
+    else "Wheels" or "Snow", with "this week") and the unit on the number (`km` or `m ↓`). Under the bars each
+    one carries its weekday (`Mo` to `So`), so a week without rides does not read as bare lines. A tap opens @Stats on that week and group. Day, year and the stat row live
     there; `home_stats_period` is gone (#198).
   Recent rides are the two newest; favourites the two most recently favourited.
   Ride rows without a map show a navigate-to-start button when the ride has a route; Android hands a `geo:`
@@ -29,7 +30,12 @@ Must:
 Scenario: The week card names its group
   Given the newest ride is a ski ride
   When Home shows
-  Then the card says Snow, shows metres of descent and its tap opens the Snow week
+  Then the card says Ski, shows metres of descent and its tap opens the Snow week
+
+Scenario: A week without rides
+  Given no ride exists
+  When Home shows
+  Then seven flat bars with the weekdays Mo to So below them are shown
 
 Tasks:
   [ ] #198 Slim the card; remove `StatsPeriod`, the day and year providers, `selectStatsPeriod` and their texts.

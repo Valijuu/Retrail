@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_shapes.dart';
 import '../../core/theme/theme_context.dart';
 import '../../domain/activity_group.dart';
+import '../../domain/stats_buckets.dart';
+import '../../domain/stats_period.dart';
 import '../../l10n/app_localizations.dart';
 import '../stats/stats_labels.dart';
 import '../stats/stats_model.dart';
@@ -33,7 +35,9 @@ class WeekCard extends StatelessWidget {
     final peak = buckets.fold<double>(0, (m, b) => b.value > m ? b.value : m);
     final ink = colors.onPrimaryContainer;
     final todayIndex = model?.data.currentIndex;
-    final label = snow ? l10n.statsHomeSnow : l10n.statsHomeWheels;
+    final label = model == null
+        ? ''
+        : l10n.statsHomeWeek(selectionShortName(model!.selection, l10n));
     final figure = figureText(total, group, locale);
 
     return Semantics(
@@ -67,7 +71,7 @@ class WeekCard extends StatelessWidget {
                           Flexible(
                             child: Text(
                               label,
-                              maxLines: 1,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: text.labelMedium?.copyWith(
                                 color: ink.withValues(alpha: 0.85),
@@ -91,33 +95,68 @@ class WeekCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 16),
                 SizedBox(
-                  width: 120,
-                  height: _barAreaHeight,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
+                  width: 140,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      for (var i = 0; i < buckets.length; i++)
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 2),
-                            child: Container(
-                              height: buckets[i].value > 0 && peak > 0
-                                  ? _minBar +
-                                        (_barAreaHeight - _minBar) *
-                                            buckets[i].value /
-                                            peak
-                                  : _minBar,
-                              decoration: BoxDecoration(
-                                color: ink.withValues(
-                                  alpha: i == todayIndex
-                                      ? 0.95
-                                      : (buckets[i].value > 0 ? 0.45 : 0.18),
+                      SizedBox(
+                        height: _barAreaHeight,
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            for (var i = 0; i < buckets.length; i++)
+                              Expanded(
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 2,
+                                  ),
+                                  child: Container(
+                                    height: buckets[i].value > 0 && peak > 0
+                                        ? _minBar +
+                                              (_barAreaHeight - _minBar) *
+                                                  buckets[i].value /
+                                                  peak
+                                        : _minBar,
+                                    decoration: BoxDecoration(
+                                      color: ink.withValues(
+                                        alpha: i == todayIndex
+                                            ? 0.95
+                                            : (buckets[i].value > 0
+                                                  ? 0.45
+                                                  : 0.18),
+                                      ),
+                                      borderRadius: BorderRadius.circular(3),
+                                    ),
+                                  ),
                                 ),
-                                borderRadius: BorderRadius.circular(3),
+                              ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          for (final b in buckets)
+                            Expanded(
+                              child: Text(
+                                bucketLabel(
+                                  b,
+                                  StatsPeriodKind.week,
+                                  BucketUnit.day,
+                                  locale,
+                                ),
+                                textAlign: TextAlign.center,
+                                maxLines: 1,
+                                softWrap: false,
+                                overflow: TextOverflow.visible,
+                                style: text.labelSmall?.copyWith(
+                                  fontSize: 10,
+                                  color: ink.withValues(alpha: 0.7),
+                                ),
                               ),
                             ),
-                          ),
-                        ),
+                        ],
+                      ),
                     ],
                   ),
                 ),

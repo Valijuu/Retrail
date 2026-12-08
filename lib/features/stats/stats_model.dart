@@ -52,9 +52,7 @@ StatsModel buildStatsModel(List<Ride> rides, StatsView? view, DateTime now) {
   ]..sort((a, b) => _rideTime(b)!.compareTo(_rideTime(a)!));
 
   final choices = ActivityChoices([for (final r in finished) r.typ]);
-  final selection = choices.resolve(
-    view?.selection ?? choices.defaultSelection,
-  );
+  final selection = view?.selection ?? choices.defaultSelection;
   final matching = [
     for (final r in finished)
       if (selection.matches(r.typ)) r,

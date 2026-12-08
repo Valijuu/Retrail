@@ -38,84 +38,51 @@ void main() {
     });
   });
 
-  group('ActivityChoices options', () {
-    test('only longboard: [Longboard], chip hidden', () {
-      final c = ActivityChoices(['LONGBOARD', 'LONGBOARD']);
-      expect(c.options, [t(ActivityType.longboard)]);
-      expect(c.showChip, isFalse);
-    });
-
-    test('longboard and ski: [Longboard, Ski]', () {
-      final c = ActivityChoices(['SKI', 'LONGBOARD']);
-      expect(c.options, [t(ActivityType.longboard), t(ActivityType.ski)]);
-      expect(c.showChip, isTrue);
-    });
-
-    test(
-      'longboard, skateboard and ski: Wheels, Longboard, Skateboard, Ski',
-      () {
-        final c = ActivityChoices(['SKI', 'LONGBOARD', 'SKATEBOARD']);
-        expect(c.options, [
-          wheels,
-          t(ActivityType.longboard),
-          t(ActivityType.skateboard),
-          t(ActivityType.ski),
-        ]);
-      },
-    );
-
-    test('two snow types offer Snow (all) and both types', () {
-      final c = ActivityChoices(['SKI', 'SNOWBOARD', 'LONGBOARD']);
-      expect(c.options, [
-        t(ActivityType.longboard),
-        snow,
-        t(ActivityType.snowboard),
-        t(ActivityType.ski),
+  group('ActivityChoices', () {
+    test('the types of a group follow the order of ActivityType', () {
+      expect(ActivityChoices.typesOf(ActivityGroup.snow), [
+        ActivityType.snowboard,
+        ActivityType.ski,
       ]);
+      expect(
+        ActivityChoices.typesOf(ActivityGroup.wheels),
+        contains(ActivityType.other),
+      );
+      expect(ActivityChoices.typesOf(ActivityGroup.wheels), hasLength(7));
     });
 
-    test('no ride: no option and the chip is hidden', () {
-      final c = ActivityChoices([]);
-      expect(c.options, isEmpty);
-      expect(c.showChip, isFalse);
+    test('choices are offered once a ride exists', () {
+      expect(ActivityChoices([]).hasRides, isFalse);
+      expect(ActivityChoices(['LONGBOARD']).hasRides, isTrue);
     });
 
-    test('a ride without type counts in Wheels as other', () {
-      final c = ActivityChoices([null, 'LONGBOARD']);
-      expect(c.options, [
+    test('only longboard: default is Longboard', () {
+      expect(
+        ActivityChoices(['LONGBOARD', 'LONGBOARD']).defaultSelection,
+        t(ActivityType.longboard),
+      );
+    });
+
+    test('two wheel types: default is the whole group', () {
+      expect(
+        ActivityChoices(['LONGBOARD', 'SKATEBOARD']).defaultSelection,
         wheels,
-        t(ActivityType.longboard),
-        t(ActivityType.other),
-      ]);
-    });
-  });
-
-  group('ActivityChoices default and fallback', () {
-    test('default is the group of the newest ride', () {
-      expect(ActivityChoices(['SKI', 'LONGBOARD']).defaultSelection, snow);
-      expect(ActivityChoices(['LONGBOARD', 'SKI']).defaultSelection, wheels);
+      );
     });
 
-    test('without rides the default is Wheels', () {
+    test('newest ride is a ski ride: default is Ski', () {
+      expect(
+        ActivityChoices(['SKI', 'LONGBOARD']).defaultSelection,
+        t(ActivityType.ski),
+      );
+    });
+
+    test('a ride without a type counts as other for the default', () {
+      expect(ActivityChoices([null, 'LONGBOARD']).defaultSelection, wheels);
+    });
+
+    test('no ride: default is Wheels', () {
       expect(ActivityChoices([]).defaultSelection, wheels);
-    });
-
-    test('a stored selection with rides stays', () {
-      final c = ActivityChoices(['SKI', 'LONGBOARD', 'SKATEBOARD']);
-      expect(c.resolve(t(ActivityType.longboard)), t(ActivityType.longboard));
-      expect(c.resolve(wheels), wheels);
-    });
-
-    test('a group with a single used type resolves to that type', () {
-      final c = ActivityChoices(['SKI', 'LONGBOARD']);
-      expect(c.resolve(snow), t(ActivityType.ski));
-      expect(c.resolve(c.defaultSelection), t(ActivityType.ski));
-    });
-
-    test('a stored selection without rides becomes the default', () {
-      final c = ActivityChoices(['LONGBOARD']);
-      expect(c.resolve(t(ActivityType.ski)), t(ActivityType.longboard));
-      expect(c.resolve(snow), t(ActivityType.longboard));
     });
   });
 }

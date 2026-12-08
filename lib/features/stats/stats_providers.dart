@@ -22,13 +22,36 @@ final homeWeekModelProvider = Provider<StatsModel?>((ref) {
   return rides == null ? null : buildStatsModel(rides, null, _now(ref));
 });
 
+/// The choices the statistics screen was left on for History. Back from that
+/// History reopens the screen there; it is read once and cleared (#198).
+class StatsReturnNotifier extends Notifier<StatsView?> {
+  @override
+  StatsView? build() => null;
+
+  void park(StatsView view) => state = view;
+
+  void clear() => state = null;
+}
+
+final statsReturnProvider = NotifierProvider<StatsReturnNotifier, StatsView?>(
+  StatsReturnNotifier.new,
+);
+
 /// The choices on the open statistics screen. It opens fresh each time and
 /// stores nothing (#198).
 class StatsViewNotifier extends Notifier<StatsView> {
   @override
-  StatsView build() => StatsView(
-    period: StatsPeriod.containing(StatsPeriodKind.week, _now(ref)),
-  );
+  StatsView build() {
+    final returning = ref.read(statsReturnProvider);
+    if (returning != null) {
+      // Provider state may not change while another provider builds.
+      Future.microtask(() => ref.read(statsReturnProvider.notifier).clear());
+      return returning;
+    }
+    return StatsView(
+      period: StatsPeriod.containing(StatsPeriodKind.week, _now(ref)),
+    );
+  }
 
   void setKind(StatsPeriodKind kind) =>
       state = state.copyWith(period: state.period.withKind(kind));

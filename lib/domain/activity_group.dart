@@ -44,50 +44,32 @@ class ActivitySelection {
 /// of the finished rides, newest ride first.
 class ActivityChoices {
   ActivityChoices(List<String?> typeIdsNewestFirst)
-    : _used = {for (final id in typeIdsNewestFirst) typeOfId(id)},
-      defaultSelection = typeIdsNewestFirst.isEmpty
-          ? const ActivitySelection.group(ActivityGroup.wheels)
-          : ActivitySelection.group(
-              groupOf(typeOfId(typeIdsNewestFirst.first)),
-            );
+    : hasRides = typeIdsNewestFirst.isNotEmpty,
+      defaultSelection = _defaultOf(typeIdsNewestFirst);
 
-  final Set<ActivityType> _used;
+  /// True once one finished ride exists; the choices are offered then.
+  final bool hasRides;
   final ActivitySelection defaultSelection;
 
-  /// Each group with two or more used types is offered as a whole, followed by
-  /// those types; a group with one used type offers just that type.
-  List<ActivitySelection> get options => [
-    for (final group in ActivityGroup.values) ..._optionsOf(group),
+  /// The types of [group], in the order of [ActivityType], used or not.
+  static List<ActivityType> typesOf(ActivityGroup group) => [
+    for (final type in ActivityType.values)
+      if (groupOf(type) == group) type,
   ];
 
-  bool get showChip => options.length > 1;
-
-  List<ActivitySelection> _optionsOf(ActivityGroup group) {
-    final types = [
-      for (final type in ActivityType.values)
-        if (_used.contains(type) && groupOf(type) == group) type,
-    ];
-    return [
-      if (types.length >= 2) ActivitySelection.group(group),
-      for (final type in types) ActivitySelection.type(type),
-    ];
-  }
-
-  /// Keeps [stored] while rides match it, else falls back to the default. A
-  /// whole group with just one used type is shown as that type, since only the
-  /// type is offered (#198).
-  ActivitySelection resolve(ActivitySelection stored) {
-    final hasRides = stored.type != null
-        ? _used.contains(stored.type)
-        : _used.any((type) => groupOf(type) == stored.group);
-    final chosen = hasRides ? stored : defaultSelection;
-    if (chosen.type != null) return chosen;
-    final inGroup = [
-      for (final type in _used)
-        if (groupOf(type) == chosen.group) type,
-    ];
-    return inGroup.length == 1
-        ? ActivitySelection.type(inGroup.single)
-        : chosen;
+  /// The group of the newest ride; its single used type when only one type of
+  /// the group has rides, so Home and the chip name the sport (#198).
+  static ActivitySelection _defaultOf(List<String?> newestFirst) {
+    if (newestFirst.isEmpty) {
+      return const ActivitySelection.group(ActivityGroup.wheels);
+    }
+    final group = groupOf(typeOfId(newestFirst.first));
+    final used = {
+      for (final id in newestFirst)
+        if (groupOf(typeOfId(id)) == group) typeOfId(id),
+    };
+    return used.length == 1
+        ? ActivitySelection.type(used.single)
+        : ActivitySelection.group(group);
   }
 }

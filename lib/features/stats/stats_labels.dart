@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart' show IconData, Icons;
 import 'package:intl/intl.dart';
 
 import '../../domain/activity_group.dart';
@@ -68,3 +69,16 @@ String selectionLabel(ActivitySelection s, AppLocalizations l10n) {
       ? l10n.statsGroupWheels
       : l10n.statsGroupSnow;
 }
+
+/// The group's own name ("Wheels", "Snow"), as a section title and on Home.
+String groupName(ActivityGroup group, AppLocalizations l10n) =>
+    group == ActivityGroup.wheels
+    ? l10n.statsSectionWheels
+    : l10n.statsSectionSnow;
+
+IconData groupIcon(ActivityGroup group) =>
+    group == ActivityGroup.snow ? Icons.downhill_skiing : Icons.skateboarding;
+
+/// What Home calls the selection: the single sport, else its group.
+String selectionShortName(ActivitySelection s, AppLocalizations l10n) =>
+    s.type != null ? s.type!.label(l10n) : groupName(s.group, l10n);

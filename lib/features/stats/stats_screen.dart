@@ -16,7 +16,8 @@ import 'stats_labels.dart';
 import 'stats_model.dart';
 import 'stats_providers.dart';
 import 'widgets/stats_chart.dart';
-import 'widgets/stats_sheets.dart';
+import 'widgets/stats_activity_sheet.dart';
+import 'widgets/stats_period_picker.dart';
 
 /// Statistics: period switch, paging, activity chip, one big number, bars and
 /// a stat row (#198).
@@ -61,7 +62,7 @@ class _StatsBody extends ConsumerWidget {
     final data = model.data;
     final stats = data.stats;
     final isAll = period.kind == StatsPeriodKind.all;
-    final hasRides = model.choices.options.isNotEmpty;
+    final hasRides = model.choices.hasRides;
 
     final kinds = {
       StatsPeriodKind.week: l10n.statsKindWeek,
@@ -98,7 +99,7 @@ class _StatsBody extends ConsumerWidget {
                   onPressed: () async {
                     final picked = await pickStatsPeriod(
                       context,
-                      periods: model.limits.picker(period.kind),
+                      limits: model.limits,
                       current: period,
                       locale: locale,
                     );
@@ -126,22 +127,16 @@ class _StatsBody extends ConsumerWidget {
               style: text.titleMedium?.copyWith(color: colors.onSurface),
             ),
           ),
-        if (model.choices.showChip) ...[
+        if (hasRides) ...[
           const SizedBox(height: 8),
           Align(
             alignment: Alignment.centerLeft,
             child: ActionChip(
-              avatar: Icon(
-                group == ActivityGroup.snow
-                    ? Icons.downhill_skiing
-                    : Icons.skateboarding,
-                size: 18,
-              ),
+              avatar: Icon(groupIcon(group), size: 18),
               label: Text(selectionLabel(model.selection, l10n)),
               onPressed: () async {
                 final picked = await pickStatsActivity(
                   context,
-                  options: model.choices.options,
                   current: model.selection,
                 );
                 if (picked != null) view.setSelection(picked);
@@ -156,13 +151,7 @@ class _StatsBody extends ConsumerWidget {
         ),
         Row(
           children: [
-            Icon(
-              group == ActivityGroup.snow
-                  ? Icons.downhill_skiing
-                  : Icons.skateboarding,
-              size: 32,
-              color: colors.primary,
-            ),
+            Icon(groupIcon(group), size: 32, color: colors.primary),
             const SizedBox(width: 8),
             Flexible(
               child: Text(
@@ -276,6 +265,7 @@ class _StatsBody extends ConsumerWidget {
             for (final t in ActivityType.values)
               if (groupOf(t) == selection.group) t,
           };
+    ref.read(statsReturnProvider.notifier).park(ref.read(statsViewProvider));
     ref
         .read(historyFilterRequestProvider.notifier)
         .request(HistoryFilter(activities: types, range: model.period.bounds));

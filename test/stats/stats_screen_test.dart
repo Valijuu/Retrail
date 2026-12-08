@@ -89,12 +89,55 @@ void main() {
     expect(find.text('640 m ↓'), findsWidgets);
   });
 
-  testWidgets('a rider with one activity type sees no activity chip', (
+  testWidgets('the activity sheet lists both groups with every type', (
     tester,
   ) async {
     await _pump(tester, [_ride(DateTime(2026, 12, 8, 10))]);
-    expect(find.byType(ActionChip), findsNothing);
-    expect(find.text('5.0 km'), findsWidgets);
+    await tester.tap(find.byType(ActionChip));
+    await tester.pumpAndSettle();
+    expect(find.text('Wheels'), findsOneWidget);
+    expect(find.text('Snow'), findsOneWidget);
+    expect(
+      find.descendant(of: find.byType(BottomSheet), matching: find.text('All')),
+      findsNWidgets(2),
+    );
+    expect(find.text('Other'), findsOneWidget);
+    await tester.tap(find.text('Other'));
+    await tester.pumpAndSettle();
+    expect(find.text('0.0 km'), findsWidgets);
+  });
+
+  testWidgets('the calendar picks the week of a tapped day', (tester) async {
+    await _pump(tester, [
+      _ride(DateTime(2026, 11, 18, 10)),
+      _ride(DateTime(2026, 12, 8, 10), id: 2),
+    ]);
+    await tester.tap(find.text('Dec 7 – Dec 13, 2026'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.byTooltip('Previous period'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('19').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Nov 16 – Nov 22, 2026'), findsOneWidget);
+  });
+
+  testWidgets('the month grid dims months outside the rides', (tester) async {
+    await _pump(tester, [_ride(DateTime(2026, 10, 8, 10))]);
+    await tester.tap(find.text('M'));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text('December 2026'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Jan'));
+    await tester.pumpAndSettle();
+    expect(find.text('December 2026'), findsOneWidget); // Jan is not tappable
+    await tester.tap(find.text('Oct'));
+    await tester.pumpAndSettle();
+    expect(find.text('October 2026'), findsOneWidget);
   });
 
   testWidgets('switching the kind keeps the period: week to year', (

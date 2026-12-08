@@ -15,18 +15,18 @@ Must:
   The groups are Wheels (every type except snowboard and ski) and Snow (`isSnow`). A ride without a type or with an
     unknown type counts as `other`, so as Wheels; History applies the same rule.
   A selection is a group or one single type; a single type uses the figure of its group.
-  A group is offered only when it holds rides of at least two types; with one used type that type is offered
-    instead. Every used type is also offered on its own when its group has two or more used types.
-  Nothing is offered when there is a single option.
-  The default selection is the group of the newest finished ride, and Wheels without rides.
-  A stored selection that has no rides any more is replaced by the default. A whole group with one used type
-    resolves to that type, since only the type is offered.
+  The choices list both groups, each as the whole group followed by every type of that group in the order of
+    @ActivityType, used or not, so `other` is always there. A type without rides shows an empty statistic.
+  The choices are offered as soon as one finished ride exists.
+  The default selection is the group of the newest finished ride; when only one type of that group has rides it is
+    that type, so Home and the chip name the sport. Without rides it is Wheels.
+  A chosen selection stays as chosen, also when it has no rides.
 
 Example:
-  only longboard: options [Longboard], chip hidden
-  longboard and ski: [Longboard, Ski]
-  longboard, skateboard and ski: [Wheels, Longboard, Skateboard, Ski]
-  no ride: default Wheels, chip hidden
+  only longboard: default Longboard; options Wheels, all six wheel types, Snow, Snowboard, Ski
+  longboard and skateboard: default Wheels (the whole group)
+  newest ride is a ski ride: default Ski
+  no ride: default Wheels, nothing offered
   ride without type: counts in Wheels as `other`
 
 Tasks:

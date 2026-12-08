@@ -80,6 +80,46 @@ void main() {
     expect(pages.controller!.page, 1);
   });
 
+  testWidgets('a filter from the statistics is dropped when History is left', (
+    tester,
+  ) async {
+    await tester.pumpWidget(await _app(tester));
+    await tester.pump();
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(MainShell)),
+    );
+    container
+        .read(historyFilterRequestProvider.notifier)
+        .request(const HistoryFilter(range: (1000, 2000)));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(container.read(historyFilterProvider).range, (1000, 2000));
+
+    await tester.tap(find.text('Home'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(container.read(historyFilterProvider), const HistoryFilter());
+  });
+
+  testWidgets('a filter the rider set in History stays when leaving it', (
+    tester,
+  ) async {
+    await tester.pumpWidget(await _app(tester));
+    await tester.pump();
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(MainShell)),
+    );
+    container
+        .read(historyFilterProvider.notifier)
+        .replace(const HistoryFilter(favoritesOnly: true));
+    await tester.tap(find.text('History'));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text('Home'));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(container.read(historyFilterProvider).favoritesOnly, isTrue);
+  });
+
   testWidgets('the tabs do not swipe, they change through the bar', (
     tester,
   ) async {
