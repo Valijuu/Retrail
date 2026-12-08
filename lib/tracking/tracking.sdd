@@ -10,6 +10,7 @@ Owns:
   ./ride_tracking_state.dart
   ./route_recorder.dart
   ./live_lifts.dart
+  ./trackpoint_writer.dart
   ./gps_fix_filter.dart
   ./gps_signal.dart
   ./location_fix.dart
@@ -51,6 +52,7 @@ Must:
     other stats; the stats then count run points only (#196).
   The detection is @LiveLifts, a collaborator next to @RouteRecorder, not part of it or of @RideTracker, and any other activity, or the switch off,
     records exactly as before (#196).
+  Storing the points is @TrackpointWriter, a collaborator of @RideTracker: a ride with lift detection writes its points and mark-backs in order, any other ride inserts at once, and finalization waits for the ordered writes (#202).
   @RideTracker is a process-lifetime singleton that survives screen disposal and works fully offline.
   @RideTracker owns the ride lifecycle and persistence; @RouteRecorder builds the route from accepted fixes.
   When the ride row cannot be inserted, @RideTracker stops reporting a ride in progress and lets the error surface, so

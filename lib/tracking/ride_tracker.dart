@@ -14,6 +14,7 @@ import 'location_fix.dart';
 import 'ride_tracking_state.dart';
 import 'live_lifts.dart';
 import 'route_recorder.dart';
+import 'trackpoint_writer.dart';
 
 /// Holds all live ride-recording state and the GPS recording pipeline.
 ///
@@ -30,17 +31,18 @@ import 'route_recorder.dart';
 class RideTracker {
   RideTracker(
     this._rideRepository,
-    this._trackpointRepository,
+    TrackpointRepository trackpointRepository,
     this._calc, {
     int Function()? nowMs,
     int Function()? nowNanos,
-  }) : _route = RouteRecorder(_calc) {
+  }) : _route = RouteRecorder(_calc),
+       _writer = TrackpointWriter(trackpointRepository) {
     this.nowMs = nowMs ?? _defaultNowMs;
     this.nowNanos = nowNanos ?? _defaultNowNanos;
   }
 
   final RideRepository _rideRepository;
-  final TrackpointRepository _trackpointRepository;
+  final TrackpointWriter _writer;
   final DistanceCalculator _calc;
 
   /// Clock matching [LocationFix.elapsedRealtimeNanos]. Overridable in tests.
@@ -75,11 +77,6 @@ class RideTracker {
   /// The lift detection of the ride in progress, or null when it has none
   /// (another activity, or the switch off).
   LiveLifts? _lifts;
-
-  /// The writes of a ride with lift detection, one after the other: a lift
-  /// confirmed later marks points back by an update, and that update must not
-  /// overtake the insert of a point it marks (#196).
-  Future<void> _liftWrites = Future.value();
 
   int? _activeRideId;
   int? _lastCompletedRideId;
@@ -255,7 +252,9 @@ class RideTracker {
         // The last insert and mark-back land first, so the clean-up at
         // finalization sees every point and no late mark undoes it (#196).
         unawaited(
-          _liftWrites.then((_) => _rideRepository.updateEndTime(rideId, endMs)),
+          _writer.ordered.then(
+            (_) => _rideRepository.updateEndTime(rideId, endMs),
+          ),
         );
       }
     }
@@ -402,31 +401,16 @@ class RideTracker {
       segmentMetres: segmentMetres,
     );
     // Read now: a queued insert runs after later fixes moved the classifier on.
-    final isLift = lifts?.onLift ?? false;
-    Future<void> insert() => _trackpointRepository.addTrackpoint(
+    _writer.write(
       rideId: rideId,
       latitude: fix.latitude,
       longitude: fix.longitude,
       timestampMs: timestampMs,
       speedMs: speedMs,
       altitudeM: fix.recordedAltitude,
-      isLift: isLift,
+      isLift: lifts?.onLift ?? false,
+      markBack: markedBack,
     );
-    if (lifts == null) {
-      unawaited(insert());
-      return;
-    }
-    _liftWrites = _liftWrites.then((_) async {
-      try {
-        await insert();
-        if (markedBack != null && markedBack.isNotEmpty) {
-          await _trackpointRepository.markLift(rideId, markedBack);
-        }
-      } on Object catch (error, stack) {
-        // Like an unawaited write: the error surfaces, the next write runs.
-        Zone.current.handleUncaughtError(error, stack);
-      }
-    });
   }
 
   /// Prefer the provider's speed; else fall back to displacement / time between
