@@ -26,6 +26,9 @@ Must:
   The filter badge counts every deviation from the default except the search; the map's own activity selection
     and area do not count (#96).
   Filters apply live; there is no Apply step.
+  A filter may carry a fixed date range set from @Stats; it combines with the other filters, shows as one removable
+    chip, counts in the badge and is cleared by the year and month controls (#198).
+  A ride without a type counts as `other` in the activity filter, as in @Stats (#198).
   Search matches the display title or the comment, trimmed and case-insensitive.
   Stats come from the values stored with the ride, never from trackpoints at list time.
   A card shows the stored ascent for skate types and the stored descent for snowboard and ski; the ride detail

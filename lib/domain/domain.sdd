@@ -10,6 +10,9 @@ Structure:
   ./geo_constants.dart: Earth radius and degree conversions
   ./ride_stats.dart: Per-ride duration, distance and speeds
   ./stats_aggregation.dart: Week, day and year totals
+  ./stats_period.dart: Week, month, year and all periods with paging
+  ./activity_group.dart: Wheels and Snow groups and the options of the activity chip
+  ./stats_buckets.dart: Chart bars of a period and selection
   ./time_bounds.dart: Local day, week and year bounds
   ./formatters.dart: Duration, date and distance formatting
   ./ride_title.dart: Display title of a ride

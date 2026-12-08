@@ -1,0 +1,35 @@
+Spec: Activity group
+
+Purpose:
+  Splits ride types into the groups Wheels and Snow and decides which choices the statistics chip offers.
+
+Owns:
+  ./activity_group.dart
+  /test/domain/activity_group_test.dart
+
+References:
+  /lib/domain/activity_type.sdd
+  /docs/decisions/0005-stats-screen.md
+
+Must:
+  The groups are Wheels (every type except snowboard and ski) and Snow (`isSnow`). A ride without a type or with an
+    unknown type counts as `other`, so as Wheels; History applies the same rule.
+  A selection is a group or one single type; a single type uses the figure of its group.
+  A group is offered only when it holds rides of at least two types; with one used type that type is offered
+    instead. Every used type is also offered on its own when its group has two or more used types.
+  Nothing is offered when there is a single option.
+  The default selection is the group of the newest finished ride, and Wheels without rides.
+  A stored selection that has no rides any more is replaced by the default.
+
+Example:
+  only longboard: options [Longboard], chip hidden
+  longboard and ski: [Longboard, Ski]
+  longboard, skateboard and ski: [Wheels, Longboard, Skateboard, Ski]
+  no ride: default Wheels, chip hidden
+  ride without type: counts in Wheels as `other`
+
+Tasks:
+  [ ] #198 Groups, options, default and fallback.
+
+Done when:
+  Every example is a passing test, `flutter test` passes, `flutter analyze` and `specdd lint` are clean.

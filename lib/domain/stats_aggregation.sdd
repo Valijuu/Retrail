@@ -11,9 +11,14 @@ References:
   /docs/specs/history/04-domain.md
 
 Must:
+  Totals come from the values stored with each ride (@storedRideStats); the aggregation never reads trackpoints.
+    A finished ride without stored values adds its start-to-end duration and `0` km (#198).
   `totalKm` is the sum of ride distances in km and `rideCount` the number of rides.
   `avgSpeedKmh` is total km over the combined duration, and `0` without duration.
   `totalDurationSeconds` is the combined duration in whole seconds.
+
+Tasks:
+  [ ] #198 Take rides with stored values instead of rides with trackpoints; Home and Stats use the same source.
 
 Example:
   no rides: every value `0`

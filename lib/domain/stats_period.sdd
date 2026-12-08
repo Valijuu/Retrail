@@ -1,0 +1,49 @@
+Spec: Stats period
+
+Purpose:
+  The period (week, month, year, all) the statistics screen shows, its neighbours and the periods a rider can pick.
+
+Owns:
+  ./stats_period.dart
+  /test/domain/stats_period_test.dart
+
+References:
+  /lib/domain/time_bounds.sdd
+  /docs/decisions/0005-stats-screen.md
+
+Must:
+  A period is a kind (Week, Month, Year or All) and an anchor, the local first day of the period; bounds come from
+    @TimeBounds in the device's current time zone.
+  Week starts on Monday. Buckets are calendar days, so a day with a DST change still has one bucket.
+  Previous and next move one unit; All has neither.
+  Switching the kind keeps the anchor: the new period is the one that holds the first day of the period shown.
+  The earliest period is the one holding the oldest finished ride of the selection; the latest is the later of
+    the current period and the period of the newest ride, so a ride dated in the future stays reachable.
+  Previous is unavailable at the earliest period and next at the latest; with no ride both are unavailable.
+  The picker lists, newest first, every period from the latest back to the earliest: weeks of the last `52` weeks,
+    months of the last `24` months, every year. All has no picker.
+
+Scenario: Switching from week to year keeps the year of that week
+  Given the week of 2025-03-10 is shown
+  When the kind changes to Year
+  Then 2025 is shown
+
+Scenario: Paging back stops at the first ride
+  Given the oldest ride is from March
+  When Month view shows April and the back arrow is used
+  Then March is shown and previous is unavailable
+
+Scenario: Forward is blocked at the current period
+  Given the current month is shown
+  When next is asked
+  Then it is unavailable
+
+Example:
+  ride dated next week: the latest period is that week
+  week of 2026-03-30: ends on 2026-04-05 and belongs to March and April
+
+Tasks:
+  [ ] #198 Period, paging, picker list.
+
+Done when:
+  Every scenario and example is a passing test, `flutter test` passes, `flutter analyze` and `specdd lint` are clean.

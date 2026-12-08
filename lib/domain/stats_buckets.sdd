@@ -1,0 +1,70 @@
+Spec: Stats buckets
+
+Purpose:
+  Splits the finished rides of one period and selection into chart bars with their figures, from the values stored
+    with each ride.
+
+Owns:
+  ./stats_buckets.dart
+  /test/domain/stats_buckets_test.dart
+
+References:
+  /lib/domain/stats_period.sdd
+  /lib/domain/activity_group.sdd
+  /lib/domain/ride_stats.sdd
+  /lib/data/db/db.sdd
+  /docs/decisions/0002-elevation-from-gps.md
+  /docs/decisions/0005-stats-screen.md
+
+Must:
+  Only finished rides count (with an end time). A ride belongs to the bucket of the local calendar date of its
+    time (`date`, else `startTime`); its whole figure counts there, also when it ends after midnight or in the next
+    month.
+  Week buckets are the seven days Monday to Sunday, Month buckets the days of the month, Year buckets the twelve
+    months. All buckets the years from the year of the selection's oldest ride to the current one; when that is a
+    single year, the twelve months of that year.
+  Every bucket exists, also without rides, so the chart keeps its shape.
+  A bucket's figure is the sum of its rides' stored values: distance in km for Wheels, descent in metres for Snow.
+    A ride without stored descent adds `0` and is counted in `withoutElevation`; nothing is estimated (#97).
+  A group never adds the other group's rides.
+  Totals of the period (rides, Ø speed as total km over total duration, duration) are those of @aggregateStats
+    over the same rides.
+  The best bucket is the one with the highest figure, the earliest on a tie; none when the total is `0`.
+
+Scenario: Sunday is the last bar of its week
+  Given a ride on a Sunday
+  When the week buckets are built
+  Then the ride sits in the seventh bucket
+
+Scenario: A ride over midnight stays on its start day
+  Given a ride from Sunday 23:30 to Monday 00:30
+  When the week buckets are built
+  Then the Sunday bucket holds the whole ride
+
+Scenario: A month without rides still has bars
+  Given no rides in March
+  When the month buckets are built for March
+  Then there are 31 buckets, all with value `0`
+
+Scenario: Snow rides never count as kilometres
+  Given one longboard ride of 10 km and one ski ride of 8 km
+  When the Wheels figure is summed
+  Then it is 10 km
+
+Scenario: Old snow rides without descent are flagged
+  Given three ski rides without stored descent
+  When the Snow figure is summed
+  Then it is `0` and `withoutElevation` is `3`
+
+Example:
+  rides only in 2026, selection All: twelve month buckets of 2026
+  rides in 2024 and 2026: three buckets, 2024, 2025 (value `0`), 2026
+  rides only in 2025, now 2026: two buckets, 2025 and 2026
+  31 December 23:50: December of the old year
+  unfinished ride: not counted
+
+Tasks:
+  [ ] #198 Buckets and figures.
+
+Done when:
+  Every scenario and example is a passing test, `flutter test` passes, `flutter analyze` and `specdd lint` are clean.

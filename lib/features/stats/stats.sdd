@@ -1,0 +1,80 @@
+Spec: Stats
+
+Purpose:
+  Statistics screen opened from the Home week card: one big number, a bar chart and a stat row for a chosen
+    period and activity group, in the calm style of the Nike Run Club activity tab.
+
+Owns:
+  ./*.dart
+  ./widgets/*.dart
+  /test/stats
+
+References:
+  /lib/domain/stats_period.sdd
+  /lib/domain/activity_group.sdd
+  /lib/domain/stats_buckets.sdd
+  /lib/features/home/home.sdd
+  /lib/features/history/history.sdd
+  /lib/features/shell/shell.sdd
+  /lib/l10n/glossary_de.md
+  /docs/decisions/0005-stats-screen.md
+
+Must:
+  The screen is the route `/stats` above the tabs, opened by tapping the Home week card; back returns to Home.
+  Opening always shows Week, the current week and the default selection; the choices live only as long as the
+    screen. Nothing is stored.
+  A segmented switch at the top selects Week, Month, Year or All (German W, M, J, Gesamt).
+  Arrows page one period; a disabled arrow stays visible but dimmed. Tapping the title opens the picker of
+    @StatsPeriod. In All neither arrows nor picker are shown.
+  Below the switch an activity chip names the selection ("Longboard", "Wheels (all)", "Snow (all)") and opens a
+    sheet of the options of @ActivityGroup. With a single option the chip is hidden.
+  The big number is kilometres for Wheels and descent metres for Snow, with its unit and the group's icon; a
+    label says which. Under it the stat row shows rides, Ø speed and duration, Snow also kilometres. Durations of
+    `100` h or more show whole hours; the big number has no decimals from `100` on and uses the locale's grouping.
+  When rides of the period lack stored descent, a quiet line under the number says how many ("3 rides without
+    elevation").
+  The chart is drawn by an own pure widget that takes the buckets and an accent index; no chart package. One bar
+    per bucket, the bar of the current day, month or year accented, the others in the theme's quiet colour.
+  A tap selects the nearest bar by x-position and shows its label and value above the chart; a tap outside the
+    chart clears it. Labels: week `Mo` to `So` (English `Mon` to `Sun`), month the day number, year the month
+    abbreviation, all the year. The value uses the big number's unit.
+  Bars grow in over `300` ms when period or selection change; with reduced motion they show at once.
+  An empty period shows `0`, flat small bars and no error text. With no ride at all the chip and the History
+    link are hidden.
+  Chart and number are readable by screen readers: the chart announces period, total and best bucket (not when
+    the total is `0`); every bar is a semantics node with label and value.
+  "Show in History" hands one request to the shell: the whole History filter is replaced by the period's date range
+    and the selection's activity types, sort by date, list view.
+  Colours and shapes come from the theme; light and dark mode both work. All texts come from the ARB files in
+    German and English.
+
+Forbids:
+  Chart packages such as `fl_chart`, `syncfusion_flutter_charts` and `charts_flutter` in this feature.
+
+Scenario: Opening from the Home card
+  Given a rider whose newest ride is a ski ride and who also rode a longboard
+  When the Snow week card is tapped
+  Then Week, the current week and Snow (all) are shown
+
+Scenario: A rider with one activity type
+  Given only longboard rides exist
+  When the screen opens
+  Then no activity chip is shown
+
+Scenario: Switching the kind keeps the period
+  Given the week of 10 March is shown
+  When Year is chosen
+  Then that year is shown
+
+Scenario: The History link carries the filter
+  Given Month view of March with Ski selected
+  When "Show in History" is tapped
+  Then History lists only ski rides of March, sorted by date
+
+Tasks:
+  [ ] #198 Providers, screen, chart widget, picker, chip sheet, History hand-off.
+  [!] #198 Device check in light and dark mode (pending the build).
+
+Done when:
+  Every scenario passes as a widget or provider test, every Must is covered, `flutter test` passes,
+    `flutter analyze` and `specdd lint` are clean, and the device check is done.

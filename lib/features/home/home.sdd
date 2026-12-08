@@ -9,10 +9,15 @@ Owns:
 
 References:
   /docs/specs/history/10-home.md
+  /lib/features/stats/stats.sdd
+  /docs/decisions/0005-stats-screen.md
 
 Must:
-  The hero card shows week, day and year distance and a stat row for the chosen period (stored as
-    `home_stats_period`).
+  The hero card shows the current week of the default group of @ActivityGroup (the group of the newest ride):
+    km for Wheels, descent metres for Snow, with a Monday to Sunday mini bar chart from the same buckets as @Stats.
+    The group is always named on the card: its icon, a label ("Skate" or "Snow", with "this week") and the unit
+    on the number (`km` or `m ↓`). A tap opens @Stats on that week and group. Day, year and the stat row live
+    there; `home_stats_period` is gone (#198).
   Recent rides are the two newest; favourites the two most recently favourited.
   Ride rows without a map show a navigate-to-start button when the ride has a route; Android hands a `geo:`
     URI to the system chooser, iOS offers Apple Maps plus installed Google Maps or Waze.
@@ -20,3 +25,11 @@ Must:
   Starting while a ride records reopens that ride.
   Otherwise the start stores the activity, clears a followed route, warns when offline, runs the permission
     gate and opens the countdown.
+
+Scenario: The week card names its group
+  Given the newest ride is a ski ride
+  When Home shows
+  Then the card says Snow, shows metres of descent and its tap opens the Snow week
+
+Tasks:
+  [ ] #198 Slim the card; remove `StatsPeriod`, the day and year providers, `selectStatsPeriod` and their texts.
