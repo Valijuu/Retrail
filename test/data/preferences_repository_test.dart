@@ -134,6 +134,18 @@ void main() {
     });
   });
 
+  group('lift detection switch (#196)', () {
+    test('is on by default and persists off', () async {
+      final prefs = await build();
+      expect(prefs.liftDetectionEnabledNow, isTrue);
+      final future = prefs.liftDetectionEnabled.take(2).toList();
+      await Future<void>.delayed(Duration.zero);
+      await prefs.setLiftDetectionEnabled(false);
+      expect(await future, [true, false]);
+      expect(prefs.liftDetectionEnabledNow, isFalse);
+    });
+  });
+
   // Issue #134: on iOS the app container path changes with an update, so a
   // stored absolute photo path pointed nowhere and the avatar went black.
   group('profile photo paths (#134)', () {

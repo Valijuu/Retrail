@@ -1,0 +1,76 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:retrail/tracking/live_lifts.dart';
+
+// LiveLifts (#196): the live values of a ski or snowboard ride without its
+// lifts. Synthetic points every 5 s, 10 m apart.
+void main() {
+  late LiveLifts lifts;
+  var t = 0;
+  var alt = 1000.0;
+  final marked = <int>[];
+
+  void add(int count, {double rise = 0, double kmh = 30}) {
+    for (var i = 0; i < count; i++) {
+      t += 5000;
+      alt += rise;
+      marked.addAll(
+        lifts.add(
+          timeMs: t,
+          altitude: alt,
+          speedMs: kmh / 3.6,
+          segmentMetres: 10,
+        ),
+      );
+    }
+  }
+
+  setUp(() {
+    lifts = LiveLifts();
+    t = 0;
+    alt = 1000;
+    marked.clear();
+  });
+
+  test('a ride without a lift counts every segment, speed and climb', () {
+    add(10, rise: -3);
+    expect(lifts.onLift, isFalse);
+    expect(
+      lifts.distanceMetres,
+      90,
+    ); // the first point has no segment before it
+    expect(lifts.maxSpeedKmh, closeTo(30, 1e-9));
+    expect(lifts.elevation!.descent, greaterThan(0));
+    expect(marked, isEmpty);
+  });
+
+  test(
+    'on a confirmed lift the ride is on a lift and the lift counts for nothing',
+    () {
+      add(12, rise: -6, kmh: 35); // a run down
+      final distanceBefore = lifts.distanceMetres;
+      final ascentBefore = lifts.elevation!.ascent;
+      add(24, rise: 3, kmh: 12); // a chair lift
+      expect(lifts.onLift, isTrue);
+      // Only the segment into the first lift point may still have counted.
+      expect(lifts.distanceMetres, distanceBefore);
+      expect(lifts.elevation!.ascent, ascentBefore);
+      expect(lifts.maxSpeedKmh, closeTo(35, 1e-9));
+    },
+  );
+
+  test('confirming a lift reports the earlier points it marked, once each', () {
+    add(12, rise: -6, kmh: 35);
+    add(24, rise: 3, kmh: 12);
+    expect(marked, isNotEmpty);
+    expect(marked.toSet(), hasLength(marked.length));
+    // The newest point's flag is read from onLift, not reported.
+    expect(marked, isNot(contains(t)));
+  });
+
+  test('the runs after a lift count again', () {
+    add(24, rise: 3, kmh: 12);
+    add(24, rise: -6, kmh: 35);
+    expect(lifts.onLift, isFalse);
+    expect(lifts.distanceMetres, greaterThan(150));
+  });
+}

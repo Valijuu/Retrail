@@ -34,6 +34,7 @@ class PreferencesRepository {
   static const _kNavigationAnnouncements = 'navigation_announcements_enabled';
   static const _kNavigationBestTime = 'navigation_best_time_enabled';
   static const _kNavigationTurnHints = 'navigation_turn_hints_enabled';
+  static const _kLiftDetection = 'lift_detection';
   static const _kHistoryView = 'history_view';
   static const _kHistoryMapMode = 'history_map_mode';
 
@@ -160,6 +161,18 @@ class PreferencesRepository {
 
   Future<void> setNavigationTurnHintsEnabled(bool enabled) async {
     await _prefs.setBool(_kNavigationTurnHints, enabled);
+    _notify();
+  }
+
+  /// Lift detection on ski and snowboard rides (#196). On by default; applies
+  /// to the next ride started.
+  Stream<bool> get liftDetectionEnabled =>
+      _watch(() => liftDetectionEnabledNow);
+
+  bool get liftDetectionEnabledNow => _prefs.getBool(_kLiftDetection) ?? true;
+
+  Future<void> setLiftDetectionEnabled(bool enabled) async {
+    await _prefs.setBool(_kLiftDetection, enabled);
     _notify();
   }
 
