@@ -48,7 +48,7 @@ class ElevationAccumulator {
     _window.add(altitude);
     if (_window.length > windowSize) _window.removeAt(0);
 
-    final smoothed = _median(_window);
+    final smoothed = upperMedian(_window);
     final level = _level;
     if (level == null) {
       _level = smoothed;
@@ -63,11 +63,12 @@ class ElevationAccumulator {
     }
     _level = smoothed;
   }
+}
 
-  // The upper median for an even count, so a 2-sample window follows a real
-  // step instead of averaging it away.
-  static double _median(List<double> samples) {
-    final sorted = [...samples]..sort();
-    return sorted[sorted.length ~/ 2];
-  }
+/// The median of [samples], the upper one for an even count, so a 2-sample
+/// window follows a real step instead of averaging it away. Shared by
+/// [ElevationAccumulator] and the lift detection (#196). [samples] is not empty.
+double upperMedian(List<double> samples) {
+  final sorted = [...samples]..sort();
+  return sorted[sorted.length ~/ 2];
 }

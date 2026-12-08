@@ -13,27 +13,38 @@ References:
   /lib/data/db/db.sdd
 
 Must:
-  @LiftSegmenter takes the points of one ride in time order, each with its live lift flag, and returns the flags
-    again plus the lift time in milliseconds and the number of lifts.
-  A gap of at most `60` s between two lift stretches is closed, so one lift with a stop (a middle station, a halt) is
-    one stretch.
-  A stretch shorter than `90` s or with less than `30` m of net climb is dropped: its points are no lift.
-  A stretch is counted as one lift; its time runs from its first to its last point.
-  The result depends only on the points, so running it twice gives the same flags.
-  Points without altitude keep the flag they came with and count as part of a stretch only when both neighbours do.
+  @LiftSegmenter takes the points of one ride in time order, each with its time, its altitude (possibly missing)
+    and its live lift flag, and returns one flag per point plus the lift time in milliseconds and the number of
+    lifts.
+  A stretch is a run of consecutive lift points; two lift points more than `60` s apart in time end one stretch
+    and start the next. A gap of at most `60` s between the last point of one stretch and
+    the first of the next is closed: the points between become lift, so one lift with a stop (a middle station, a
+    halt) is one stretch.
+  Each stretch is trimmed to end at its top: the highest altitude after a median of `5` centred on each point (so a
+    spike does not count), and among points the median flattens to the same value the highest recorded altitude: the points
+    after it are not lift, since the live end shows up to `15` s late. A stretch without any altitude is not trimmed.
+  After closing and trimming, a stretch shorter than `90` s (first to last point) or with less than `30` m of net
+    climb (smoothed altitude of its last point minus that of its first) is dropped: its points are no lift.
+  Each remaining stretch is one lift; its time runs from its first to its last point, and the lift time is the sum.
+  The result depends only on the points, so running it on its own output gives the same flags.
 
 Must not:
   Read the clock, the database or the platform, and never remove a point: it only changes flags.
 
 Scenario: two parts of one lift
-  Given two lift stretches `40` s apart
+  Given two lift stretches of `2` minutes each, `40` s apart
   When the ride is cleaned up
   Then the points between are lift too and the ride has `1` lift
 
 Scenario: a false start
-  Given a lift stretch of `60` s
+  Given a lift stretch of `60` s rising `40` m
   When the ride is cleaned up
   Then it is dropped and the ride has `0` lifts
+
+Scenario: a late end
+  Given a lift stretch whose last `3` points already go downhill
+  When the ride is cleaned up
+  Then those `3` points are no lift
 
 Scenario: no lift
   Given a ride without any lift flag

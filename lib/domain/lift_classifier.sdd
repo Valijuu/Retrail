@@ -29,13 +29,15 @@ Must:
   A lift starts when a window has a net rise of at least `25` m, a speed in range and a small spread. A confirmed
     lift continues while the window still rises (net rise above `0` m) with a speed in range and a small spread;
     only the start needs `25` m.
-  Confirming a lift marks every sample from the window's oldest good sample on, whatever its earlier flag, so the
-    lift starts where it started and the caller can correct the live totals by reading the flags again.
+  Confirming a lift marks every sample from the window's oldest good sample whose speed lies within the window's
+    10th to 90th percentile on, whatever its earlier flag: the one outlier the spread lets through (the last step in
+    the queue, the last one on foot) is not marked, and the lift starts where it started and the caller can correct the live totals by reading the flags again.
   A flag never changes from true to false; only @LiftSegmenter after the ride may drop a stretch.
   A gap inside a confirmed lift (samples without altitude or speed, or no samples at all) is measured from the
     last good sample; up to and including `30` s the lift holds and the samples in the gap are lift. A longer gap
     ends the lift: samples more than `30` s after the last good sample are not lift.
-  When the lift no longer qualifies, the samples from then on are not lift.
+  When the lift no longer qualifies, the samples from then on are not lift. Live, the end of a lift shows up to
+    `15` s late; @LiftSegmenter trims the stretch after the ride.
   Samples without altitude or speed never start a lift.
   A sample whose time is not after the previous sample's takes the previous flag and does not enter the window.
   Climbing on foot or with skins (median speed under `3` km/h) is not a lift; neither is a conveyor belt nor any
