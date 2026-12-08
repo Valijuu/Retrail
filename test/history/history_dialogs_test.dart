@@ -357,6 +357,7 @@ void main() {
                 ),
                 trackpoints: const [
                   Trackpoint(
+                    isLift: false,
                     trackpointId: 0,
                     rideId: 1,
                     latitude: 52.0,
@@ -364,6 +365,7 @@ void main() {
                     timestamp: 0,
                   ),
                   Trackpoint(
+                    isLift: false,
                     trackpointId: 1,
                     rideId: 1,
                     latitude: 52.02,
@@ -412,6 +414,7 @@ void main() {
               ride: _ride(),
               trackpoints: const [
                 Trackpoint(
+                  isLift: false,
                   trackpointId: 0,
                   rideId: 1,
                   latitude: 52.0,
@@ -419,6 +422,7 @@ void main() {
                   timestamp: 0,
                 ),
                 Trackpoint(
+                  isLift: false,
                   trackpointId: 1,
                   rideId: 1,
                   latitude: 52.02,
@@ -460,6 +464,7 @@ void main() {
               ride: _ride(),
               trackpoints: const [
                 Trackpoint(
+                  isLift: false,
                   trackpointId: 0,
                   rideId: 1,
                   latitude: 48.0,
@@ -467,6 +472,7 @@ void main() {
                   timestamp: 0,
                 ),
                 Trackpoint(
+                  isLift: false,
                   trackpointId: 1,
                   rideId: 1,
                   latitude: 48.001,
@@ -512,6 +518,7 @@ void main() {
                 trackpoints: [
                   for (var i = 0; i < n; i++)
                     Trackpoint(
+                      isLift: false,
                       trackpointId: i,
                       rideId: 1,
                       latitude: 48.0 + i * 0.001,
@@ -549,6 +556,7 @@ void main() {
               ride: _ride(),
               trackpoints: const [
                 Trackpoint(
+                  isLift: false,
                   trackpointId: 0,
                   rideId: 1,
                   latitude: 48.0,
@@ -594,6 +602,7 @@ void main() {
                 ride: _ride(),
                 trackpoints: const [
                   Trackpoint(
+                    isLift: false,
                     trackpointId: 0,
                     rideId: 1,
                     latitude: 48.0,
@@ -601,6 +610,7 @@ void main() {
                     timestamp: 0,
                   ),
                   Trackpoint(
+                    isLift: false,
                     trackpointId: 1,
                     rideId: 1,
                     latitude: 48.001,
@@ -669,6 +679,7 @@ void main() {
               ride: _ride(),
               trackpoints: const [
                 Trackpoint(
+                  isLift: false,
                   trackpointId: 0,
                   rideId: 1,
                   latitude: 52.0,
@@ -676,6 +687,7 @@ void main() {
                   timestamp: 0,
                 ),
                 Trackpoint(
+                  isLift: false,
                   trackpointId: 1,
                   rideId: 1,
                   latitude: 52.02,
@@ -739,6 +751,7 @@ void main() {
                 ride: _ride(),
                 trackpoints: const [
                   Trackpoint(
+                    isLift: false,
                     trackpointId: 0,
                     rideId: 1,
                     latitude: 52.0,
@@ -746,6 +759,7 @@ void main() {
                     timestamp: 0,
                   ),
                   Trackpoint(
+                    isLift: false,
                     trackpointId: 1,
                     rideId: 1,
                     latitude: 52.02,
@@ -800,6 +814,7 @@ void main() {
                 ride: _ride(),
                 trackpoints: const [
                   Trackpoint(
+                    isLift: false,
                     trackpointId: 0,
                     rideId: 1,
                     latitude: 52.0,
@@ -807,6 +822,7 @@ void main() {
                     timestamp: 0,
                   ),
                   Trackpoint(
+                    isLift: false,
                     trackpointId: 1,
                     rideId: 1,
                     latitude: 52.02,
@@ -869,6 +885,7 @@ void main() {
                 ride: _ride(),
                 trackpoints: const [
                   Trackpoint(
+                    isLift: false,
                     trackpointId: 0,
                     rideId: 1,
                     latitude: 52.0,
@@ -876,6 +893,7 @@ void main() {
                     timestamp: 0,
                   ),
                   Trackpoint(
+                    isLift: false,
                     trackpointId: 1,
                     rideId: 1,
                     latitude: 52.02,

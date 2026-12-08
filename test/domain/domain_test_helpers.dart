@@ -43,6 +43,7 @@ Trackpoint buildTp({
   int timestamp = 0,
   double? speed,
 }) => Trackpoint(
+  isLift: false,
   trackpointId: ++_tpId,
   rideId: rideId,
   latitude: latitude,

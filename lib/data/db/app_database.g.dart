@@ -226,6 +226,26 @@ class $RidesTable extends Rides with TableInfo<$RidesTable, Ride> {
     type: DriftSqlType.double,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _liftMsMeta = const VerificationMeta('liftMs');
+  @override
+  late final GeneratedColumn<int> liftMs = GeneratedColumn<int>(
+    'lift_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _liftCountMeta = const VerificationMeta(
+    'liftCount',
+  );
+  @override
+  late final GeneratedColumn<int> liftCount = GeneratedColumn<int>(
+    'lift_count',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     rideId,
@@ -247,6 +267,8 @@ class $RidesTable extends Rides with TableInfo<$RidesTable, Ride> {
     followRouteMs,
     ascentM,
     descentM,
+    liftMs,
+    liftCount,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -398,6 +420,18 @@ class $RidesTable extends Rides with TableInfo<$RidesTable, Ride> {
         descentM.isAcceptableOrUnknown(data['descent_m']!, _descentMMeta),
       );
     }
+    if (data.containsKey('lift_ms')) {
+      context.handle(
+        _liftMsMeta,
+        liftMs.isAcceptableOrUnknown(data['lift_ms']!, _liftMsMeta),
+      );
+    }
+    if (data.containsKey('lift_count')) {
+      context.handle(
+        _liftCountMeta,
+        liftCount.isAcceptableOrUnknown(data['lift_count']!, _liftCountMeta),
+      );
+    }
     return context;
   }
 
@@ -483,6 +517,14 @@ class $RidesTable extends Rides with TableInfo<$RidesTable, Ride> {
         DriftSqlType.double,
         data['${effectivePrefix}descent_m'],
       ),
+      liftMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}lift_ms'],
+      ),
+      liftCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}lift_count'],
+      ),
     );
   }
 
@@ -512,6 +554,8 @@ class Ride extends DataClass implements Insertable<Ride> {
   final int? followRouteMs;
   final double? ascentM;
   final double? descentM;
+  final int? liftMs;
+  final int? liftCount;
   const Ride({
     required this.rideId,
     this.description,
@@ -532,6 +576,8 @@ class Ride extends DataClass implements Insertable<Ride> {
     this.followRouteMs,
     this.ascentM,
     this.descentM,
+    this.liftMs,
+    this.liftCount,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -587,6 +633,12 @@ class Ride extends DataClass implements Insertable<Ride> {
     if (!nullToAbsent || descentM != null) {
       map['descent_m'] = Variable<double>(descentM);
     }
+    if (!nullToAbsent || liftMs != null) {
+      map['lift_ms'] = Variable<int>(liftMs);
+    }
+    if (!nullToAbsent || liftCount != null) {
+      map['lift_count'] = Variable<int>(liftCount);
+    }
     return map;
   }
 
@@ -639,6 +691,12 @@ class Ride extends DataClass implements Insertable<Ride> {
       descentM: descentM == null && nullToAbsent
           ? const Value.absent()
           : Value(descentM),
+      liftMs: liftMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(liftMs),
+      liftCount: liftCount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(liftCount),
     );
   }
 
@@ -667,6 +725,8 @@ class Ride extends DataClass implements Insertable<Ride> {
       followRouteMs: serializer.fromJson<int?>(json['followRouteMs']),
       ascentM: serializer.fromJson<double?>(json['ascentM']),
       descentM: serializer.fromJson<double?>(json['descentM']),
+      liftMs: serializer.fromJson<int?>(json['liftMs']),
+      liftCount: serializer.fromJson<int?>(json['liftCount']),
     );
   }
   @override
@@ -692,6 +752,8 @@ class Ride extends DataClass implements Insertable<Ride> {
       'followRouteMs': serializer.toJson<int?>(followRouteMs),
       'ascentM': serializer.toJson<double?>(ascentM),
       'descentM': serializer.toJson<double?>(descentM),
+      'liftMs': serializer.toJson<int?>(liftMs),
+      'liftCount': serializer.toJson<int?>(liftCount),
     };
   }
 
@@ -715,6 +777,8 @@ class Ride extends DataClass implements Insertable<Ride> {
     Value<int?> followRouteMs = const Value.absent(),
     Value<double?> ascentM = const Value.absent(),
     Value<double?> descentM = const Value.absent(),
+    Value<int?> liftMs = const Value.absent(),
+    Value<int?> liftCount = const Value.absent(),
   }) => Ride(
     rideId: rideId ?? this.rideId,
     description: description.present ? description.value : this.description,
@@ -743,6 +807,8 @@ class Ride extends DataClass implements Insertable<Ride> {
         : this.followRouteMs,
     ascentM: ascentM.present ? ascentM.value : this.ascentM,
     descentM: descentM.present ? descentM.value : this.descentM,
+    liftMs: liftMs.present ? liftMs.value : this.liftMs,
+    liftCount: liftCount.present ? liftCount.value : this.liftCount,
   );
   Ride copyWithCompanion(RidesCompanion data) {
     return Ride(
@@ -785,6 +851,8 @@ class Ride extends DataClass implements Insertable<Ride> {
           : this.followRouteMs,
       ascentM: data.ascentM.present ? data.ascentM.value : this.ascentM,
       descentM: data.descentM.present ? data.descentM.value : this.descentM,
+      liftMs: data.liftMs.present ? data.liftMs.value : this.liftMs,
+      liftCount: data.liftCount.present ? data.liftCount.value : this.liftCount,
     );
   }
 
@@ -809,13 +877,15 @@ class Ride extends DataClass implements Insertable<Ride> {
           ..write('followCoverage: $followCoverage, ')
           ..write('followRouteMs: $followRouteMs, ')
           ..write('ascentM: $ascentM, ')
-          ..write('descentM: $descentM')
+          ..write('descentM: $descentM, ')
+          ..write('liftMs: $liftMs, ')
+          ..write('liftCount: $liftCount')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     rideId,
     description,
     typ,
@@ -835,7 +905,9 @@ class Ride extends DataClass implements Insertable<Ride> {
     followRouteMs,
     ascentM,
     descentM,
-  );
+    liftMs,
+    liftCount,
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -858,7 +930,9 @@ class Ride extends DataClass implements Insertable<Ride> {
           other.followCoverage == this.followCoverage &&
           other.followRouteMs == this.followRouteMs &&
           other.ascentM == this.ascentM &&
-          other.descentM == this.descentM);
+          other.descentM == this.descentM &&
+          other.liftMs == this.liftMs &&
+          other.liftCount == this.liftCount);
 }
 
 class RidesCompanion extends UpdateCompanion<Ride> {
@@ -881,6 +955,8 @@ class RidesCompanion extends UpdateCompanion<Ride> {
   final Value<int?> followRouteMs;
   final Value<double?> ascentM;
   final Value<double?> descentM;
+  final Value<int?> liftMs;
+  final Value<int?> liftCount;
   const RidesCompanion({
     this.rideId = const Value.absent(),
     this.description = const Value.absent(),
@@ -901,6 +977,8 @@ class RidesCompanion extends UpdateCompanion<Ride> {
     this.followRouteMs = const Value.absent(),
     this.ascentM = const Value.absent(),
     this.descentM = const Value.absent(),
+    this.liftMs = const Value.absent(),
+    this.liftCount = const Value.absent(),
   });
   RidesCompanion.insert({
     this.rideId = const Value.absent(),
@@ -922,6 +1000,8 @@ class RidesCompanion extends UpdateCompanion<Ride> {
     this.followRouteMs = const Value.absent(),
     this.ascentM = const Value.absent(),
     this.descentM = const Value.absent(),
+    this.liftMs = const Value.absent(),
+    this.liftCount = const Value.absent(),
   });
   static Insertable<Ride> custom({
     Expression<int>? rideId,
@@ -943,6 +1023,8 @@ class RidesCompanion extends UpdateCompanion<Ride> {
     Expression<int>? followRouteMs,
     Expression<double>? ascentM,
     Expression<double>? descentM,
+    Expression<int>? liftMs,
+    Expression<int>? liftCount,
   }) {
     return RawValuesInsertable({
       if (rideId != null) 'ride_id': rideId,
@@ -964,6 +1046,8 @@ class RidesCompanion extends UpdateCompanion<Ride> {
       if (followRouteMs != null) 'follow_route_ms': followRouteMs,
       if (ascentM != null) 'ascent_m': ascentM,
       if (descentM != null) 'descent_m': descentM,
+      if (liftMs != null) 'lift_ms': liftMs,
+      if (liftCount != null) 'lift_count': liftCount,
     });
   }
 
@@ -987,6 +1071,8 @@ class RidesCompanion extends UpdateCompanion<Ride> {
     Value<int?>? followRouteMs,
     Value<double?>? ascentM,
     Value<double?>? descentM,
+    Value<int?>? liftMs,
+    Value<int?>? liftCount,
   }) {
     return RidesCompanion(
       rideId: rideId ?? this.rideId,
@@ -1008,6 +1094,8 @@ class RidesCompanion extends UpdateCompanion<Ride> {
       followRouteMs: followRouteMs ?? this.followRouteMs,
       ascentM: ascentM ?? this.ascentM,
       descentM: descentM ?? this.descentM,
+      liftMs: liftMs ?? this.liftMs,
+      liftCount: liftCount ?? this.liftCount,
     );
   }
 
@@ -1071,6 +1159,12 @@ class RidesCompanion extends UpdateCompanion<Ride> {
     if (descentM.present) {
       map['descent_m'] = Variable<double>(descentM.value);
     }
+    if (liftMs.present) {
+      map['lift_ms'] = Variable<int>(liftMs.value);
+    }
+    if (liftCount.present) {
+      map['lift_count'] = Variable<int>(liftCount.value);
+    }
     return map;
   }
 
@@ -1095,7 +1189,9 @@ class RidesCompanion extends UpdateCompanion<Ride> {
           ..write('followCoverage: $followCoverage, ')
           ..write('followRouteMs: $followRouteMs, ')
           ..write('ascentM: $ascentM, ')
-          ..write('descentM: $descentM')
+          ..write('descentM: $descentM, ')
+          ..write('liftMs: $liftMs, ')
+          ..write('liftCount: $liftCount')
           ..write(')'))
         .toString();
   }
@@ -1187,6 +1283,19 @@ class $TrackpointsTable extends Trackpoints
     type: DriftSqlType.double,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _isLiftMeta = const VerificationMeta('isLift');
+  @override
+  late final GeneratedColumn<bool> isLift = GeneratedColumn<bool>(
+    'is_lift',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_lift" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     trackpointId,
@@ -1196,6 +1305,7 @@ class $TrackpointsTable extends Trackpoints
     timestamp,
     speed,
     altitude,
+    isLift,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1262,6 +1372,12 @@ class $TrackpointsTable extends Trackpoints
         altitude.isAcceptableOrUnknown(data['altitude']!, _altitudeMeta),
       );
     }
+    if (data.containsKey('is_lift')) {
+      context.handle(
+        _isLiftMeta,
+        isLift.isAcceptableOrUnknown(data['is_lift']!, _isLiftMeta),
+      );
+    }
     return context;
   }
 
@@ -1299,6 +1415,10 @@ class $TrackpointsTable extends Trackpoints
         DriftSqlType.double,
         data['${effectivePrefix}altitude'],
       ),
+      isLift: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_lift'],
+      )!,
     );
   }
 
@@ -1316,6 +1436,7 @@ class Trackpoint extends DataClass implements Insertable<Trackpoint> {
   final int timestamp;
   final double? speed;
   final double? altitude;
+  final bool isLift;
   const Trackpoint({
     required this.trackpointId,
     required this.rideId,
@@ -1324,6 +1445,7 @@ class Trackpoint extends DataClass implements Insertable<Trackpoint> {
     required this.timestamp,
     this.speed,
     this.altitude,
+    required this.isLift,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1339,6 +1461,7 @@ class Trackpoint extends DataClass implements Insertable<Trackpoint> {
     if (!nullToAbsent || altitude != null) {
       map['altitude'] = Variable<double>(altitude);
     }
+    map['is_lift'] = Variable<bool>(isLift);
     return map;
   }
 
@@ -1355,6 +1478,7 @@ class Trackpoint extends DataClass implements Insertable<Trackpoint> {
       altitude: altitude == null && nullToAbsent
           ? const Value.absent()
           : Value(altitude),
+      isLift: Value(isLift),
     );
   }
 
@@ -1371,6 +1495,7 @@ class Trackpoint extends DataClass implements Insertable<Trackpoint> {
       timestamp: serializer.fromJson<int>(json['timestamp']),
       speed: serializer.fromJson<double?>(json['speed']),
       altitude: serializer.fromJson<double?>(json['altitude']),
+      isLift: serializer.fromJson<bool>(json['isLift']),
     );
   }
   @override
@@ -1384,6 +1509,7 @@ class Trackpoint extends DataClass implements Insertable<Trackpoint> {
       'timestamp': serializer.toJson<int>(timestamp),
       'speed': serializer.toJson<double?>(speed),
       'altitude': serializer.toJson<double?>(altitude),
+      'isLift': serializer.toJson<bool>(isLift),
     };
   }
 
@@ -1395,6 +1521,7 @@ class Trackpoint extends DataClass implements Insertable<Trackpoint> {
     int? timestamp,
     Value<double?> speed = const Value.absent(),
     Value<double?> altitude = const Value.absent(),
+    bool? isLift,
   }) => Trackpoint(
     trackpointId: trackpointId ?? this.trackpointId,
     rideId: rideId ?? this.rideId,
@@ -1403,6 +1530,7 @@ class Trackpoint extends DataClass implements Insertable<Trackpoint> {
     timestamp: timestamp ?? this.timestamp,
     speed: speed.present ? speed.value : this.speed,
     altitude: altitude.present ? altitude.value : this.altitude,
+    isLift: isLift ?? this.isLift,
   );
   Trackpoint copyWithCompanion(TrackpointsCompanion data) {
     return Trackpoint(
@@ -1415,6 +1543,7 @@ class Trackpoint extends DataClass implements Insertable<Trackpoint> {
       timestamp: data.timestamp.present ? data.timestamp.value : this.timestamp,
       speed: data.speed.present ? data.speed.value : this.speed,
       altitude: data.altitude.present ? data.altitude.value : this.altitude,
+      isLift: data.isLift.present ? data.isLift.value : this.isLift,
     );
   }
 
@@ -1427,7 +1556,8 @@ class Trackpoint extends DataClass implements Insertable<Trackpoint> {
           ..write('longitude: $longitude, ')
           ..write('timestamp: $timestamp, ')
           ..write('speed: $speed, ')
-          ..write('altitude: $altitude')
+          ..write('altitude: $altitude, ')
+          ..write('isLift: $isLift')
           ..write(')'))
         .toString();
   }
@@ -1441,6 +1571,7 @@ class Trackpoint extends DataClass implements Insertable<Trackpoint> {
     timestamp,
     speed,
     altitude,
+    isLift,
   );
   @override
   bool operator ==(Object other) =>
@@ -1452,7 +1583,8 @@ class Trackpoint extends DataClass implements Insertable<Trackpoint> {
           other.longitude == this.longitude &&
           other.timestamp == this.timestamp &&
           other.speed == this.speed &&
-          other.altitude == this.altitude);
+          other.altitude == this.altitude &&
+          other.isLift == this.isLift);
 }
 
 class TrackpointsCompanion extends UpdateCompanion<Trackpoint> {
@@ -1463,6 +1595,7 @@ class TrackpointsCompanion extends UpdateCompanion<Trackpoint> {
   final Value<int> timestamp;
   final Value<double?> speed;
   final Value<double?> altitude;
+  final Value<bool> isLift;
   const TrackpointsCompanion({
     this.trackpointId = const Value.absent(),
     this.rideId = const Value.absent(),
@@ -1471,6 +1604,7 @@ class TrackpointsCompanion extends UpdateCompanion<Trackpoint> {
     this.timestamp = const Value.absent(),
     this.speed = const Value.absent(),
     this.altitude = const Value.absent(),
+    this.isLift = const Value.absent(),
   });
   TrackpointsCompanion.insert({
     this.trackpointId = const Value.absent(),
@@ -1480,6 +1614,7 @@ class TrackpointsCompanion extends UpdateCompanion<Trackpoint> {
     required int timestamp,
     this.speed = const Value.absent(),
     this.altitude = const Value.absent(),
+    this.isLift = const Value.absent(),
   }) : rideId = Value(rideId),
        latitude = Value(latitude),
        longitude = Value(longitude),
@@ -1492,6 +1627,7 @@ class TrackpointsCompanion extends UpdateCompanion<Trackpoint> {
     Expression<int>? timestamp,
     Expression<double>? speed,
     Expression<double>? altitude,
+    Expression<bool>? isLift,
   }) {
     return RawValuesInsertable({
       if (trackpointId != null) 'trackpoint_id': trackpointId,
@@ -1501,6 +1637,7 @@ class TrackpointsCompanion extends UpdateCompanion<Trackpoint> {
       if (timestamp != null) 'timestamp': timestamp,
       if (speed != null) 'speed': speed,
       if (altitude != null) 'altitude': altitude,
+      if (isLift != null) 'is_lift': isLift,
     });
   }
 
@@ -1512,6 +1649,7 @@ class TrackpointsCompanion extends UpdateCompanion<Trackpoint> {
     Value<int>? timestamp,
     Value<double?>? speed,
     Value<double?>? altitude,
+    Value<bool>? isLift,
   }) {
     return TrackpointsCompanion(
       trackpointId: trackpointId ?? this.trackpointId,
@@ -1521,6 +1659,7 @@ class TrackpointsCompanion extends UpdateCompanion<Trackpoint> {
       timestamp: timestamp ?? this.timestamp,
       speed: speed ?? this.speed,
       altitude: altitude ?? this.altitude,
+      isLift: isLift ?? this.isLift,
     );
   }
 
@@ -1548,6 +1687,9 @@ class TrackpointsCompanion extends UpdateCompanion<Trackpoint> {
     if (altitude.present) {
       map['altitude'] = Variable<double>(altitude.value);
     }
+    if (isLift.present) {
+      map['is_lift'] = Variable<bool>(isLift.value);
+    }
     return map;
   }
 
@@ -1560,7 +1702,8 @@ class TrackpointsCompanion extends UpdateCompanion<Trackpoint> {
           ..write('longitude: $longitude, ')
           ..write('timestamp: $timestamp, ')
           ..write('speed: $speed, ')
-          ..write('altitude: $altitude')
+          ..write('altitude: $altitude, ')
+          ..write('isLift: $isLift')
           ..write(')'))
         .toString();
   }
@@ -2597,6 +2740,8 @@ typedef $$RidesTableCreateCompanionBuilder =
       Value<int?> followRouteMs,
       Value<double?> ascentM,
       Value<double?> descentM,
+      Value<int?> liftMs,
+      Value<int?> liftCount,
     });
 typedef $$RidesTableUpdateCompanionBuilder =
     RidesCompanion Function({
@@ -2619,6 +2764,8 @@ typedef $$RidesTableUpdateCompanionBuilder =
       Value<int?> followRouteMs,
       Value<double?> ascentM,
       Value<double?> descentM,
+      Value<int?> liftMs,
+      Value<int?> liftCount,
     });
 
 final class $$RidesTableReferences
@@ -2774,6 +2921,16 @@ class $$RidesTableFilterComposer extends Composer<_$AppDatabase, $RidesTable> {
 
   ColumnFilters<double> get descentM => $composableBuilder(
     column: $table.descentM,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get liftMs => $composableBuilder(
+    column: $table.liftMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get liftCount => $composableBuilder(
+    column: $table.liftCount,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2950,6 +3107,16 @@ class $$RidesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get liftMs => $composableBuilder(
+    column: $table.liftMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get liftCount => $composableBuilder(
+    column: $table.liftCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$RidesTableOrderingComposer get followedRideId {
     final $$RidesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -3054,6 +3221,12 @@ class $$RidesTableAnnotationComposer
 
   GeneratedColumn<double> get descentM =>
       $composableBuilder(column: $table.descentM, builder: (column) => column);
+
+  GeneratedColumn<int> get liftMs =>
+      $composableBuilder(column: $table.liftMs, builder: (column) => column);
+
+  GeneratedColumn<int> get liftCount =>
+      $composableBuilder(column: $table.liftCount, builder: (column) => column);
 
   $$RidesTableAnnotationComposer get followedRideId {
     final $$RidesTableAnnotationComposer composer = $composerBuilder(
@@ -3180,6 +3353,8 @@ class $$RidesTableTableManager
                 Value<int?> followRouteMs = const Value.absent(),
                 Value<double?> ascentM = const Value.absent(),
                 Value<double?> descentM = const Value.absent(),
+                Value<int?> liftMs = const Value.absent(),
+                Value<int?> liftCount = const Value.absent(),
               }) => RidesCompanion(
                 rideId: rideId,
                 description: description,
@@ -3200,6 +3375,8 @@ class $$RidesTableTableManager
                 followRouteMs: followRouteMs,
                 ascentM: ascentM,
                 descentM: descentM,
+                liftMs: liftMs,
+                liftCount: liftCount,
               ),
           createCompanionCallback:
               ({
@@ -3222,6 +3399,8 @@ class $$RidesTableTableManager
                 Value<int?> followRouteMs = const Value.absent(),
                 Value<double?> ascentM = const Value.absent(),
                 Value<double?> descentM = const Value.absent(),
+                Value<int?> liftMs = const Value.absent(),
+                Value<int?> liftCount = const Value.absent(),
               }) => RidesCompanion.insert(
                 rideId: rideId,
                 description: description,
@@ -3242,6 +3421,8 @@ class $$RidesTableTableManager
                 followRouteMs: followRouteMs,
                 ascentM: ascentM,
                 descentM: descentM,
+                liftMs: liftMs,
+                liftCount: liftCount,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -3372,6 +3553,7 @@ typedef $$TrackpointsTableCreateCompanionBuilder =
       required int timestamp,
       Value<double?> speed,
       Value<double?> altitude,
+      Value<bool> isLift,
     });
 typedef $$TrackpointsTableUpdateCompanionBuilder =
     TrackpointsCompanion Function({
@@ -3382,6 +3564,7 @@ typedef $$TrackpointsTableUpdateCompanionBuilder =
       Value<int> timestamp,
       Value<double?> speed,
       Value<double?> altitude,
+      Value<bool> isLift,
     });
 
 final class $$TrackpointsTableReferences
@@ -3442,6 +3625,11 @@ class $$TrackpointsTableFilterComposer
 
   ColumnFilters<double> get altitude => $composableBuilder(
     column: $table.altitude,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isLift => $composableBuilder(
+    column: $table.isLift,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3508,6 +3696,11 @@ class $$TrackpointsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isLift => $composableBuilder(
+    column: $table.isLift,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$RidesTableOrderingComposer get rideId {
     final $$RidesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -3560,6 +3753,9 @@ class $$TrackpointsTableAnnotationComposer
 
   GeneratedColumn<double> get altitude =>
       $composableBuilder(column: $table.altitude, builder: (column) => column);
+
+  GeneratedColumn<bool> get isLift =>
+      $composableBuilder(column: $table.isLift, builder: (column) => column);
 
   $$RidesTableAnnotationComposer get rideId {
     final $$RidesTableAnnotationComposer composer = $composerBuilder(
@@ -3620,6 +3816,7 @@ class $$TrackpointsTableTableManager
                 Value<int> timestamp = const Value.absent(),
                 Value<double?> speed = const Value.absent(),
                 Value<double?> altitude = const Value.absent(),
+                Value<bool> isLift = const Value.absent(),
               }) => TrackpointsCompanion(
                 trackpointId: trackpointId,
                 rideId: rideId,
@@ -3628,6 +3825,7 @@ class $$TrackpointsTableTableManager
                 timestamp: timestamp,
                 speed: speed,
                 altitude: altitude,
+                isLift: isLift,
               ),
           createCompanionCallback:
               ({
@@ -3638,6 +3836,7 @@ class $$TrackpointsTableTableManager
                 required int timestamp,
                 Value<double?> speed = const Value.absent(),
                 Value<double?> altitude = const Value.absent(),
+                Value<bool> isLift = const Value.absent(),
               }) => TrackpointsCompanion.insert(
                 trackpointId: trackpointId,
                 rideId: rideId,
@@ -3646,6 +3845,7 @@ class $$TrackpointsTableTableManager
                 timestamp: timestamp,
                 speed: speed,
                 altitude: altitude,
+                isLift: isLift,
               ),
           withReferenceMapper: (p0) => p0
               .map(

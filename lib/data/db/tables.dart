@@ -57,6 +57,12 @@ class Rides extends Table {
   // and on every ride recorded before schema v6.
   RealColumn get ascentM => real().named('ascent_m').nullable()();
   RealColumn get descentM => real().named('descent_m').nullable()();
+
+  // Time on lifts and number of lifts of a ski or snowboard ride (#196),
+  // written once at finalization like the stats above. Null on a ride without
+  // lift detection and on every ride recorded before schema v11.
+  IntColumn get liftMs => integer().named('lift_ms').nullable()();
+  IntColumn get liftCount => integer().named('lift_count').nullable()();
 }
 
 /// Mirrors the original Room `trackpoints` table (entity `Trackpoint`).
@@ -74,6 +80,11 @@ class Trackpoints extends Table {
 
   // Recorded altitude in metres (#97); null when the platform gave no valid one.
   RealColumn get altitude => real().nullable()();
+
+  // Whether the point was recorded on a lift (#196); false on every other
+  // point and on every point recorded before schema v11.
+  BoolColumn get isLift =>
+      boolean().named('is_lift').withDefault(const Constant(false))();
 }
 
 /// The simplified route of one ride for the History map overview (#96,

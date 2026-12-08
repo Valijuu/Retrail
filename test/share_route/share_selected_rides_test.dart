@@ -28,6 +28,7 @@ class _Points extends TrackpointRepository {
     return Stream.value([
       for (var i = 0; i < (byRide[rideId] ?? 0); i++)
         Trackpoint(
+          isLift: false,
           trackpointId: i,
           rideId: rideId,
           latitude: 48 + i * 1e-4,

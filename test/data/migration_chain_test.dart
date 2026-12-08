@@ -105,5 +105,9 @@ void main() {
     // v10: the saved routes table exists.
     final saved = await db.customSelect('SELECT * FROM saved_routes').get();
     expect(saved, isEmpty);
+    // v11: no lift data on an old ride and none of its points is a lift (#196).
+    expect(ride.liftMs, isNull);
+    expect(ride.liftCount, isNull);
+    expect(points.map((p) => p.isLift), everyElement(isFalse));
   });
 }

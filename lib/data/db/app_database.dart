@@ -26,7 +26,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.memory() : super(NativeDatabase.memory());
 
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -91,12 +91,40 @@ class AppDatabase extends _$AppDatabase {
         // v10: routes other riders shared and this rider saved (#169).
         await m.createTable(savedRoutes);
       }
+      if (from < 11) {
+        // v11: lift detection on ski and snowboard rides (#196). Fixed SQL, so
+        // the step only uses the columns of its own version (#139); a column
+        // that already exists is left alone.
+        if (!await _hasColumn('trackpoints', 'is_lift')) {
+          await customStatement(
+            'ALTER TABLE trackpoints ADD COLUMN is_lift INTEGER NOT NULL '
+            'DEFAULT 0 CHECK (is_lift IN (0, 1))',
+          );
+        }
+        if (!await _hasColumn('rides', 'lift_ms')) {
+          await customStatement('ALTER TABLE rides ADD COLUMN lift_ms INTEGER');
+        }
+        if (!await _hasColumn('rides', 'lift_count')) {
+          await customStatement(
+            'ALTER TABLE rides ADD COLUMN lift_count INTEGER',
+          );
+        }
+      }
     },
     beforeOpen: (details) async {
       // Required for the trackpoints → rides ON DELETE CASCADE to fire.
       await customStatement('PRAGMA foreign_keys = ON');
     },
   );
+
+  // Whether [table] has [column]; both are fixed names, the query binds them.
+  Future<bool> _hasColumn(String table, String column) async {
+    final rows = await customSelect(
+      'SELECT 1 FROM pragma_table_info(?) WHERE name = ?',
+      variables: [Variable.withString(table), Variable.withString(column)],
+    ).get();
+    return rows.isNotEmpty;
+  }
 }
 
 /// Computes and stores [RideStats] + [hasRoute] for every existing ride,
@@ -131,6 +159,7 @@ Future<void> _backfillStatsAndRoute(AppDatabase db) async {
       trackpoints: [
         for (final p in points)
           Trackpoint(
+            isLift: false,
             trackpointId: p.read<int>('trackpoint_id'),
             rideId: rideId,
             latitude: p.read<double>('latitude'),

@@ -31,6 +31,7 @@ Ride _ride({String? description = 'Morning roll', String? typ = 'LONGBOARD'}) =>
 List<Trackpoint> _points(int n) => [
   for (var i = 0; i < n; i++)
     Trackpoint(
+      isLift: false,
       trackpointId: i,
       rideId: 7,
       latitude: 48 + i * 1e-5,

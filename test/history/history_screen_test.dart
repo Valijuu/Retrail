@@ -137,6 +137,7 @@ class GatedTrackpointRepository extends FakeTrackpointRepository {
 }
 
 Trackpoint _tp(int rideId, double lat, double lng) => Trackpoint(
+  isLift: false,
   trackpointId: 0,
   rideId: rideId,
   latitude: lat,
