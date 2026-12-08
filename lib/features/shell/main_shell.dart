@@ -8,7 +8,11 @@ import '../history/history_screen.dart';
 import '../history_map/history_map_providers.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../domain/activity_type.dart';
 import '../history/history_filter.dart';
+import '../history_map/map_activities.dart';
+import '../history_map/map_default_activity.dart';
+import '../home/home_providers.dart' show lastActivityTypeProvider;
 import '../stats/stats_providers.dart';
 import 'history_request.dart';
 import 'routes.dart';
@@ -105,6 +109,9 @@ class _MainShellState extends ConsumerState<MainShell> {
   /// True while History shows a filter that came from the statistics (#198).
   bool _filterFromStats = false;
 
+  /// The map's activity selection before the statistics narrowed it.
+  Set<ActivityType>? _mapActivitiesBefore;
+
   /// Back from such a History: reset the filter, land on Home and open the
   /// statistics again where the rider left them.
   void _reopenStats() {
@@ -112,8 +119,12 @@ class _MainShellState extends ConsumerState<MainShell> {
     _tabHistory
       ..clear()
       ..add(0);
-    _controller.jumpToPage(0);
     context.go(AppRoutes.stats);
+    // Home only after the statistics have faded in over History; moving first
+    // flashed Home for a moment.
+    Future.delayed(routeFadeDuration, () {
+      if (mounted) _controller.jumpToPage(0);
+    });
   }
 
   /// The filter set from the statistics is temporary: it goes with the rider
@@ -122,6 +133,7 @@ class _MainShellState extends ConsumerState<MainShell> {
     if (!_filterFromStats) return;
     _filterFromStats = false;
     ref.read(historyFilterProvider.notifier).replace(const HistoryFilter());
+    ref.read(mapActivitiesProvider.notifier).set(_mapActivitiesBefore);
   }
 
   void _goToTab(int index) {
@@ -175,7 +187,16 @@ class _MainShellState extends ConsumerState<MainShell> {
     final colors = context.colors;
     ref.listen(historyFilterRequestProvider, (_, request) {
       if (request == null) return;
+      if (!_filterFromStats) {
+        _mapActivitiesBefore = ref.read(mapActivitiesProvider);
+      }
       _filterFromStats = true;
+      // The map keeps its own activity choice; give it the same types, and
+      // keep its start-up default from overriding them.
+      ref.read(mapActivitiesProvider.notifier).set(request.activities);
+      ref
+          .read(mapDefaultAppliedProvider.notifier)
+          .set(ref.read(lastActivityTypeProvider).value);
       ref.read(historyFilterProvider.notifier).replace(request);
       ref.read(historyMapControllerProvider).setView(HistoryView.list);
       ref.read(historyFilterRequestProvider.notifier).clear();

@@ -27,6 +27,10 @@ Must:
   Tapping a ride on Home switches to History and scrolls to that ride.
   The History link of @Stats returns to the shell, selects the History tab in the list view and hands the filter
     over as one request (#198).
+  The request narrows the activities of the History map to the same types, so List and Map show the same rides;
+    the map's earlier selection comes back when the filter is dropped.
+  Back from such a History opens @Stats without showing Home first: the statistics fade in over History and the
+    shell moves to Home only after that.
   A History filter that came from @Stats is temporary: when the rider leaves History (Back or another tab) it is
     reset to the default. Back from such a History lands on Home with @Stats open again on the period and selection
     it was left on; a tab tap goes to that tab and does not reopen @Stats.

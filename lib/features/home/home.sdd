@@ -15,8 +15,8 @@ References:
 Must:
   The hero card shows the current week of the default group of @ActivityGroup (the group of the newest ride):
     km for Wheels, descent metres for Snow, with a Monday to Sunday mini bar chart from the same buckets as @Stats.
-    The selection is always named on the card: its icon, its name (the single sport such as "Ski" or "Longboard",
-    else "Wheels" or "Snow", with "this week") and the unit on the number (`km` or `m ↓`). Under the bars each
+    The selection is always named on the card: its icon (the glyph of a single sport, else the group icon), its
+    name (the single sport such as "Ski" or "Longboard", else "Skate" or "Snow", with "this week") and the unit on the number (`km` or `m ↓`). Under the bars each
     one carries its weekday (`Mo` to `So`), so a week without rides does not read as bare lines. A tap opens @Stats on that week and group. Day, year and the stat row live
     there; `home_stats_period` is gone (#198).
   Recent rides are the two newest; favourites the two most recently favourited.

@@ -24,14 +24,17 @@ Must:
   Opening always shows Week, the current week and the default selection; the choices live only as long as the
     screen. Nothing is stored.
   A segmented switch at the top selects Week, Month, Year or All (German W, M, J, Gesamt).
-  Arrows page one period; a disabled arrow stays visible but dimmed. Tapping the title opens a calendar-style
-    picker for the kind, in one sheet: Week a month calendar where a tapped day selects its week, Month a grid of
-    the twelve months with the year paged by arrows, Year a grid of years. Days, months and years outside the
-    range of @StatsPeriod are dimmed and not tappable; the shown period is marked. In All neither arrows nor
-    picker are shown.
-  Below the switch an activity chip names the selection ("Longboard", "Wheels (all)", "Snow (all)") and opens a
-    sheet of the options of @ActivityGroup. The sheet has two headed sections, Wheels and Snow, each with "All"
+  Arrows page one period; a disabled arrow stays visible but dimmed. Tapping the title opens a picker for the
+    kind in a tall sheet that scrolls vertically, like the Nike Run Club calendar: Week a list of month calendars
+    where a tapped day selects its week, Month a list of years each with its twelve months, Year a grid of years.
+    The newest period is at the bottom and the list opens on the shown period; older ones are reached by scrolling
+    up. Days and months outside the range of @StatsPeriod are dimmed and not tappable; the shown period is
+    marked. In All neither arrows nor picker are shown.
+  Below the switch an activity chip names the selection ("Longboard", "Skate (all)", "Snow (all)") and opens a
+    sheet of the options of @ActivityGroup. The sheet has two headed sections, Skate and Snow, each with "All"
     first and then every type of the group, the chosen one ticked. The chip is hidden with no ride at all.
+  Icons never repeat: a group (all of Skate, all of Snow) has its own icon, a tyre and a snowflake; a single
+    type shows its own glyph, on the chip, before the big number and on Home.
   The big number is kilometres for Wheels and descent metres for Snow, with its unit and the group's icon; a
     label says which. Under it the stat row shows rides, Ø speed and duration, Snow also kilometres. Durations of
     `100` h or more show whole hours; the big number has no decimals from `100` on and uses the locale's grouping.
@@ -49,7 +52,7 @@ Must:
     link are hidden.
   Chart and number are readable by screen readers: the chart announces period, total and best bucket (not when
     the total is `0`); every bar is a semantics node with label and value.
-  "Show in History" hands one request to the shell: the whole History filter is replaced by the period's date range
+  "Show in History" hands one request to the shell (it also narrows the History map, @Shell): the whole History filter is replaced by the period's date range
     and the selection's activity types, sort by date, list view. It also hands over the period and selection
     shown, so that Back from History reopens this screen exactly there (@Shell).
   Colours and shapes come from the theme; light and dark mode both work. All texts come from the ARB files in
@@ -93,6 +96,7 @@ Tasks:
   [x] #198 Device check in light and dark mode (Pixel, demo rides).
   [x] #198 Findings of the second device check: sectioned activity sheet with all types, calendar picker, weekday
     labels and sport name on Home, Back from History reopens the statistics, the History filter resets.
+  [x] #198 Third device check: own icons for groups, vertical picker, same filter on the History map, no Home flash.
 
 Done when:
   Every scenario passes as a widget or provider test, every Must is covered, `flutter test` passes,

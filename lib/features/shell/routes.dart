@@ -1,4 +1,7 @@
 /// App route paths, mirroring the original `NavigationItem` set.
+/// How long a route fades in or out.
+const routeFadeDuration = Duration(milliseconds: 180);
+
 abstract final class AppRoutes {
   static const splash = '/splash';
   static const init = '/init';

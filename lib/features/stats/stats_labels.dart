@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart' show IconData, Icons;
+import 'package:flutter/material.dart' show Color, Icon, IconData, Icons;
+import 'package:flutter/widgets.dart' show Widget;
 import 'package:intl/intl.dart';
 
 import '../../domain/activity_group.dart';
@@ -76,8 +77,16 @@ String groupName(ActivityGroup group, AppLocalizations l10n) =>
     ? l10n.statsSectionWheels
     : l10n.statsSectionSnow;
 
+/// The icon of a whole group. A single type has its own glyph, so no icon
+/// repeats (#198).
 IconData groupIcon(ActivityGroup group) =>
-    group == ActivityGroup.snow ? Icons.downhill_skiing : Icons.skateboarding;
+    group == ActivityGroup.snow ? Icons.ac_unit : Icons.tire_repair;
+
+/// The icon of a selection: the glyph of a single type, else its group's icon.
+Widget selectionIcon(ActivitySelection s, {double size = 24, Color? color}) =>
+    s.type != null
+    ? s.type!.glyph(size: size, color: color)
+    : Icon(groupIcon(s.group), size: size, color: color);
 
 /// What Home calls the selection: the single sport, else its group.
 String selectionShortName(ActivitySelection s, AppLocalizations l10n) =>

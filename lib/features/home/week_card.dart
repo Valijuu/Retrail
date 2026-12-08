@@ -62,11 +62,12 @@ class WeekCard extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          Icon(
-                            snow ? Icons.downhill_skiing : Icons.skateboarding,
-                            size: 18,
-                            color: ink,
-                          ),
+                          if (model != null)
+                            selectionIcon(
+                              model!.selection,
+                              size: 18,
+                              color: ink,
+                            ),
                           const SizedBox(width: 6),
                           Flexible(
                             child: Text(

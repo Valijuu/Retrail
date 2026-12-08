@@ -34,7 +34,7 @@ void main() {
     for (final day in ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']) {
       expect(find.text(day), findsOneWidget);
     }
-    expect(find.text('Rollsport · diese Woche'), findsOneWidget);
+    expect(find.text('Skate · diese Woche'), findsOneWidget);
   });
 
   testWidgets('the card names the single sport of the newest ride', (

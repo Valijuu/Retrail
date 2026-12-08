@@ -94,8 +94,8 @@ English is the default and should read naturally (not a literal back-translation
 |---|---|
 | Statistics | Statistik |
 | W / M / Y / All | W / M / J / Gesamt |
-| Wheels (all) / Snow (all) | Rollsport (alle) / Snow (alle) |
+| Skate (all) / Snow (all) | Skate (alle) / Snow (alle) |
 | Descent | Abfahrt |
 | Show in History | Im Verlauf ansehen |
 | Rides without elevation | Fahrten ohne Höhendaten |
-| Skate · this week (Home card) | Skate · diese Woche (the card names the activity, the chip names the group: Rollsport) |
+| Skate · this week (Home card) | Skate · diese Woche (the card names the single sport when there is one, else the group) |

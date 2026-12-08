@@ -132,7 +132,7 @@ class _StatsBody extends ConsumerWidget {
           Align(
             alignment: Alignment.centerLeft,
             child: ActionChip(
-              avatar: Icon(groupIcon(group), size: 18),
+              avatar: selectionIcon(model.selection, size: 18),
               label: Text(selectionLabel(model.selection, l10n)),
               onPressed: () async {
                 final picked = await pickStatsActivity(
@@ -151,7 +151,7 @@ class _StatsBody extends ConsumerWidget {
         ),
         Row(
           children: [
-            Icon(groupIcon(group), size: 32, color: colors.primary),
+            selectionIcon(model.selection, size: 32, color: colors.primary),
             const SizedBox(width: 8),
             Flexible(
               child: Text(

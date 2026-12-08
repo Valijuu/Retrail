@@ -17,7 +17,9 @@ import 'package:retrail/features/active_ride/active_ride_providers.dart';
 import 'package:retrail/features/history/history_items.dart';
 import 'package:retrail/features/history/history_ride_card.dart';
 import 'package:retrail/features/home/top_header.dart';
+import 'package:retrail/domain/activity_type.dart';
 import 'package:retrail/features/history/history_filter.dart';
+import 'package:retrail/features/history_map/map_activities.dart';
 import 'package:retrail/features/history/history_providers.dart';
 import 'package:retrail/features/shell/history_request.dart';
 import 'package:retrail/features/shell/main_shell.dart';
@@ -90,16 +92,23 @@ void main() {
     );
     container
         .read(historyFilterRequestProvider.notifier)
-        .request(const HistoryFilter(range: (1000, 2000)));
+        .request(
+          const HistoryFilter(
+            range: (1000, 2000),
+            activities: {ActivityType.ski},
+          ),
+        );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(container.read(historyFilterProvider).range, (1000, 2000));
+    expect(container.read(mapActivitiesProvider), {ActivityType.ski});
 
     await tester.tap(find.text('Home'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
     expect(container.read(historyFilterProvider), const HistoryFilter());
+    expect(container.read(mapActivitiesProvider), isNull);
   });
 
   testWidgets('a filter the rider set in History stays when leaving it', (

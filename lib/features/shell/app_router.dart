@@ -106,8 +106,8 @@ CustomTransitionPage<void> _fade(Widget child, GoRouterState state) =>
     CustomTransitionPage<void>(
       key: state.pageKey,
       child: child,
-      transitionDuration: const Duration(milliseconds: 180),
-      reverseTransitionDuration: const Duration(milliseconds: 180),
+      transitionDuration: routeFadeDuration,
+      reverseTransitionDuration: routeFadeDuration,
       transitionsBuilder: (context, animation, secondary, child) =>
           FadeTransition(opacity: animation, child: child),
     );

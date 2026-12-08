@@ -95,7 +95,7 @@ void main() {
     await _pump(tester, [_ride(DateTime(2026, 12, 8, 10))]);
     await tester.tap(find.byType(ActionChip));
     await tester.pumpAndSettle();
-    expect(find.text('Wheels'), findsOneWidget);
+    expect(find.text('Skate'), findsOneWidget);
     expect(find.text('Snow'), findsOneWidget);
     expect(
       find.descendant(of: find.byType(BottomSheet), matching: find.text('All')),
@@ -107,34 +107,34 @@ void main() {
     expect(find.text('0.0 km'), findsWidgets);
   });
 
-  testWidgets('the calendar picks the week of a tapped day', (tester) async {
+  testWidgets('the calendar scrolls up to an earlier week and picks it', (
+    tester,
+  ) async {
     await _pump(tester, [
       _ride(DateTime(2026, 11, 18, 10)),
       _ride(DateTime(2026, 12, 8, 10), id: 2),
     ]);
     await tester.tap(find.text('Dec 7 – Dec 13, 2026'));
     await tester.pumpAndSettle();
-    await tester.tap(
-      find.descendant(
-        of: find.byType(BottomSheet),
-        matching: find.byTooltip('Previous period'),
-      ),
-    );
+    expect(find.text('December 2026'), findsOneWidget);
+    await tester.drag(find.byType(ListView).last, const Offset(0, 500));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('19').first);
+    expect(find.text('November 2026'), findsOneWidget);
+    await tester.tap(find.text('19').last);
     await tester.pumpAndSettle();
     expect(find.text('Nov 16 – Nov 22, 2026'), findsOneWidget);
   });
 
-  testWidgets('the month grid dims months outside the rides', (tester) async {
+  testWidgets('the month list dims months outside the rides', (tester) async {
     await _pump(tester, [_ride(DateTime(2026, 10, 8, 10))]);
     await tester.tap(find.text('M'));
     await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.text('December 2026'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Jan'));
+    expect(find.text('2026'), findsOneWidget);
+    await tester.tap(find.text('Sep'));
     await tester.pumpAndSettle();
-    expect(find.text('December 2026'), findsOneWidget); // Jan is not tappable
+    expect(find.text('2026'), findsOneWidget); // Sep is before the first ride
     await tester.tap(find.text('Oct'));
     await tester.pumpAndSettle();
     expect(find.text('October 2026'), findsOneWidget);

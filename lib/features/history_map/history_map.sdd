@@ -29,6 +29,8 @@ Can modify:
   /lib/features/history/route_group_providers.dart
 
 Must:
+  A request from @Stats sets the map's activities to its types, so that the map shows what the list shows; the
+    selection before it is restored when that filter is dropped (@Shell).
   A History card's 3-dot menu has "Show on map": the map view opens, the ride is selected with its card and the camera
     frames it. If the filters, the map's activity selection or the area pin hide it, they are reset; a ride that still
     does not appear after that (it has no drawable route) gets the hint that it cannot be shown (#151).
