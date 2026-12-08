@@ -170,9 +170,13 @@ class LiveMapLayers {
   Future<void> addRoute(
     List<RoutePoint> points, {
     RouteTrack? reference,
+    String? routeGeoJson,
   }) async {
     await style.addSource(
-      GeoJsonSource(id: 'route', data: routeLineGeoJson(points)),
+      GeoJsonSource(
+        id: 'route',
+        data: routeGeoJson ?? routeLineGeoJson(points),
+      ),
     );
     if (superseded()) return;
     await style.addLayer(
@@ -226,20 +230,21 @@ class LiveMapLayers {
     );
   }
 
-  /// The lift stretches of a ski or snowboard ride (#196), above the route:
-  /// a halo-coloured line hides the blue, a thin dashed grey line shows the
-  /// lift, so a lift reads muted next to the runs. Below the arrowheads.
+  /// The lift stretches of a ski or snowboard ride (#196): a thin dashed grey
+  /// line BELOW the runs, so where a run crosses a lift the run stays whole and
+  /// the lift passes under it, and without arrowheads: only runs have a
+  /// direction to read.
   Future<void> addLifts(String liftLines) async {
     await style.addSource(GeoJsonSource(id: 'route-lifts', data: liftLines));
     if (superseded()) return;
     await style.addLayer(
       LineStyleLayer(
-        id: 'route-lifts-cover',
+        id: 'route-lifts-halo',
         sourceId: 'route-lifts',
         layout: _lineLayout,
-        paint: {'line-color': halo, 'line-width': 5.0},
+        paint: {'line-color': halo, 'line-width': 4.5, 'line-opacity': 0.8},
       ),
-      belowLayerId: 'route-arrows',
+      belowLayerId: 'route-halo',
     );
     if (superseded()) return;
     await style.addLayer(
@@ -249,11 +254,11 @@ class LiveMapLayers {
         layout: const {'line-cap': 'butt', 'line-join': 'round'},
         paint: {
           'line-color': liftGrey,
-          'line-width': 3.0,
-          'line-dasharray': const [2.0, 1.5],
+          'line-width': 2.5,
+          'line-dasharray': const [2.0, 2.0],
         },
       ),
-      belowLayerId: 'route-arrows',
+      belowLayerId: 'route-halo',
     );
   }
 

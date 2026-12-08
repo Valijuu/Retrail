@@ -40,8 +40,10 @@ References:
   /docs/decisions/0004-lift-detection.md
 
 Must:
-  On the ride detail map, a ride's line is drawn in stretches of equal lift flag: lift stretches muted and dashed,
-    runs as before. A ride without lift points looks as it did (#196). The live map and the History thumbnails
+  On the ride detail map, a ride with lifts draws its runs as the route line (halo, blue, direction arrowheads)
+    and its lifts as a thin dashed grey line BELOW the runs, without arrowheads, so a run stays whole where it
+    crosses a lift and only runs show a direction. A run and the lift next to it meet without a gap. A ride
+    without lift points looks as it did (#196). The live map and the History thumbnails
     draw the line as before (#199).
   The live map is native MapLibre with the bundled Retrail Light or Retrail Dark style, handed over as an
     asset path, never as a JSON string.

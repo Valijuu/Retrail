@@ -213,30 +213,49 @@ void main() {
               as Map<String, dynamic>;
       final lines = (f['geometry'] as Map)['coordinates'] as List;
       expect(lines, hasLength(2));
-      expect((lines[0] as List).first, [11.0, 47.001]);
-      expect(lines[0] as List, hasLength(3));
-      expect(lines[1] as List, hasLength(2));
+      // Each stretch reaches one point into the run on either side.
+      expect((lines[0] as List).first, [11.0, 47.0]);
+      expect(lines[0] as List, hasLength(5));
+      expect(lines[1] as List, hasLength(4));
     });
 
     test('flags that do not match the points give the empty document', () {
       expect(liftLinesGeoJson(pts, const [true, true]), emptyGeoJson);
     });
 
-    test('no lift, or a lift of one point, gives the empty document', () {
+    test('no lift gives the empty document', () {
       expect(liftLinesGeoJson(pts, List.filled(8, false)), emptyGeoJson);
-      expect(
-        liftLinesGeoJson(pts, [
-          false,
-          true,
-          false,
-          false,
-          false,
-          false,
-          false,
-          false,
-        ]),
-        emptyGeoJson,
-      );
+    });
+  });
+
+  group('runLinesGeoJson (#196)', () {
+    final pts = [
+      for (var i = 0; i < 8; i++) (lat: 47.0 + i * 0.001, lng: 11.0),
+    ];
+
+    test('the runs between the lifts, each reaching into its lift', () {
+      final f =
+          jsonDecode(
+                runLinesGeoJson(pts, [
+                  false,
+                  false,
+                  true,
+                  true,
+                  false,
+                  false,
+                  false,
+                  false,
+                ]),
+              )
+              as Map<String, dynamic>;
+      final lines = (f['geometry'] as Map)['coordinates'] as List;
+      expect(lines, hasLength(2));
+      expect(lines[0] as List, hasLength(3));
+      expect(lines[1] as List, hasLength(5));
+    });
+
+    test('flags that do not match give the plain route', () {
+      expect(runLinesGeoJson(pts, const [true]), routeLineGeoJson(pts));
     });
   });
 }

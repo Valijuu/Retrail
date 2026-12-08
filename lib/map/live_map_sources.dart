@@ -62,8 +62,13 @@ class LiveMapSources {
     _drawnReferenceMarkers = null;
   }
 
+  /// Whether this style load created the `route-lifts` source (#196): an
+  /// update may only touch a source that exists.
+  bool liftsDrawn = false;
+
   /// Forgets what the (now dead or replaced) style's sources held.
   void reset() {
+    liftsDrawn = false;
     _pushedPoints = null;
     detachReference();
   }
@@ -75,9 +80,24 @@ class LiveMapSources {
     required List<RoutePoint> points,
     required RoutePoint? current,
     required bool fitBounds,
+    List<bool>? liftFlags,
   }) {
     if (fitBounds) {
-      style()?.updateGeoJsonSource(id: 'route', data: routeLineGeoJson(points));
+      // A ride with lifts keeps its runs in `route` and its lifts in
+      // `route-lifts` (#196); a plain push would draw the lifts as runs.
+      final lifts = liftsDrawn && liftFlags != null && liftFlags.contains(true);
+      style()?.updateGeoJsonSource(
+        id: 'route',
+        data: lifts
+            ? runLinesGeoJson(points, liftFlags)
+            : routeLineGeoJson(points),
+      );
+      if (lifts) {
+        style()?.updateGeoJsonSource(
+          id: 'route-lifts',
+          data: liftLinesGeoJson(points, liftFlags),
+        );
+      }
       return;
     }
     final split = splitRouteTail(points, current);

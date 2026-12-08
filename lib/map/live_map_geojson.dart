@@ -29,24 +29,50 @@ String routeLineGeoJson(List<RoutePoint> points) {
   });
 }
 
-/// GeoJSON for the lift stretches of a ride (#196): one line per run of
-/// consecutive points flagged in [isLift] (one flag per point of [points]),
-/// drawn muted and dashed over the route; the empty document without any.
-String liftLinesGeoJson(List<RoutePoint> points, List<bool> isLift) {
-  if (isLift.length != points.length) return emptyGeoJson;
+/// The stretches of [points] whose [isLift] flag equals [lift] (one flag per
+/// point). Each stretch takes one neighbour point on either side, so a run and
+/// the lift next to it meet without a gap.
+List<List<RoutePoint>> _stretches(
+  List<RoutePoint> points,
+  List<bool> isLift, {
+  required bool lift,
+}) {
   final stretches = <List<RoutePoint>>[];
-  List<RoutePoint>? current;
-  for (var i = 0; i < points.length; i++) {
-    if (isLift[i]) {
-      (current ??= []).add(points[i]);
-    } else if (current != null) {
-      stretches.add(current);
-      current = null;
+  var i = 0;
+  while (i < points.length) {
+    if (isLift[i] != lift) {
+      i++;
+      continue;
     }
+    var end = i;
+    while (end + 1 < points.length && isLift[end + 1] == lift) {
+      end++;
+    }
+    stretches.add(
+      points.sublist(
+        i > 0 ? i - 1 : i,
+        end + 1 < points.length ? end + 2 : end + 1,
+      ),
+    );
+    i = end + 1;
   }
-  if (current != null) stretches.add(current);
-  return _multiLineGeoJson(stretches);
+  return stretches;
 }
+
+/// GeoJSON for the lift stretches of a ride (#196): one line per run of
+/// consecutive lift points, drawn thin, muted and dashed below the runs; the
+/// empty document without any, or when [isLift] does not match [points].
+String liftLinesGeoJson(List<RoutePoint> points, List<bool> isLift) =>
+    isLift.length != points.length
+    ? emptyGeoJson
+    : _multiLineGeoJson(_stretches(points, isLift, lift: true));
+
+/// GeoJSON for the runs of a ride with lifts (#196): the stretches between
+/// the lifts, so the route line and its arrowheads are drawn on runs only.
+String runLinesGeoJson(List<RoutePoint> points, List<bool> isLift) =>
+    isLift.length != points.length
+    ? routeLineGeoJson(points)
+    : _multiLineGeoJson(_stretches(points, isLift, lift: false));
 
 /// Opacity of the reference route being followed (Spec 17): clearly behind
 /// the live line, still readable on both basemaps.

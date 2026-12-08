@@ -8,7 +8,7 @@ import '../domain/heading.dart' show HeadingState, nextHeading;
 import '../domain/route_markers.dart';
 import '../domain/route_progress.dart' show RouteTrack;
 import '../l10n/app_localizations.dart';
-import 'live_map_geojson.dart' show liftLinesGeoJson;
+import 'live_map_geojson.dart' show liftLinesGeoJson, runLinesGeoJson;
 import 'live_map_layers.dart';
 import 'live_map_sources.dart';
 import 'map_language.dart';
@@ -33,6 +33,7 @@ export 'live_map_geojson.dart'
         referencePushTarget,
         liftLinesGeoJson,
         referenceUpdateGeoJson,
+        runLinesGeoJson,
         routeLineGeoJson;
 export 'live_map_layers.dart'
     show
@@ -295,6 +296,7 @@ class _LiveMapState extends State<LiveMap> with SingleTickerProviderStateMixin {
     points: widget.points,
     current: widget.current,
     fitBounds: widget.fitBounds,
+    liftFlags: widget.liftFlags,
   );
 
   void _pushReference() =>
@@ -463,12 +465,20 @@ class _LiveMapState extends State<LiveMap> with SingleTickerProviderStateMixin {
       if (superseded()) return;
       _sources.referenceDrawn(reference);
     }
-    await layers.addRoute(widget.points, reference: reference);
-    if (superseded()) return;
+    // On a ride with lifts the route line holds the runs only; the lifts are a
+    // thin dashed line below it (#196).
     final liftFlags = widget.liftFlags;
-    if (liftFlags != null && liftFlags.contains(true)) {
+    final hasLifts = liftFlags != null && liftFlags.contains(true);
+    await layers.addRoute(
+      widget.points,
+      reference: reference,
+      routeGeoJson: hasLifts ? runLinesGeoJson(widget.points, liftFlags) : null,
+    );
+    if (superseded()) return;
+    if (hasLifts) {
       await layers.addLifts(liftLinesGeoJson(widget.points, liftFlags));
       if (superseded()) return;
+      _sources.liftsDrawn = true;
     }
     if (!widget.fitBounds) {
       await layers.addTail();
