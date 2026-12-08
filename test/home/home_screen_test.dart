@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:retrail/data/db/app_database.dart' show Ride;
+import '../domain/domain_test_helpers.dart' show buildRide;
 import 'package:retrail/app.dart';
 import 'package:retrail/core/connectivity/connectivity_providers.dart';
 import 'package:retrail/data/repositories/data_providers.dart';
 import 'package:retrail/domain/activity_type.dart';
-import 'package:retrail/domain/stats_aggregation.dart';
 import 'package:retrail/features/follow/route_follow_providers.dart';
 import 'package:retrail/features/home/recent_ride_ui.dart';
 import 'package:retrail/tracking/location_permission.dart';
@@ -21,6 +22,21 @@ Future<void> _settle(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 400));
 }
 
+Ride _rideThisWeek({required double km, String typ = 'LONGBOARD'}) {
+  final now = DateTime.now();
+  return buildRide(
+    typ: typ,
+    startTime: now.millisecondsSinceEpoch,
+    endTime: now.add(const Duration(hours: 1)).millisecondsSinceEpoch,
+    date: now.millisecondsSinceEpoch,
+    distanceMetres: km * 1000,
+    durationMs: 3600000,
+    avgSpeedKmh: km,
+    maxSpeedKmh: 10,
+    descentM: typ == 'SKI' ? 640 : null,
+  );
+}
+
 void main() {
   useStubLiveMap();
 
@@ -30,8 +46,7 @@ void main() {
     bool online = true,
     List<RecentRideUi> recent = const [],
     List<RecentRideUi> favorites = const [],
-    WeeklyStats weekly = const WeeklyStats.zero(),
-    WeeklyStats yearly = const WeeklyStats.zero(),
+    List<Ride> rides = const [],
     Map<String, Object> prefs = const {},
     bool batteryRestricted = false,
   }) async {
@@ -64,8 +79,7 @@ void main() {
           ...homeStreamStubs(
             recent: recent,
             favorites: favorites,
-            weekly: weekly,
-            yearly: yearly,
+            rides: rides,
           ),
         ],
         child: const RetrailApp(),
@@ -97,66 +111,11 @@ void main() {
           hasRoute: true,
         ),
       ],
-      weekly: const WeeklyStats(
-        totalKm: 12.5,
-        rideCount: 3,
-        avgSpeedKmh: 0,
-        totalDurationSeconds: 0,
-      ),
+      rides: [_rideThisWeek(km: 12.5)],
     );
     expect(find.text('Morning roll'), findsOneWidget);
     expect(find.text('4.2 km'), findsOneWidget); // ride-card distance
     expect(find.text('12.5 km'), findsOneWidget); // weekly hero distance
-  });
-
-  testWidgets(
-    'tapping "This year" switches the stat row to the year and remembers it',
-    (tester) async {
-      await pumpHome(
-        tester,
-        weekly: const WeeklyStats(
-          totalKm: 5,
-          rideCount: 3,
-          avgSpeedKmh: 0,
-          totalDurationSeconds: 0,
-        ),
-        yearly: const WeeklyStats(
-          totalKm: 50,
-          rideCount: 42,
-          avgSpeedKmh: 0,
-          totalDurationSeconds: 0,
-        ),
-      );
-      expect(find.text('3'), findsOneWidget); // week by default
-
-      await tester.tap(find.text('This year'));
-      await _settle(tester);
-      expect(find.text('42'), findsOneWidget);
-      expect(find.text('3'), findsNothing);
-
-      final container = ProviderScope.containerOf(
-        tester.element(find.text('This year')),
-      );
-      final saved = await tester.runAsync(
-        () =>
-            container.read(preferencesRepositoryProvider).homeStatsPeriod.first,
-      );
-      expect(saved, 'year');
-    },
-  );
-
-  testWidgets('a remembered period is restored on launch', (tester) async {
-    await pumpHome(
-      tester,
-      prefs: {'home_stats_period': 'year'},
-      yearly: const WeeklyStats(
-        totalKm: 50,
-        rideCount: 42,
-        avgSpeedKmh: 0,
-        totalDurationSeconds: 0,
-      ),
-    );
-    expect(find.text('42'), findsOneWidget);
   });
 
   testWidgets(

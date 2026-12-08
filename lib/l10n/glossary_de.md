@@ -87,3 +87,14 @@ English is the default and should read naturally (not a literal back-translation
 | Notifications refused | Benachrichtigungen sind aus: Ohne sie funktionieren die Navigationsansagen nicht. |
 | Chip off / distance only | Zeitvergleich aus / Nur Entfernung |
 | Time comparison ended | Zeitvergleich beendet: Strecke verlassen / Abkürzung / Richtung gewechselt |
+
+## Statistik (#198)
+
+| Key | German |
+|---|---|
+| Statistics | Statistik |
+| W / M / Y / All | W / M / J / Gesamt |
+| Wheels (all) / Snow (all) | Rollsport (alle) / Snow (alle) |
+| Descent | Abfahrt |
+| Show in History | Im Verlauf ansehen |
+| Rides without elevation | Fahrten ohne Höhendaten |

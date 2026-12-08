@@ -8,4 +8,5 @@ abstract final class AppRoutes {
   static const timer = '/timer';
   static const ride = '/ride';
   static const follow = '/follow';
+  static const stats = '/stats';
 }

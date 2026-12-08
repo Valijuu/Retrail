@@ -1,0 +1,67 @@
+import 'package:intl/intl.dart';
+
+import '../../domain/activity_group.dart';
+import '../../domain/formatters.dart';
+import '../../domain/stats_buckets.dart';
+import '../../domain/stats_period.dart';
+import '../../l10n/app_localizations.dart';
+import '../onboarding/activity_type_ui.dart';
+
+const _bigNumberNoDecimalsFrom = 100;
+const _wholeHoursFrom = 100;
+const _secondsPerHour = 3600;
+
+/// The title between the paging arrows: "7 – 13 Dec", "December 2026", "2026".
+String periodTitle(StatsPeriod p, AppLocalizations l10n, String locale) {
+  switch (p.kind) {
+    case StatsPeriodKind.week:
+      final end = p.shifted(1).anchor.subtract(const Duration(days: 1));
+      final day = DateFormat.MMMd(locale);
+      return '${day.format(p.anchor)} – ${day.format(end)}';
+    case StatsPeriodKind.month:
+      return DateFormat.yMMMM(locale).format(p.anchor);
+    case StatsPeriodKind.year:
+      return DateFormat.y(locale).format(p.anchor);
+    case StatsPeriodKind.all:
+      return l10n.statsAllPeriods;
+  }
+}
+
+/// The label of one bar: week `Mo`, month the day number, year the month, all
+/// the year (or the month of a single year).
+String bucketLabel(
+  StatsBucket b,
+  StatsPeriodKind kind,
+  List<StatsBucket> all,
+  String locale,
+) => switch (kind) {
+  StatsPeriodKind.week => DateFormat.E(locale).format(b.start),
+  StatsPeriodKind.month => '${b.start.day}',
+  StatsPeriodKind.year => DateFormat.MMM(locale).format(b.start),
+  StatsPeriodKind.all =>
+    all.length == 12 && all[1].start.year == all[0].start.year
+        ? DateFormat.MMM(locale).format(b.start)
+        : '${b.start.year}',
+};
+
+/// The big number's text: km with one decimal, or whole metres of descent;
+/// from 100 on no decimals.
+String figureText(double value, ActivityGroup group, String locale) {
+  if (group == ActivityGroup.snow) {
+    return '${formatDecimal(value, 0, locale: locale)} m ↓';
+  }
+  final decimals = value >= _bigNumberNoDecimalsFrom ? 0 : 1;
+  return '${formatDecimal(value, decimals, locale: locale)} km';
+}
+
+/// Durations of 100 h or more show whole hours.
+String durationText(int seconds) => seconds >= _wholeHoursFrom * _secondsPerHour
+    ? '${seconds ~/ _secondsPerHour} h'
+    : formatDuration(seconds * 1000);
+
+String selectionLabel(ActivitySelection s, AppLocalizations l10n) {
+  if (s.type != null) return s.type!.label(l10n);
+  return s.group == ActivityGroup.wheels
+      ? l10n.statsGroupWheels
+      : l10n.statsGroupSnow;
+}

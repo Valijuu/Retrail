@@ -27,7 +27,6 @@ class PreferencesRepository {
   static const _kLastActivityType = 'last_activity_type';
   static const _kCurrentPhoto = 'current_profile_photo';
   static const _kRecentPhotos = 'profile_photos';
-  static const _kHomeStatsPeriod = 'home_stats_period';
   static const _kPendingRideDetails = 'pending_ride_details';
   static const _kBatteryHintDismissed = 'battery_hint_dismissed';
   static const _kCountdownCueEnabled = 'countdown_cue_enabled';
@@ -42,7 +41,6 @@ class PreferencesRepository {
   static const defaultThemeMode = 'system';
   static const defaultLanguage = 'system';
   static const defaultActivityType = 'LONGBOARD';
-  static const defaultHomeStatsPeriod = 'week';
   static const defaultHistoryView = 'list';
   static const defaultHistoryMapMode = 'lines';
 
@@ -77,16 +75,6 @@ class PreferencesRepository {
   /// depend on a stream provider having emitted yet (issue #27).
   String get lastActivityTypeNow =>
       _prefs.getString(_kLastActivityType) ?? defaultActivityType;
-
-  /// Period the Home hero card's stat row shows: `week` | `day` | `year`.
-  Stream<String> get homeStatsPeriod => _watch(
-    () => _prefs.getString(_kHomeStatsPeriod) ?? defaultHomeStatsPeriod,
-  );
-
-  Future<void> setHomeStatsPeriod(String period) async {
-    await _prefs.setString(_kHomeStatsPeriod, period);
-    _notify();
-  }
 
   /// A ride stopped from the notification / Live Activity, saved without the
   /// post-ride summary: the app offers "Add details" next time it is in front

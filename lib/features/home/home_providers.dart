@@ -4,8 +4,6 @@ import '../../data/db/ride_with_trackpoints.dart';
 import '../../data/repositories/data_providers.dart';
 import '../../domain/activity_type.dart';
 import '../../domain/distance_calculator.dart';
-import '../../domain/stats_aggregation.dart';
-import '../../domain/time_bounds.dart';
 import '../../tracking/tracking_providers.dart';
 import '../settings/settings_providers.dart';
 import 'recent_ride_ui.dart';
@@ -15,21 +13,6 @@ final nowMsProvider = Provider<int Function()>(
   (ref) =>
       () => DateTime.now().millisecondsSinceEpoch,
 );
-
-StreamProvider<WeeklyStats> _statsFor(Bounds Function(int) boundsOf) {
-  return StreamProvider<WeeklyStats>((ref) {
-    final now = ref.watch(nowMsProvider)();
-    final bounds = boundsOf(now);
-    return ref
-        .watch(rideRepositoryProvider)
-        .getRidesInRange(startMs: bounds.$1, endMs: bounds.$2)
-        .map(aggregateStats);
-  });
-}
-
-final weeklyStatsProvider = _statsFor((now) => weekBounds(nowMs: now));
-final dailyStatsProvider = _statsFor((now) => dayBounds(nowMs: now));
-final yearlyStatsProvider = _statsFor((now) => yearBounds(nowMs: now));
 
 /// Newest 2 FINISHED rides by date → UI models. Rides without an endTime are
 /// in progress (the row is inserted at ride start) or mid-discard — neither
@@ -91,18 +74,6 @@ final lastActivityTypeProvider = StreamProvider<ActivityType>(
       .map((id) => ActivityType.fromId(id) ?? ActivityType.defaultType),
 );
 
-/// Which period the Home hero card's stat row (Ø speed, rides, duration)
-/// summarises — picked by tapping the week / day / year column (the original
-/// only ever showed the week, with nothing saying so).
-enum StatsPeriod { week, day, year }
-
-final homeStatsPeriodProvider = StreamProvider<StatsPeriod>(
-  (ref) => ref
-      .watch(preferencesRepositoryProvider)
-      .homeStatsPeriod
-      .map((id) => StatsPeriod.values.asNameMap()[id] ?? StatsPeriod.week),
-);
-
 final userNameProvider = StreamProvider<String>(
   (ref) => ref.watch(preferencesRepositoryProvider).userName,
 );
@@ -127,9 +98,6 @@ class HomeController {
       ..setPendingActivityType(type.id);
     prefs.saveLastActivityType(type.id);
   }
-
-  void selectStatsPeriod(StatsPeriod period) =>
-      _ref.read(preferencesRepositoryProvider).setHomeStatsPeriod(period.name);
 }
 
 final homeControllerProvider = Provider<HomeController>(HomeController.new);

@@ -3,7 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../l10n/app_localizations.dart';
+import '../history/history_providers.dart';
 import '../history/history_screen.dart';
+import '../history_map/history_map_providers.dart';
+import 'history_request.dart';
 import '../share_route/incoming_route_listener.dart';
 import '../home/home_screen.dart';
 import '../profile/profile_edit_sheet.dart';
@@ -130,6 +133,13 @@ class _MainShellState extends ConsumerState<MainShell> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
+    ref.listen(historyFilterRequestProvider, (_, request) {
+      if (request == null) return;
+      ref.read(historyFilterProvider.notifier).replace(request);
+      ref.read(historyMapControllerProvider).setView(HistoryView.list);
+      ref.read(historyFilterRequestProvider.notifier).clear();
+      _goToTab(1);
+    });
     final tabs = <_TabSpec>[
       _TabSpec(Icons.home, l10n.navHome),
       _TabSpec(Icons.list, l10n.navHistory),

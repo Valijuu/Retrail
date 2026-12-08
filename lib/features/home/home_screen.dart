@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/connectivity/connectivity_providers.dart';
 import '../../core/theme/app_shapes.dart';
-import '../../domain/stats_aggregation.dart';
+import '../stats/stats_providers.dart';
 import '../../l10n/app_localizations.dart';
 import '../../tracking/tracking_providers.dart';
 import '../follow/route_follow_providers.dart';
@@ -18,7 +18,7 @@ import 'recent_ride_ui.dart';
 import 'ride_start_flow.dart';
 import 'ride_row_card.dart';
 import 'top_header.dart';
-import 'weekly_hero_card.dart';
+import 'week_card.dart';
 import '../../core/theme/theme_context.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -62,16 +62,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final userName =
         ref.watch(userNameProvider).asData?.value ?? l10n.homeDefaultName;
     final photo = ref.watch(currentProfilePhotoProvider).asData?.value;
-    final weekly =
-        ref.watch(weeklyStatsProvider).asData?.value ??
-        const WeeklyStats.zero();
-    final daily =
-        ref.watch(dailyStatsProvider).asData?.value ?? const WeeklyStats.zero();
-    final yearly =
-        ref.watch(yearlyStatsProvider).asData?.value ??
-        const WeeklyStats.zero();
-    final statsPeriod =
-        ref.watch(homeStatsPeriodProvider).asData?.value ?? StatsPeriod.week;
+    final weekModel = ref.watch(homeWeekModelProvider);
     final recent = ref.watch(recentRidesProvider).asData?.value ?? const [];
     final favorites =
         ref.watch(favoriteRidesProvider).asData?.value ?? const [];
@@ -99,14 +90,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       onAvatarTap: widget.onAvatarTap,
                     ),
                     const SizedBox(height: 16),
-                    WeeklyHeroCard(
-                      daily: daily,
-                      weekly: weekly,
-                      yearly: yearly,
-                      selected: statsPeriod,
-                      onSelect: ref
-                          .read(homeControllerProvider)
-                          .selectStatsPeriod,
+                    WeekCard(
+                      model: weekModel,
+                      onTap: () => context.go(AppRoutes.stats),
                     ),
                     const SizedBox(height: 16),
                     _SectionLabel(l10n.sectionRecentRides),

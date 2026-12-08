@@ -11,6 +11,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions as in
 
 ### Added
 - Ski and snowboard: lifts are detected while you ride. A lift is marked, not deleted: distance, speed and elevation count only your runs, the ride detail shows lift time and lift rides, and the map draws lifts dashed. Switch it off in Settings under Lift detection (#196).
+- Statistics: tap the week card on Home to open a statistics page with a big number, a bar chart and the key figures. Switch between week, month, year and all time, page back through the periods, and pick skate or snow (kilometres for skating, metres of descent for snow). "Show in History" lists the rides of the period (#198).
 - Map: with a pin set, the card shows the nearest route in the circle and you swipe sideways to the next ones, nearest first. The line on the map follows, and the card says how far each route is from the pin (#195).
 - History: "Share route" in a ride's 3-dot menu sends the whole route as a GPX file through the share sheet. The ride detail no longer has the button (#169, #184).
 - Routes: a GPX file opened with Retrail from a messenger or file manager shows a preview of the route, and you can follow it (#169).
@@ -27,6 +28,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions as in
 - Navigation announcements: a sharp corner followed by a bend is now announced as the corner it is ("sharp right"), no longer as "turn around"; "turn around" now means the way back really lies beside the way out. A long gentle curve is at most "right"/"left". The line between "slight" and "right"/"left" moved from 60 to 45 degrees (#193).
 - Navigation announcements: "turn now" comes earlier (about 3.5 seconds before the turn, at least 15 m), and "finish reached" is still said when you stop the recording right at the finish (#193).
 - Navigation announcements: the distance left is spoken every kilometre (from 9 km), and the comparison with the best ride follows it at every kilometre left. "Time comparison ended" is no longer cut off when you stop the recording at the finish (#166).
+- Home: the week card now shows only the current week of your latest activity, with a small bar chart. Day and year totals moved to the statistics page (#198).
 - iOS: the app needs iOS 16.0 or newer (before: iOS 15), because opening GPX files with Retrail needs it (#185).
 - Recorded lines follow bends more closely while you are moving: a point is stored about every 3 m instead of 8 m (#176).
 

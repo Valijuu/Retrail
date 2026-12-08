@@ -67,22 +67,6 @@ void main() {
   }
 
   test(
-    'weekly/daily/yearly providers each count only their in-range rides',
-    () async {
-      final env = await buildHomeEnv();
-      addTearDown(env.db.close);
-      await rideAt(env, earlierToday);
-      await rideAt(env, earlierThisWeek);
-      await rideAt(env, lastMonth);
-      final c = await containerWith(env);
-
-      expect((await firstData(c, dailyStatsProvider)).rideCount, 1);
-      expect((await firstData(c, weeklyStatsProvider)).rideCount, 2);
-      expect((await firstData(c, yearlyStatsProvider)).rideCount, 3);
-    },
-  );
-
-  test(
     'recentRidesProvider returns the 2 newest by date, newest first',
     () async {
       final env = await buildHomeEnv();

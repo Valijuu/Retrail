@@ -43,16 +43,6 @@ void main() {
     expect(await future, ['system', 'light']);
   });
 
-  test(
-    'home stats period defaults to the week and persists a choice',
-    () async {
-      final prefs = await build();
-      expect(await prefs.homeStatsPeriod.first, 'week');
-      await prefs.setHomeStatsPeriod('year');
-      expect(await prefs.homeStatsPeriod.first, 'year');
-    },
-  );
-
   test('history view and map mode default and persist a choice', () async {
     final prefs = await build();
     expect(await prefs.historyView.first, 'list');

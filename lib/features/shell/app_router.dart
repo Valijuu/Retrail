@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../active_ride/active_ride_screen.dart';
+import '../stats/stats_screen.dart';
 import '../follow/follow_route_screen.dart';
 import '../onboarding/activity_init_screen.dart';
 import '../onboarding/init_screen.dart';
@@ -86,6 +87,10 @@ final goRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: 'ride',
             pageBuilder: (c, s) => _rideEnter(const ActiveRideScreen(), s),
+          ),
+          GoRoute(
+            path: 'stats',
+            pageBuilder: (c, s) => _fade(const StatsScreen(), s),
           ),
           GoRoute(
             path: 'follow',
