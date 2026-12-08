@@ -105,7 +105,8 @@ mixin HistoryRideActions on ConsumerState<HistoryScreen> {
       return;
     }
     if (!mounted) return;
-    if (tps.length < ExportSelection.minPoints) {
+    // Lift points are not shared (#196), so they don't count either.
+    if (tps.runPoints.length < ExportSelection.minPoints) {
       messenger?.showSnackBar(SnackBar(content: Text(l10n.shareRouteTooShort)));
       return;
     }

@@ -1182,6 +1182,30 @@ void main() {
     );
   });
 
+  testWidgets('a ride that is all lift has no route to share (#196)', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      [_routedEntry(5)],
+      trackpoints: {
+        5: [
+          _tp(5, 47.0, 11.0).copyWith(isLift: true),
+          _tp(5, 47.01, 11.0).copyWith(isLift: true),
+          _tp(5, 47.02, 11.0).copyWith(isLift: true),
+        ],
+      },
+    );
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Share route'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text("This ride has only one point, so its route can't be shared."),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('ride detail has no Share route button', (tester) async {
     LiveMap.debugMapBuilderOverride = (_) =>
         const SizedBox(key: ValueKey('stub-map'));

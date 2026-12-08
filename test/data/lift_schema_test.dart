@@ -90,4 +90,38 @@ void main() {
     addTearDown(db.close);
     expect(db.schemaVersion, 11);
   });
+
+  test('setLiftFlags marks a long lift day in chunks, one ride only', () async {
+    final db = AppDatabase.memory();
+    addTearDown(db.close);
+    final ride = await db.rideDao.insert(
+      RidesCompanion.insert(startTime: const Value(1)),
+    );
+    final other = await db.rideDao.insert(
+      RidesCompanion.insert(startTime: const Value(2)),
+    );
+    for (var i = 0; i < 1200; i++) {
+      await db.trackpointDao.insert(
+        TrackpointsCompanion.insert(
+          rideId: i < 1100 ? ride : other,
+          latitude: 0,
+          longitude: 0,
+          timestamp: i,
+        ),
+      );
+    }
+    final ids = {
+      for (final p in await db.trackpointDao.getByRideId(ride).first)
+        if (p.timestamp >= 50) p.trackpointId,
+      // A point of the other ride never changes.
+      for (final p in await db.trackpointDao.getByRideId(other).first)
+        p.trackpointId,
+    };
+    await db.rideDao.setLiftFlags(ride, ids);
+    final points = await db.trackpointDao.getByRideId(ride).first;
+    expect(points.where((p) => p.isLift), hasLength(1050));
+    expect(points.take(50).any((p) => p.isLift), isFalse);
+    final others = await db.trackpointDao.getByRideId(other).first;
+    expect(others.any((p) => p.isLift), isFalse);
+  });
 }

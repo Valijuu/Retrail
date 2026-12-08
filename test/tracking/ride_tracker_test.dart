@@ -294,6 +294,46 @@ void main() {
       }
     });
 
+    test('stopping finalizes the ride after its last lift writes', () {
+      final order = <String>[];
+      when(
+        () => tpRepo.addTrackpoint(
+          rideId: any(named: 'rideId'),
+          latitude: any(named: 'latitude'),
+          longitude: any(named: 'longitude'),
+          timestampMs: any(named: 'timestampMs'),
+          speedMs: any(named: 'speedMs'),
+          altitudeM: any(named: 'altitudeM'),
+          isLift: any(named: 'isLift'),
+        ),
+      ).thenAnswer((_) async {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        order.add('insert');
+      });
+      when(() => tpRepo.markLift(any(), any())).thenAnswer((_) async {
+        order.add('mark');
+      });
+      when(() => rideRepo.updateEndTime(any(), any())).thenAnswer((_) async {
+        order.add('end');
+      });
+      fakeAsync((fa) {
+        var nanos = 0;
+        final t = RideTracker(rideRepo, tpRepo, const _FixedCalc(100));
+        t.nowNanos = () => nanos;
+        t.nowMs = () => nanos ~/ 1000000;
+        t.setPendingActivityType(ActivityType.ski.id);
+        t.startTracking();
+        fa.flushMicrotasks();
+        rideChairLift(fa, t, (n) => nanos = n);
+        t.stopTracking();
+        expect(t.state.onLift, isFalse);
+        fa.elapse(const Duration(seconds: 60));
+        t.dispose();
+      });
+      expect(order.last, 'end');
+      expect(order.where((e) => e == 'end'), hasLength(1));
+    });
+
     test('a longboard ride is never on a lift and counts everything', () {
       runLiftRide(ActivityType.longboard.id, true, (t) {
         expect(t.state.onLift, isFalse);

@@ -248,8 +248,19 @@ class RideTracker {
     // back → discard). The isTracking=false flip above makes [_beginRide]
     // finalize/delete the ride on completion instead of resurrecting it.
     if (rideId != null) {
-      unawaited(_rideRepository.updateEndTime(rideId, nowMs()));
+      final endMs = nowMs();
+      if (_lifts == null) {
+        unawaited(_rideRepository.updateEndTime(rideId, endMs));
+      } else {
+        // The last insert and mark-back land first, so the clean-up at
+        // finalization sees every point and no late mark undoes it (#196).
+        unawaited(
+          _liftWrites.then((_) => _rideRepository.updateEndTime(rideId, endMs)),
+        );
+      }
     }
+    // The next ride starts without this ride's lift state (#196).
+    _lifts = null;
   }
 
   /// Pauses recording: freezes the timer and stops recording without ending the

@@ -20,9 +20,6 @@ class LiveLifts {
   /// Whether the newest recorded point is on a lift.
   bool get onLift => _flags.isNotEmpty && _flags.last;
 
-  /// The lift flag of every point so far, in recording order.
-  List<bool> get flags => _flags;
-
   /// Distance of the runs: no segment that touches a lift point.
   double get distanceMetres => _distanceMetres;
 

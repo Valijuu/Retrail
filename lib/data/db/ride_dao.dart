@@ -1,3 +1,5 @@
+import 'dart:math' show min;
+
 import 'package:drift/drift.dart';
 
 import 'app_database.dart';
@@ -132,17 +134,23 @@ class RideDao extends DatabaseAccessor<AppDatabase> with _$RideDaoMixin {
     ),
   );
 
+  static const _liftIdChunk = 500;
+
   /// Sets the lift flag of the trackpoints in [liftIds] and clears it on the
   /// other points of [rideId] (#196).
   Future<void> setLiftFlags(int rideId, Set<int> liftIds) async {
     await (update(trackpoints)..where((t) => t.rideId.equals(rideId))).write(
       const TrackpointsCompanion(isLift: Value(false)),
     );
-    if (liftIds.isEmpty) return;
-    await (update(
-          trackpoints,
-        )..where((t) => t.rideId.equals(rideId) & t.trackpointId.isIn(liftIds)))
-        .write(const TrackpointsCompanion(isLift: Value(true)));
+    // In chunks, so a long lift day stays under SQLite's variable limit.
+    final ids = liftIds.toList();
+    for (var i = 0; i < ids.length; i += _liftIdChunk) {
+      final chunk = ids.sublist(i, min(i + _liftIdChunk, ids.length));
+      await (update(
+            trackpoints,
+          )..where((t) => t.rideId.equals(rideId) & t.trackpointId.isIn(chunk)))
+          .write(const TrackpointsCompanion(isLift: Value(true)));
+    }
   }
 
   /// One ride row, or null when it is gone (the "Ride saved" hint, #75).
