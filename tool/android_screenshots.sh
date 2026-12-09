@@ -68,6 +68,7 @@ shot() { # <name>: screenshot of whatever is on screen now, size checked
   status_bar # the demo mode drops out when the test build reinstalls the app
   sleep 1
   "${ADB[@]}" exec-out screencap -p >"${file}"
+  python3 "$(dirname "$0")/clean_android_border.py" "${file}"
   python3 - "${file}" "${WIDTH}" "${HEIGHT}" <<'PY'
 import struct, sys
 with open(sys.argv[1], "rb") as f:
