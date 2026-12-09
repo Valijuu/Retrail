@@ -30,6 +30,7 @@ import 'package:retrail/data/db/app_database.dart';
 import 'package:retrail/data/repositories/ride_repository.dart';
 import 'package:retrail/data/repositories/trackpoint_repository.dart';
 import 'package:retrail/domain/activity_type.dart';
+import 'package:retrail/domain/lift_classifier.dart';
 
 typedef LatLng = List<double>;
 
@@ -47,6 +48,8 @@ class DemoRide {
     this.key,
     this.follows,
     this.approach = const [],
+    this.altitudes,
+    this.kmhs,
   });
 
   final int daysAgo;
@@ -67,6 +70,13 @@ class DemoRide {
 
   /// Ridden before [route] (to reach it); not part of the time on the route.
   final List<LatLng> approach;
+
+  /// Altitude in metres per vertex of [route]; null for rides without height.
+  final List<double>? altitudes;
+
+  /// Speed in km/h per vertex of [route], replacing [cruiseKmh] where set
+  /// (lifts are slow, runs fast).
+  final List<double>? kmhs;
 }
 
 void main() {
@@ -178,6 +188,18 @@ void main() {
         type: ActivityType.snowboard,
         route: _smooth(r('kaser_piste')),
         cruiseKmh: 32,
+      ),
+      DemoRide(
+        daysAgo: 2,
+        hour: 13,
+        minute: 10,
+        title: de ? 'Lifttag' : 'Lift day',
+        comment: de ? 'Zwei Lifte, drei Abfahrten.' : 'Two lifts, three runs.',
+        type: ActivityType.ski,
+        route: _skiDay().route,
+        altitudes: _skiDay().alts,
+        kmhs: _skiDay().kmhs,
+        cruiseKmh: 20,
       ),
       DemoRide(
         daysAgo: 3,
@@ -348,8 +370,17 @@ void main() {
       final approach = ride.approach.isEmpty
           ? const <_Fix>[]
           : _simulate(ride.approach, ride.cruiseKmh, random);
-      final onRoute = _simulate(ride.route, ride.cruiseKmh, random);
+      final onRoute = _simulate(
+        ride.route,
+        ride.cruiseKmh,
+        random,
+        altitudes: ride.altitudes,
+        kmhs: ride.kmhs,
+      );
       final fixes = [...approach, ...onRoute];
+      // The app marks lift points while recording; the demo does the same so
+      // the stored ride gets its lift time, count and dashed lift lines.
+      final lifts = ride.altitudes == null ? null : _liftFlags(fixes, start);
       await db.transaction(() async {
         for (var i = 0; i < fixes.length; i++) {
           await trackRepo.addTrackpoint(
@@ -358,6 +389,8 @@ void main() {
             longitude: fixes[i].lng,
             timestampMs: start + i * 1000,
             speedMs: fixes[i].speedMs,
+            altitudeM: fixes[i].altitude,
+            isLift: lifts?[i] ?? false,
           );
         }
       });
@@ -384,10 +417,68 @@ void main() {
 }
 
 class _Fix {
-  const _Fix(this.lat, this.lng, this.speedMs);
+  const _Fix(this.lat, this.lng, this.speedMs, this.altitude);
   final double lat;
   final double lng;
   final double speedMs;
+  final double? altitude;
+}
+
+/// The lift flag of each fix, as the live classifier sees the ride.
+List<bool> _liftFlags(List<_Fix> fixes, int startMs) {
+  final classifier = LiftClassifier();
+  for (var i = 0; i < fixes.length; i++) {
+    classifier.add((
+      timeMs: startMs + i * 1000,
+      altitude: fixes[i].altitude,
+      speedMs: fixes[i].speedMs,
+    ));
+  }
+  return classifier.flags;
+}
+
+typedef _Leg = ({
+  LatLng from,
+  LatLng to,
+  double altFrom,
+  double altTo,
+  double kmh,
+  bool lift,
+});
+
+/// A made-up ski area (not a real track): two lifts (slow, rising) and three
+/// runs (fast, falling). Returns the route with altitude and speed per vertex.
+({List<LatLng> route, List<double> alts, List<double> kmhs}) _skiDay() {
+  const valley = [47.4120, 12.3280];
+  const top1 = [47.4190, 12.3390];
+  const mid1 = [47.4150, 12.3360];
+  const top2 = [47.4215, 12.3450];
+  const mid2 = [47.4175, 12.3410];
+  const legs = <_Leg>[
+    (from: valley, to: top1, altFrom: 800, altTo: 1600, kmh: 7, lift: true),
+    (from: top1, to: mid1, altFrom: 1600, altTo: 1250, kmh: 26, lift: false),
+    (from: mid1, to: top2, altFrom: 1250, altTo: 1700, kmh: 7, lift: true),
+    (from: top2, to: mid2, altFrom: 1700, altTo: 1300, kmh: 28, lift: false),
+    (from: mid2, to: valley, altFrom: 1300, altTo: 800, kmh: 24, lift: false),
+  ];
+  final route = <LatLng>[];
+  final alts = <double>[];
+  final kmhs = <double>[];
+  for (final (i, leg) in legs.indexed) {
+    final n = leg.lift ? 2 : 30;
+    // Runs wind a little; lifts are straight.
+    for (var k = i == 0 ? 0 : 1; k <= n; k++) {
+      final t = k / n;
+      final wiggle = leg.lift ? 0.0 : 0.00025 * math.sin(t * math.pi * 6);
+      route.add([
+        leg.from[0] + (leg.to[0] - leg.from[0]) * t + wiggle,
+        leg.from[1] + (leg.to[1] - leg.from[1]) * t,
+      ]);
+      alts.add(leg.altFrom + (leg.altTo - leg.altFrom) * t);
+      kmhs.add(leg.kmh);
+    }
+  }
+  return (route: route, alts: alts, kmhs: kmhs);
 }
 
 const double _mPerDegLat = 111320;
@@ -427,7 +518,13 @@ List<LatLng> _smooth(List<LatLng> route, {int passes = 2}) {
 /// One fix per second along [route] at a speed that swells and dips around
 /// [cruiseKmh] (pushes, gentle slopes, slowing for turns). The fixes sit exactly
 /// on the route: any scatter shows as a zigzag at the follow screen's zoom.
-List<_Fix> _simulate(List<LatLng> route, double cruiseKmh, math.Random random) {
+List<_Fix> _simulate(
+  List<LatLng> route,
+  double cruiseKmh,
+  math.Random random, {
+  List<double>? altitudes,
+  List<double>? kmhs,
+}) {
   final mPerDegLng = _mPerDegLat * math.cos(route.first[0] * math.pi / 180);
   final cumulative = <double>[0];
   for (var i = 1; i < route.length; i++) {
@@ -450,13 +547,19 @@ List<_Fix> _simulate(List<LatLng> route, double cruiseKmh, math.Random random) {
     final b = route[seg + 1];
     final lat = a[0] + (b[0] - a[0]) * f;
     final lng = a[1] + (b[1] - a[1]) * f;
+    final base = kmhs == null
+        ? cruiseKmh
+        : kmhs[seg] + (kmhs[seg + 1] - kmhs[seg]) * f;
     final kmh = math.max(
       4.0,
-      cruiseKmh * (1 + 0.18 * math.sin(t / 23) + 0.08 * math.sin(t / 7)) +
+      base * (1 + 0.18 * math.sin(t / 23) + 0.08 * math.sin(t / 7)) +
           (random.nextDouble() - 0.5) * 2.5,
     );
     final ms = kmh / 3.6;
-    fixes.add(_Fix(lat, lng, ms));
+    final altitude = altitudes == null
+        ? null
+        : altitudes[seg] + (altitudes[seg + 1] - altitudes[seg]) * f;
+    fixes.add(_Fix(lat, lng, ms, altitude));
     along += ms;
     t++;
   }
