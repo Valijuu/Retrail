@@ -6,10 +6,13 @@ SKATE IN SUMMER, SNOW IN WINTER
 • Follow your favourite run again and compare every lap
 • Filter your history by activity: summer and winter rides stay apart
 
+LIFT DETECTION (SKI & SNOWBOARD)
+• Lifts are detected while you ride and marked. Runs, speed and descent count only your runs
+
 RECORD YOUR ROUTE
 • Choose your ride: longboard, skateboard, mountainboard, inline skates (rollerblades), roller skates, scooter, snowboard, ski or other
 • Live map with your route, speed, distance in km, duration and top speed
-• A 10-second countdown before you roll: a synthetic voice (Microsoft Azure) counts down the last five seconds and you feel a buzz, so the phone can already be in your pocket (can be turned off in the settings)
+• A 10-second countdown before you roll: a voice counts down the last five seconds and you feel a buzz, so the phone can already be in your pocket (can be turned off in the settings)
 • The countdown shows whether GPS is ready
 • Pause and resume any time; keeps recording with the screen off
 • Control the ride from the notification (Android) or the Live Activity on the lock screen (iPhone)
@@ -20,12 +23,16 @@ FOLLOW A ROUTE AGAIN
 • Ride it forward or backward – Retrail detects the direction
 • See how far you have to go and get a notice when you leave the route
 • Record the repeat ride, or just follow it
+• Announcements while you follow a route: distance left and seconds faster or slower than your best time, with turn hints if you like
 
 BEAT YOUR BEST TIME
 • Recorded repeats are linked to the original ride
 • Compare every run of a route and see your best time at a glance
 • Only the time on the route counts – not the way there
 • Filter your history by followed route
+
+STATISTICS
+• Week, month, year or all time: kilometres, time and speed at a glance
 
 ALL YOUR RIDES ON ONE MAP
 • See every ride at once as lines in the colour of its activity, or as a heatmap
@@ -39,6 +46,9 @@ YOUR RIDE HISTORY
 • Your kilometers this week, today and this year on the home screen
 • Search, filter by year, month and activity, mark favorites
 • Rename rides, add notes, navigate to a ride's start point
+
+SHARE & OPEN ROUTES (GPX)
+• Share rides as GPX or ZIP, open GPX files, follow and save them
 
 PRIVATE BY DESIGN
 • No account, no sign-in, no ads, no tracking

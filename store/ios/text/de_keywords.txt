@@ -1,1 +1,1 @@
-snowboard,ski,skateboard,longboard,inliner,rollschuhe,tracker,strecke,tempo,tacho,winter,offline
+snowboard,ski,skateboard,longboard,inliner,rollschuhe,strecke,tempo,statistik,gpx,winter,offline
