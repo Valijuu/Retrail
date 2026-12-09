@@ -63,7 +63,7 @@
     }[lang];
     for (const [id, v] of Object.entries(t)) { const el = document.getElementById(id); if (el) el.textContent = v; }
     // The first 8 files of screenshots/<lang>/ in file order, as on Play; tool/store_check.py keeps this in line.
-    const shots = ['01_track', '02_map', '03_history', '04_dark', '05_activities', '06_best_time', '07_follow', '08_countdown'];
+    const shots = ['01_track', '02_stats', '03_map', '04_lift', '05_best_time', '06_follow', '07_gpx', '08_countdown'];
     document.getElementById('fg').src = `feature_graphic_${lang}.png`;
     const imgs = shots.map(s => `<img src="screenshots/${lang}/${s}.png" alt="">`).join('');
     document.getElementById('carousel').innerHTML = imgs;
