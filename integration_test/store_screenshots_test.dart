@@ -160,6 +160,30 @@ void main() {
     await app.close();
   }, skip: !_wanted('09_map') && !_wanted('10_map_route'));
 
+  testWidgets('11_stats', (tester) async {
+    final app = await _App.start(tester, docs, demoDb);
+    app.container.read(goRouterProvider).go(AppRoutes.stats);
+    await _wait(tester, const Duration(seconds: 4));
+    await _shot(tester, '11_stats');
+    await app.close();
+  }, skip: !_wanted('11_stats'));
+
+  testWidgets('12_lift', (tester) async {
+    final app = await _App.start(tester, docs, demoDb);
+    await _openHistory(tester);
+    final title = _lang == 'de' ? 'Lifttag' : 'Lift day';
+    await tester.dragUntilVisible(
+      find.text(title),
+      find.byType(RidePreviewThumbnail).first,
+      const Offset(0, -300),
+    );
+    await _wait(tester, const Duration(seconds: 2));
+    await tester.tap(find.text(title));
+    await _wait(tester, const Duration(seconds: 8));
+    await _shot(tester, '12_lift');
+    await app.close();
+  }, skip: !_wanted('12_lift'));
+
   testWidgets('08_activities', (tester) async {
     final app = await _App.start(tester, docs, demoDb, onboardingDone: false);
     app.container.read(goRouterProvider).go(AppRoutes.activityPicker);
