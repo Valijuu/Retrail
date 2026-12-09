@@ -1,6 +1,8 @@
 Neu:
-• Fahrten teilen: eine Strecke als GPX, mehrere als ZIP (bis 20)
-• GPX-Dateien öffnen: Vorschau, folgen und speichern
-• Gespeicherte Strecken im Verlauf unter „Strecken“, mit Suche, Filter und Mehrfachauswahl
-• Sprachansagen bei gespeicherten Strecken (in den Einstellungen)
-Android: GPX-Dateien aus WhatsApp und anderen Apps öffnen.
+• Statistik: Woche, Monat, Jahr oder gesamt, mit Diagramm und Kennzahlen
+• Lifterkennung bei Ski und Snowboard: die Liftzeit zählt nicht zu deinen Abfahrten
+• Strecken als GPX teilen und öffnen, gespeichert im Verlauf unter „Strecken“
+• Karte: Pin setzen und durch die Strecken im Umkreis wischen
+• Ansagen beim Nachfahren: Restdistanz, Abbiegehinweise und Zeit gegen deine Bestzeit
+Geändert:
+• Neue Datumsauswahl in Verlauf und Karte

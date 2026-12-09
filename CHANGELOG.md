@@ -9,6 +9,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions as in
 
 ## Unreleased
 
+## 1.7.0+30 — 2026-12-09
+
 ### Changed
 - Home: the week card now keeps the activity you pick in the statistics, also a single sport. The pill switches between Skate and Snow and remembers what you had in each, until you restart the app (#205).
 - History, map and Routes: the year and months of the filter are one row now. Tap it to choose the period on scroll wheels (From and To, month and year) and confirm; the list no longer reloads while you choose (#203).

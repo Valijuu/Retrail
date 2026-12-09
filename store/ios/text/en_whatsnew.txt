@@ -1,6 +1,8 @@
 New:
-• Share rides: one route as GPX, several as ZIP (up to 20)
-• Open GPX files: preview, follow and save
-• Saved routes in History under "Routes", with search, filters and multi-select
-• Spoken announcements for saved routes (in Settings)
-Android: open GPX files from WhatsApp and other apps.
+• Statistics: week, month, year or all time, with a chart and key figures
+• Lift detection for ski and snowboard: lift time stays out of your runs
+• Share and open routes as GPX, saved in History under "Routes"
+• Map: set a pin and swipe through the routes around it
+• Announcements while following: distance left, turn hints and your time against your best
+Changed:
+• New date picker in History and the map
