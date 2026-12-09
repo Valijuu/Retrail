@@ -22,8 +22,8 @@ IOS = Path(__file__).resolve().parent.parent / "store" / "ios"
 # Repo folder -> App Store display type. The store holds only the 6.3-inch images (1206 x 2622),
 # which App Store Connect files under APP_IPHONE_61; the 6.9-inch folder is not uploaded.
 FOLDERS = {"screenshots_6_3": "APP_IPHONE_61"}
-# Rendered but left out of the store by choice (the store order is the file order).
-NOT_IN_STORE = {"10_detail.png"}
+# Files rendered but kept out of the store (the store order is the file order); none at the moment.
+NOT_IN_STORE: set[str] = set()
 MAX_PER_SET = 10
 
 
