@@ -87,7 +87,7 @@ Future<MonthPeriod?> showMonthPeriodSheet(
   ];
   final draft = await showWheelSheet<_Draft>(
     context: context,
-    title: l10n.statsChoosePeriod,
+    title: l10n.choosePeriod,
     initial: _Draft(initial, editingTo: false),
     builder: (context, draft, onChanged) => _PeriodWheels(
       draft: draft,
@@ -159,6 +159,7 @@ class _PeriodWheels extends StatelessWidget {
           columns: [
             WheelColumn(
               flex: 3,
+              semanticLabel: l10n.a11yWheelMonth,
               itemCount: DateTime.monthsPerYear,
               selected: month - 1,
               label: (i) => _month(i + 1, locale),
@@ -172,6 +173,7 @@ class _PeriodWheels extends StatelessWidget {
             ),
             WheelColumn(
               flex: 2,
+              semanticLabel: l10n.a11yWheelYear,
               itemCount: yearItems.length,
               selected: yearItems.indexOf(period.year),
               label: (i) =>

@@ -104,7 +104,10 @@ class HistoryFilterSheet extends ConsumerWidget {
                   years: availableYears,
                   locale: locale,
                 );
-                if (picked != null && picked != period) {
+                // A confirmed period also drops the statistics' fixed range,
+                // even when it matches the period shown (#198).
+                if (picked != null &&
+                    (picked != period || filter.range != null)) {
                   notifier.setPeriod(
                     year: picked.year,
                     monthFrom: picked.monthFrom,

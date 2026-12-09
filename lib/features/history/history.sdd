@@ -27,7 +27,7 @@ Must:
   The filter badge counts every deviation from the default except the search; the map's own activity selection
     and area do not count (#96).
   Filters apply live; there is no Apply step. The one exception is the period: the year and month range are one row
-    that shows e.g. "Mar 2026 – Aug 2026" and opens a wheel sheet with Cancel and Confirm (#203).
+    that shows e.g. "March – August 2026", "June, every year" or "All years" and opens a wheel sheet with Cancel and Confirm (#203).
   The period sheet has the tiles From and To (From selected first) over two wheels, Month | Year. The year wheel
     starts with "All"; both tiles share the chosen year, as the filter knows one year and one month range. Turning
     From past To (or To before From) carries the other one along, so From <= To always holds; a range across the

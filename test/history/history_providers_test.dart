@@ -246,7 +246,7 @@ void main() {
     // (unit-tested) are correctly connected through `historyItemsProvider`
     // when a year filter is set.
     test(
-      'setYear(2023) restricts results to rides dated in 2023 only',
+      'a period of 2023 restricts results to rides dated in 2023 only',
       () async {
         final db = AppDatabase.memory();
         addTearDown(db.close);

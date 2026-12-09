@@ -180,6 +180,9 @@ void main() {
     await turn(tester, 0, -49);
     expect(find.text('W1 · Dec 29 – Jan 4'), findsOneWidget);
     expect(find.text('2025'), findsNothing);
+    await tester.tap(find.text('Confirm'));
+    await tester.pumpAndSettle();
+    expect(find.text('Dec 29 – Jan 4, 2026'), findsOneWidget);
   });
 
   testWidgets('the month wheel lists only months with rides up to now', (
@@ -196,6 +199,37 @@ void main() {
     await tester.tap(find.text('Confirm'));
     await tester.pumpAndSettle();
     expect(find.text('October 2026'), findsOneWidget);
+  });
+
+  testWidgets('turning the year keeps the month, also in a shorter year', (
+    tester,
+  ) async {
+    await _pump(tester, [
+      _ride(DateTime(2024, 6, 8, 10)),
+      _ride(DateTime(2026, 11, 8, 10), id: 2),
+    ]);
+    await tester.tap(find.text('M'));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text('December 2026'));
+    await tester.pumpAndSettle();
+    await turn(tester, 0, -1); // November 2026
+    await turn(tester, 1, -2); // 2024: June to December only
+    await tester.tap(find.text('Confirm'));
+    await tester.pumpAndSettle();
+    expect(find.text('November 2024'), findsOneWidget);
+  });
+
+  testWidgets('the year wheel picks a year alone', (tester) async {
+    await _pump(tester, [_ride(DateTime(2024, 6, 8, 10))]);
+    await tester.tap(find.text('Y'));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text('2026'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(WheelPicker.columnKey(1)), findsNothing);
+    await turn(tester, 0, -2);
+    await tester.tap(find.text('Confirm'));
+    await tester.pumpAndSettle();
+    expect(find.text('2024'), findsOneWidget);
   });
 
   testWidgets('switching the kind keeps the period: week to year', (

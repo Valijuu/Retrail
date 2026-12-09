@@ -13,24 +13,9 @@ void main() {
       expect(const HistoryFilter().year, isNull);
     });
 
-    test('copyWith sets year', () {
-      const f = HistoryFilter();
-      expect(f.copyWith(year: 2023).year, 2023);
-    });
-
     test('copyWith without year leaves it unchanged', () {
       const f = HistoryFilter(year: 2023);
       expect(f.copyWith(sort: SortOrder.distance).year, 2023);
-    });
-
-    test('copyWith clearYear resets year to null', () {
-      const f = HistoryFilter(year: 2023);
-      expect(f.copyWith(clearYear: true).year, isNull);
-    });
-
-    test('copyWith clearYear wins over a passed year', () {
-      const f = HistoryFilter(year: 2023);
-      expect(f.copyWith(year: 2024, clearYear: true).year, isNull);
     });
 
     test('equality and hashCode include year', () {
@@ -81,50 +66,11 @@ void main() {
       expect(const HistoryFilter().monthTo, isNull);
     });
 
-    test('copyWith sets monthFrom and monthTo', () {
-      const f = HistoryFilter();
-      final updated = f.copyWith(monthFrom: 6, monthTo: 8);
-      expect(updated.monthFrom, 6);
-      expect(updated.monthTo, 8);
-    });
-
     test('copyWith without monthFrom/monthTo leaves them unchanged', () {
       const f = HistoryFilter(monthFrom: 6, monthTo: 8);
       final updated = f.copyWith(sort: SortOrder.distance);
       expect(updated.monthFrom, 6);
       expect(updated.monthTo, 8);
-    });
-
-    test(
-      'copyWith clearMonthFrom resets monthFrom to null, monthTo untouched',
-      () {
-        const f = HistoryFilter(monthFrom: 6, monthTo: 8);
-        final updated = f.copyWith(clearMonthFrom: true);
-        expect(updated.monthFrom, isNull);
-        expect(updated.monthTo, 8);
-      },
-    );
-
-    test(
-      'copyWith clearMonthTo resets monthTo to null, monthFrom untouched',
-      () {
-        const f = HistoryFilter(monthFrom: 6, monthTo: 8);
-        final updated = f.copyWith(clearMonthTo: true);
-        expect(updated.monthFrom, 6);
-        expect(updated.monthTo, isNull);
-      },
-    );
-
-    test('copyWith clearMonthFrom/clearMonthTo win over passed values', () {
-      const f = HistoryFilter(monthFrom: 6, monthTo: 8);
-      final updated = f.copyWith(
-        monthFrom: 3,
-        monthTo: 5,
-        clearMonthFrom: true,
-        clearMonthTo: true,
-      );
-      expect(updated.monthFrom, isNull);
-      expect(updated.monthTo, isNull);
     });
 
     test('equality and hashCode include monthFrom/monthTo', () {

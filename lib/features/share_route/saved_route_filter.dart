@@ -41,17 +41,13 @@ class SavedRouteFilter {
     SavedRouteSort? sort,
     String? query,
     Set<ActivityType>? activities,
-    int? year,
-    bool clearYear = false,
-    int? monthFrom,
-    int? monthTo,
   }) => SavedRouteFilter(
     sort: sort ?? this.sort,
     query: query ?? this.query,
     activities: activities ?? this.activities,
-    year: clearYear ? null : (year ?? this.year),
-    monthFrom: monthFrom ?? this.monthFrom,
-    monthTo: monthTo ?? this.monthTo,
+    year: year,
+    monthFrom: monthFrom,
+    monthTo: monthTo,
   );
 
   @override

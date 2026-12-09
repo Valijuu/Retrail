@@ -1,7 +1,9 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:retrail/data/db/saved_route_dao.dart';
 import 'package:retrail/domain/activity_type.dart';
 import 'package:retrail/features/share_route/saved_route_filter.dart';
+import 'package:retrail/features/share_route/saved_route_filter_providers.dart';
 import 'package:retrail/features/share_route/saved_route_items.dart';
 
 SavedRouteSummary _route(
@@ -112,5 +114,20 @@ void main() {
       ).whereType<SavedDayHeader>(),
       isEmpty,
     );
+  });
+
+  test('a confirmed period sets year and months and keeps the rest', () {
+    final c = ProviderContainer();
+    addTearDown(c.dispose);
+    final n = c.read(savedRouteFilterProvider.notifier);
+    n.setSort(SavedRouteSort.distance);
+    n.setPeriod(year: 2026, monthFrom: 3, monthTo: 5);
+    var f = c.read(savedRouteFilterProvider);
+    expect((f.year, f.monthFrom, f.monthTo), (2026, 3, 5));
+    expect(f.sort, SavedRouteSort.distance);
+
+    n.setPeriod();
+    f = c.read(savedRouteFilterProvider);
+    expect((f.year, f.monthFrom, f.monthTo), (null, null, null));
   });
 }

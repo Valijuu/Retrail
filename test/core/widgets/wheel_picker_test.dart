@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -51,6 +52,7 @@ class _HostState extends State<_Host> {
                   itemCount: 12,
                   selected: value,
                   label: (i) => _months[i],
+                  semanticLabel: 'Month',
                   onChanged: onChanged,
                 ),
               ],
@@ -158,6 +160,7 @@ void main() {
                   itemCount: 12,
                   selected: selected,
                   label: (i) => _months[i],
+                  semanticLabel: 'Month',
                   onChanged: (i) => selected = i,
                 ),
               ],
@@ -173,5 +176,48 @@ void main() {
       find.byKey(WheelPicker.columnKey(0)),
     );
     expect((wheel.controller! as FixedExtentScrollController).selectedItem, 9);
+  });
+
+  testWidgets('a screen reader hears the column, its value and can step it', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    var selected = 2;
+    await tester.pumpWidget(
+      _app(
+        StatefulBuilder(
+          builder: (context, setState) => WheelPicker(
+            columns: [
+              WheelColumn(
+                itemCount: 12,
+                selected: selected,
+                label: (i) => _months[i],
+                semanticLabel: 'Month',
+                onChanged: (i) => setState(() => selected = i),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    final node = find.bySemanticsLabel('Month');
+    expect(
+      tester.getSemantics(node),
+      matchesSemantics(
+        label: 'Month',
+        value: 'Mar',
+        increasedValue: 'Apr',
+        decreasedValue: 'Feb',
+        hasIncreaseAction: true,
+        hasDecreaseAction: true,
+      ),
+    );
+    tester.semantics.performAction(
+      find.semantics.byLabel('Month'),
+      SemanticsAction.increase,
+    );
+    await tester.pumpAndSettle();
+    expect(selected, 3);
+    semantics.dispose();
   });
 }

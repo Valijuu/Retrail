@@ -7,20 +7,29 @@ import 'app_bottom_sheet.dart';
 
 /// One column of a [WheelPicker]: [itemCount] rows named by [label], the row
 /// [selected] in the middle. [onChanged] gets the row a drag snaps to.
+/// Screen readers announce [semanticLabel] with the selected row and can step
+/// it up or down.
 class WheelColumn {
   const WheelColumn({
     required this.itemCount,
     required this.selected,
     required this.label,
     required this.onChanged,
+    required this.semanticLabel,
     this.flex = 1,
+    this.rows,
   });
 
   final int itemCount;
   final int selected;
   final String Function(int index) label;
   final ValueChanged<int> onChanged;
+  final String semanticLabel;
   final int flex;
+
+  /// Names the set of rows: when it changes (another year's months), the
+  /// column is built anew on [selected] instead of scrolling its old rows.
+  final Object? rows;
 }
 
 /// Scrollable columns whose middle row is the selection, highlighted in the
@@ -76,7 +85,7 @@ class WheelPicker extends StatelessWidget {
                   Expanded(
                     flex: columns[i].flex,
                     child: _WheelColumnView(
-                      key: ValueKey(i),
+                      key: ValueKey((i, columns[i].rows)),
                       scrollKey: columnKey(i),
                       column: columns[i],
                     ),
@@ -138,7 +147,7 @@ class _WheelColumnViewState extends State<_WheelColumnView> {
     final colors = context.colors;
     final text = Theme.of(context).textTheme.titleLarge;
     final column = widget.column;
-    return ListWheelScrollView.useDelegate(
+    final wheel = ListWheelScrollView.useDelegate(
       key: widget.scrollKey,
       controller: _controller,
       itemExtent: WheelPicker.itemExtent,
@@ -173,7 +182,24 @@ class _WheelColumnViewState extends State<_WheelColumnView> {
         },
       ),
     );
+    final i = column.selected;
+    final hasNext = i + 1 < column.itemCount;
+    return Semantics(
+      label: column.semanticLabel,
+      value: column.label(i),
+      increasedValue: hasNext ? column.label(i + 1) : null,
+      decreasedValue: i > 0 ? column.label(i - 1) : null,
+      onIncrease: hasNext ? () => _step(1) : null,
+      onDecrease: i > 0 ? () => _step(-1) : null,
+      child: ExcludeSemantics(child: wheel),
+    );
   }
+
+  void _step(int by) => _controller.animateToItem(
+    widget.column.selected + by,
+    duration: const Duration(milliseconds: 200),
+    curve: Curves.easeOut,
+  );
 }
 
 /// Builds a wheel sheet's content for the [value] chosen so far.

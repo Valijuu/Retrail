@@ -17,8 +17,10 @@ Future<StatsPeriod?> pickStatsPeriod(
   final groups = _PeriodsByYear.of(limits, current.kind);
   return showWheelSheet<StatsPeriod>(
     context: context,
-    title: AppLocalizations.of(context).statsChoosePeriod,
-    initial: current,
+    title: AppLocalizations.of(context).choosePeriod,
+    // A period outside the limits opens on the nearest one shown, so Confirm
+    // never returns a row the rider did not see.
+    initial: groups.shown(current),
     builder: (context, period, onChanged) => _StatsPeriodWheels(
       groups: groups,
       period: period,
@@ -66,9 +68,18 @@ class _PeriodsByYear {
   static int yearOf(StatsPeriod p) =>
       p.kind == StatsPeriodKind.week ? _isoWeek(p.anchor).$1 : p.anchor.year;
 
+  StatsPeriod shown(StatsPeriod p) {
+    if (p.kind == StatsPeriodKind.year) {
+      return periods[yearIndexOf(p)].single;
+    }
+    return periods[yearIndexOf(p)].contains(p) ? p : inYear(yearIndexOf(p), p);
+  }
+
   int yearIndexOf(StatsPeriod p) {
-    final i = years.indexOf(yearOf(p));
-    return i < 0 ? 0 : i;
+    final year = yearOf(p);
+    final i = years.indexOf(year);
+    if (i >= 0) return i;
+    return year > years.last ? years.length - 1 : 0;
   }
 
   /// The period of year [yearIndex] closest to [p] by its number in the year
@@ -116,6 +127,7 @@ class _StatsPeriodWheels extends StatelessWidget {
     final yearIndex = groups.yearIndexOf(period);
     WheelColumn yearColumn({int flex = 1}) => WheelColumn(
       flex: flex,
+      semanticLabel: l10n.a11yWheelYear,
       itemCount: groups.years.length,
       selected: yearIndex,
       label: (i) => '${groups.years[i]}',
@@ -134,8 +146,13 @@ class _StatsPeriodWheels extends StatelessWidget {
       columns: [
         WheelColumn(
           flex: 3,
+          semanticLabel: period.kind == StatsPeriodKind.week
+              ? l10n.a11yWheelWeek
+              : l10n.a11yWheelMonth,
+          // Another year's rows: rebuilt on the kept month, not scrolled.
+          rows: yearIndex,
           itemCount: inYear.length,
-          selected: index < 0 ? 0 : index,
+          selected: index,
           label: (i) => _label(inYear[i], l10n),
           onChanged: (i) => onChanged(inYear[i]),
         ),
