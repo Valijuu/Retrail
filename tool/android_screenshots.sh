@@ -68,7 +68,7 @@ shot() { # <name>: screenshot of whatever is on screen now, size checked
   status_bar # the demo mode drops out when the test build reinstalls the app
   sleep 1
   "${ADB[@]}" exec-out screencap -p >"${file}"
-  python3 "$(dirname "$0")/clean_android_border.py" "${file}"
+  python3 "$(dirname "$0")/clean_android_border.py" "${file}" || return 1
   python3 - "${file}" "${WIDTH}" "${HEIGHT}" <<'PY'
 import struct, sys
 with open(sys.argv[1], "rb") as f:
@@ -125,6 +125,8 @@ done < <(
 demo exit
 for name in ${SHOTS//,/ }; do
   [ -f "${OUT_DIR}/${LANG_CODE}_${THEME}_${name}.png" ] || FAILED="${FAILED} ${name}(missing)"
+  # A file from an earlier run does not count: the test must have asked for this shot now.
+  case "${TAKEN}" in *",${name},"*) ;; *) FAILED="${FAILED} ${name}(not taken in this run)" ;; esac
 done
 [ "${TEST_STATUS}" = 0 ] || echo "warning: the screenshot test exited with ${TEST_STATUS}" >&2
 if [ -n "${FAILED}" ]; then
