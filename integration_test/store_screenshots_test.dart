@@ -184,6 +184,15 @@ void main() {
     await app.close();
   }, skip: !_wanted('12_lift'));
 
+  testWidgets('13_gpx', (tester) async {
+    final app = await _App.start(tester, docs, demoDb);
+    await _openHistory(tester);
+    await tester.tap(find.text(_l10n.historyViewRoutes));
+    await _wait(tester, const Duration(seconds: 4));
+    await _shot(tester, '13_gpx');
+    await app.close();
+  }, skip: !_wanted('13_gpx'));
+
   testWidgets('08_activities', (tester) async {
     final app = await _App.start(tester, docs, demoDb, onboardingDone: false);
     app.container.read(goRouterProvider).go(AppRoutes.activityPicker);

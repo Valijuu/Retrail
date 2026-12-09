@@ -29,7 +29,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:retrail/data/db/app_database.dart';
 import 'package:retrail/data/repositories/ride_repository.dart';
 import 'package:retrail/data/repositories/trackpoint_repository.dart';
+import 'package:retrail/data/repositories/saved_route_repository.dart';
 import 'package:retrail/domain/activity_type.dart';
+import 'package:retrail/domain/heading.dart' as geo;
+import 'package:retrail/domain/shared_route.dart';
 import 'package:retrail/domain/lift_classifier.dart';
 
 typedef LatLng = List<double>;
@@ -410,6 +413,26 @@ void main() {
         originalId: idsByKey[ride.follows]!,
         coverage: math.min(1, _length(ride.route) / _length(original.route)),
         routeTimeMs: routeTimeMs,
+      );
+    }
+    // Saved routes (#169) for the Routes view: routes a rider saved, not rides.
+    final savedRoutes = SavedRouteRepository(db.savedRouteDao);
+    final savedLines = <(String, ActivityType, List<LatLng>)>[
+      (de ? 'Rollbahn-Runde' : 'Runway loop', ActivityType.longboard, loop),
+      (
+        de ? 'Schroll-Abfahrt' : 'Schroll run',
+        ActivityType.ski,
+        r('schroll_piste'),
+      ),
+    ];
+    for (final (title, type, line) in savedLines) {
+      await savedRoutes.save(
+        SharedRoute(
+          title: title,
+          activityType: type,
+          points: <geo.LatLng>[for (final p in line) (lat: p[0], lng: p[1])],
+        ),
+        type,
       );
     }
     await db.close();
