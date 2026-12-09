@@ -10,6 +10,10 @@
 // a partial one and one that rode to the route first (its time on the route
 // still wins, #79).
 //
+// RETRAIL_DEMO_YEARS=1 adds older rides over about three years (skate from
+// spring to autumn, snow in winter) for device tests of the period filters
+// and the statistics (#203).
+//
 // Writes build/demo_rides/retrail_<lang>.sqlite with ride titles in that
 // language (en by default). Ride dates are relative to now, so
 // the home screen's week/day totals are filled. Route geometry in
@@ -91,6 +95,39 @@ void main() {
     final de = lang == 'de';
     final withFollows = Platform.environment['RETRAIL_DEMO_FOLLOWS'] == '1';
     String? followOf(String key) => withFollows ? key : null;
+    final withYears = Platform.environment['RETRAIL_DEMO_YEARS'] == '1';
+    final today0 = DateTime.now();
+    final skateTypes = [
+      ActivityType.longboard,
+      ActivityType.skateboard,
+      ActivityType.rollerblades,
+    ];
+    final yearRides = <DemoRide>[
+      if (withYears)
+        for (var d = 45; d < 1100; d += 17)
+          if (today0.subtract(Duration(days: d)).month case final m)
+            if (m == 12 || m <= 3)
+              DemoRide(
+                daysAgo: d,
+                hour: 10,
+                minute: 15,
+                title: de ? 'Pistentag' : 'Day on the slopes',
+                type: d.isEven ? ActivityType.ski : ActivityType.snowboard,
+                route: d.isEven ? r('schroll_piste') : r('kaser_piste'),
+                cruiseKmh: 32,
+              )
+            else if (m >= 4 && m <= 10)
+              DemoRide(
+                daysAgo: d,
+                hour: 18,
+                minute: 5,
+                title: de ? 'Abendrunde' : 'Evening ride',
+                type: skateTypes[d % skateTypes.length],
+                route: d.isEven ? loop : outAndBack(r('south_runway')),
+                cruiseKmh: 17 + (d % 7).toDouble(),
+                favorite: d % 5 == 0,
+              ),
+    ];
     final rides = [
       DemoRide(
         daysAgo: 0,
@@ -281,6 +318,7 @@ void main() {
           follows: 'loop',
         ),
       ],
+      ...yearRides,
     ];
 
     final file = File('build/demo_rides/retrail_$lang.sqlite');

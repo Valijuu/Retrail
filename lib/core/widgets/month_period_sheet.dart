@@ -223,21 +223,20 @@ class _Tile extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+            padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
             child: Column(
               children: [
                 Text(
                   '$label · $caption',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: text.bodyMedium?.copyWith(color: ink),
+                  style: text.bodySmall?.copyWith(color: ink),
                 ),
-                const SizedBox(height: 2),
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
                     value,
-                    style: text.titleLarge?.copyWith(
+                    style: text.titleMedium?.copyWith(
                       color: selected ? colors.onPrimary : colors.onSurface,
                       fontWeight: FontWeight.w700,
                     ),

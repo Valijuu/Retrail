@@ -219,6 +219,25 @@ void main() {
     expect(find.text('November 2024'), findsOneWidget);
   });
 
+  testWidgets('turning the year shows that year\'s dates for the same week', (
+    tester,
+  ) async {
+    await _pump(tester, [
+      _ride(DateTime(2025, 1, 8, 10)),
+      _ride(DateTime(2026, 12, 8, 10), id: 2),
+    ]);
+    await tester.tap(find.text('Dec 7 – Dec 13, 2026'));
+    await tester.pumpAndSettle();
+    await turn(tester, 0, -38); // W50 back to W12 of 2026
+    expect(find.text('W12 · Mar 16 – Mar 22'), findsOneWidget);
+
+    await turn(tester, 1, -1); // 2025
+    expect(find.text('W12 · Mar 17 – Mar 23'), findsOneWidget);
+    await tester.tap(find.text('Confirm'));
+    await tester.pumpAndSettle();
+    expect(find.text('Mar 17 – Mar 23, 2025'), findsOneWidget);
+  });
+
   testWidgets('the year wheel picks a year alone', (tester) async {
     await _pump(tester, [_ride(DateTime(2024, 6, 8, 10))]);
     await tester.tap(find.text('Y'));
