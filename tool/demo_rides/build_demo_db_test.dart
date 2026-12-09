@@ -415,18 +415,43 @@ void main() {
         routeTimeMs: routeTimeMs,
       );
     }
-    // Saved routes (#169) for the Routes view: routes a rider saved, not rides.
-    final savedRoutes = SavedRouteRepository(db.savedRouteDao);
-    final savedLines = <(String, ActivityType, List<LatLng>)>[
-      (de ? 'Rollbahn-Runde' : 'Runway loop', ActivityType.longboard, loop),
+    // Saved routes (#169) for the Routes view: routes a rider saved, not
+    // rides, on different days so the list shows its day groups.
+    final savedLines = <(String, ActivityType, List<LatLng>, int)>[
+      (de ? 'Rollbahn-Runde' : 'Runway loop', ActivityType.longboard, loop, 0),
       (
         de ? 'Schroll-Abfahrt' : 'Schroll run',
         ActivityType.ski,
         r('schroll_piste'),
+        0,
+      ),
+      (
+        de ? 'Kaser-Piste' : 'Kaser piste',
+        ActivityType.snowboard,
+        r('kaser_piste'),
+        2,
+      ),
+      (
+        de ? 'Nordbahn hin und zurück' : 'North runway and back',
+        ActivityType.rollerblades,
+        outAndBack(r('north_runway')),
+        5,
+      ),
+      (
+        de ? 'Pflasterweg' : 'Cobble path',
+        ActivityType.skateboard,
+        r('middle_path'),
+        9,
       ),
     ];
-    for (final (title, type, line) in savedLines) {
-      await savedRoutes.save(
+    for (final (title, type, line, daysAgo) in savedLines) {
+      final saved = SavedRouteRepository(
+        db.savedRouteDao,
+        nowMs: () => today
+            .subtract(Duration(days: daysAgo, minutes: title.length))
+            .millisecondsSinceEpoch,
+      );
+      await saved.save(
         SharedRoute(
           title: title,
           activityType: type,

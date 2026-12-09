@@ -17,6 +17,7 @@ import 'package:retrail/data/db/app_database.dart';
 import 'package:retrail/data/repositories/data_providers.dart';
 import 'package:retrail/data/repositories/preferences_repository.dart';
 import 'package:retrail/features/active_ride/active_ride_providers.dart';
+import 'package:retrail/features/history/history_ride_card.dart';
 import 'package:retrail/features/history/widgets/ride_preview_thumbnail.dart';
 import 'package:retrail/features/history_map/map_activities.dart';
 import 'package:retrail/features/history_map/map_area.dart';
@@ -171,14 +172,29 @@ void main() {
   testWidgets('12_lift', (tester) async {
     final app = await _App.start(tester, docs, demoDb);
     await _openHistory(tester);
+    // Route previews render from map tiles over the network.
+    await _wait(tester, const Duration(seconds: 15));
+    // The ski day with two lifts: scroll the list (not the horizontal
+    // filter row) until its card shows, then open its detail.
     final title = _lang == 'de' ? 'Lifttag' : 'Lift day';
-    await tester.dragUntilVisible(
+    await tester.scrollUntilVisible(
       find.text(title),
-      find.byType(RidePreviewThumbnail).first,
-      const Offset(0, -300),
+      300,
+      scrollable: find
+          .byWidgetPredicate((w) => w is Scrollable && w.axis == Axis.vertical)
+          .first,
     );
+    // The card's preview opens the detail; bring it fully into view first.
+    final thumbnail = find.descendant(
+      of: find.ancestor(
+        of: find.text(title),
+        matching: find.byType(HistoryRideCard),
+      ),
+      matching: find.byType(RidePreviewThumbnail),
+    );
+    await tester.ensureVisible(thumbnail);
     await _wait(tester, const Duration(seconds: 2));
-    await tester.tap(find.text(title));
+    await tester.tap(thumbnail);
     await _wait(tester, const Duration(seconds: 8));
     await _shot(tester, '12_lift');
     await app.close();
