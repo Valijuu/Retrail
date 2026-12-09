@@ -23,9 +23,11 @@ References:
 
 Must:
   The screen is the route `/stats` above the tabs, opened by tapping the Home week card; back returns to Home.
-  Opening always shows Week, the current week and the default selection of the group chosen on the Home card
-    (else of the newest ride); the choices live only as long as the
-    screen. Nothing is stored.
+  Opening always shows Week, the current week and the activity selection the Home card shows (the one picked
+    last in the statistics or by the Home pill, else the default of the newest ride). The period and the kind live
+    only as long as the screen; nothing is stored.
+  An activity picked in the statistics stays on the Home card after Back, until the Home pill or another pick
+    changes it, or the app restarts (the card then follows the newest ride again) (#205).
   A segmented switch at the top selects Week, Month, Year or All (German W, M, J, Gesamt).
   Arrows page one period; a disabled arrow stays visible but dimmed. Tapping the title opens a wheel sheet with
     Cancel and Confirm (@WheelPicker, #203) for the kind: Week the columns week | Year, each week named by its ISO
@@ -69,6 +71,11 @@ Scenario: Opening from the Home card
   When the Snow week card is tapped
   Then Week, the current week and the Ski chip are shown (a group with one used type shows as that type)
 
+Scenario: A pick in the statistics stays on Home
+  Given the Home card shows Skate (all)
+  When the statistics are opened, Ski is picked and Back is used
+  Then the Home card shows Ski, and opening the statistics shows Ski again
+
 Scenario: A rider with one activity type
   Given only longboard rides exist
   When the activity sheet opens
@@ -95,6 +102,8 @@ Scenario: The History link carries the filter
   Then History lists only ski rides of March, sorted by date
 
 Tasks:
+  [x] #205 The Home card keeps the activity picked in the statistics.
+  [!] #205 Device check of the Home pill and the statistics pick (Pixel).
   [x] #203 The title picker becomes a wheel sheet; the calendar, month and year-grid pickers go.
   [ ] #198 Providers, screen, chart widget, picker, chip sheet, History hand-off.
   [x] #198 Device check in light and dark mode (Pixel, demo rides).

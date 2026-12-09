@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/connectivity/connectivity_providers.dart';
 import '../../core/theme/app_shapes.dart';
 import '../../domain/activity_group.dart';
+import '../stats/stats_model.dart' show StatsModel;
 import '../stats/stats_providers.dart';
 import '../../l10n/app_localizations.dart';
 import '../../tracking/tracking_providers.dart';
@@ -53,6 +54,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     await runRideStartFlow(context, ref);
   }
 
+  /// The pill: the default selection of the other group (#198, #205).
+  void _switchGroup(StatsModel? model) {
+    if (model == null) return;
+    final other = model.selection.group == ActivityGroup.snow
+        ? ActivityGroup.wheels
+        : ActivityGroup.snow;
+    ref
+        .read(homeSelectionProvider.notifier)
+        .set(model.choices.defaultFor(other));
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -94,13 +106,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     WeekCard(
                       model: weekModel,
                       onTap: () => context.go(AppRoutes.stats),
-                      onSwitch: () => ref
-                          .read(homeGroupProvider.notifier)
-                          .set(
-                            weekModel?.selection.group == ActivityGroup.snow
-                                ? ActivityGroup.wheels
-                                : ActivityGroup.snow,
-                          ),
+                      onSwitch: () => _switchGroup(weekModel),
                     ),
                     const SizedBox(height: 16),
                     _SectionLabel(l10n.sectionRecentRides),

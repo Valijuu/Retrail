@@ -104,7 +104,7 @@ void main() {
       [ride],
       StatsView(
         period: StatsPeriod.containing(StatsPeriodKind.week, now),
-        group: ActivityGroup.snow,
+        selection: const ActivitySelection.group(ActivityGroup.snow),
       ),
       now,
     );

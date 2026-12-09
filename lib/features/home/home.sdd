@@ -18,10 +18,12 @@ Must:
     km for Wheels, descent metres for Snow, with a Monday to Sunday mini bar chart from the same buckets as @Stats.
     The selection is always named on the card: its icon (the glyph of a single sport, else the group icon), its
     name (the single sport such as "Ski" or "Longboard", else "Skate" or "Snow", with "this week") and the unit on the number (`km` or `m ↓`). Under the bars each
-    one carries its weekday (`Mo` to `So`), so a week without rides does not read as bare lines. A tap on the card opens @Stats on that week and group.
+    one carries its weekday (`Mo` to `So`), so a week without rides does not read as bare lines. A tap on the card opens @Stats on that week and selection.
     A pill at the top left of the card, with the icon, the name and a swap icon, shows that the group can be
-    switched: a tap on it toggles between Skate and Snow, the rest of the card stays a tap to @Stats. The choice
-    lives only while the app runs; nothing is stored. A group without rides shows `0`. Day, year and the stat row live
+    switched: a tap on it toggles between Skate and Snow, the rest of the card stays a tap to @Stats. The tap sets the
+    default of the other group (its single used type, else the whole group), also over a single sport picked before.
+    An activity picked in @Stats stays on the card, group or single type. The choice lives only while the app runs;
+    nothing is stored and the card follows the newest ride again at the next start (#205). A group without rides shows `0`. Day, year and the stat row live
     there; `home_stats_period` is gone (#198).
   Recent rides are the two newest; favourites the two most recently favourited.
   Ride rows without a map show a navigate-to-start button when the ride has a route; Android hands a `geo:`
@@ -41,10 +43,16 @@ Scenario: Switching the card to Snow
   When the pill is tapped
   Then the card shows the Snow group, its week and metres of descent, and a tap on the card opens @Stats on Snow
 
+Scenario: A statistics pick stays on the card
+  Given the card shows Skate (all) and the rider picked Ski in the statistics
+  When Back returns to Home
+  Then the card says Ski; the pill then shows Skate again with its default
+
 Scenario: A week without rides
   Given no ride exists
   When Home shows
   Then seven flat bars with the weekdays Mo to So below them are shown
 
 Tasks:
+  [x] #205 The card keeps the selection picked in the statistics.
   [ ] #198 Slim the card; remove `StatsPeriod`, the day and year providers, `selectStatsPeriod` and their texts.

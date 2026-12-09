@@ -7,6 +7,7 @@ import 'package:retrail/core/theme/app_theme.dart';
 import 'package:retrail/core/widgets/wheel_picker.dart';
 import 'package:retrail/data/db/app_database.dart' show Ride;
 import 'package:retrail/domain/activity_group.dart';
+import 'package:retrail/domain/activity_type.dart';
 import 'package:retrail/features/home/home_providers.dart' show nowMsProvider;
 import 'package:retrail/features/shell/history_request.dart';
 import 'package:retrail/features/stats/stats_providers.dart';
@@ -40,7 +41,7 @@ Ride _ride(
 Future<ProviderContainer> _pump(
   WidgetTester tester,
   List<Ride> rides, {
-  ActivityGroup? homeGroup,
+  ActivitySelection? homeSelection,
 }) async {
   tester.view.physicalSize = const Size(400, 900);
   tester.view.devicePixelRatio = 1.0;
@@ -56,8 +57,10 @@ Future<ProviderContainer> _pump(
     overrides: [
       statsRidesProvider.overrideWith((ref) => Stream.value(rides)),
       nowMsProvider.overrideWithValue(() => _now.millisecondsSinceEpoch),
-      if (homeGroup != null)
-        homeGroupProvider.overrideWith(() => _FixedGroup(homeGroup)),
+      if (homeSelection != null)
+        homeSelectionProvider.overrideWith(
+          () => _FixedSelection(homeSelection),
+        ),
     ],
   );
   addTearDown(container.dispose);
@@ -84,11 +87,11 @@ Future<ProviderContainer> _pump(
   return container;
 }
 
-class _FixedGroup extends HomeGroupNotifier {
-  _FixedGroup(this.group);
-  final ActivityGroup group;
+class _FixedSelection extends HomeSelectionNotifier {
+  _FixedSelection(this.selection);
+  final ActivitySelection selection;
   @override
-  ActivityGroup? build() => group;
+  ActivitySelection? build() => selection;
 }
 
 void main() {
@@ -109,7 +112,7 @@ void main() {
   ) async {
     await _pump(tester, [
       _ride(DateTime(2026, 12, 8, 10)),
-    ], homeGroup: ActivityGroup.snow);
+    ], homeSelection: const ActivitySelection.group(ActivityGroup.snow));
     expect(find.text('Descent'), findsOneWidget);
     expect(find.text('0 m ↓'), findsWidgets);
   });
@@ -130,6 +133,35 @@ void main() {
     await tester.tap(find.text('Other'));
     await tester.pumpAndSettle();
     expect(find.text('0.0 km'), findsWidgets);
+  });
+
+  testWidgets('a pick in the statistics becomes the Home card selection', (
+    tester,
+  ) async {
+    final container = await _pump(tester, [
+      _ride(DateTime(2026, 12, 8, 10)),
+      _ride(DateTime(2026, 12, 2, 10), typ: 'SKI', descent: 300, id: 2),
+    ]);
+    expect(container.read(homeSelectionProvider), isNull);
+
+    await tester.tap(find.byType(ActionChip));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ski'));
+    await tester.pumpAndSettle();
+
+    expect(
+      container.read(homeSelectionProvider),
+      ActivitySelection.type(ActivityType.ski),
+    );
+  });
+
+  testWidgets('opens on the selection the Home card shows', (tester) async {
+    await _pump(tester, [
+      _ride(DateTime(2026, 12, 8, 10)),
+      _ride(DateTime(2026, 12, 2, 10), typ: 'SKI', descent: 300, id: 2),
+      _ride(DateTime(2026, 12, 3, 10), typ: 'SNOWBOARD', descent: 200, id: 3),
+    ], homeSelection: ActivitySelection.type(ActivityType.snowboard));
+    expect(find.text('Snowboard'), findsOneWidget);
   });
 
   Future<void> turn(WidgetTester tester, int column, int rows) async {

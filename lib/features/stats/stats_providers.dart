@@ -16,30 +16,32 @@ final statsRidesProvider = StreamProvider<List<Ride>>(
 DateTime _now(Ref ref) =>
     DateTime.fromMillisecondsSinceEpoch(ref.watch(nowMsProvider)());
 
-/// The group the rider switched the Home card to; null follows the newest
-/// ride. Kept only while the app runs (#198).
-class HomeGroupNotifier extends Notifier<ActivityGroup?> {
+/// The activity the Home card shows: set by its pill and by a pick on the
+/// statistics screen; null follows the newest ride. Kept only while the app
+/// runs (#198, #205).
+class HomeSelectionNotifier extends Notifier<ActivitySelection?> {
   @override
-  ActivityGroup? build() => null;
+  ActivitySelection? build() => null;
 
-  void set(ActivityGroup group) => state = group;
+  void set(ActivitySelection selection) => state = selection;
 }
 
-final homeGroupProvider = NotifierProvider<HomeGroupNotifier, ActivityGroup?>(
-  HomeGroupNotifier.new,
-);
+final homeSelectionProvider =
+    NotifierProvider<HomeSelectionNotifier, ActivitySelection?>(
+      HomeSelectionNotifier.new,
+    );
 
-/// The Home card: this week of the switched or default group.
+/// The Home card: this week of the picked or default selection.
 final homeWeekModelProvider = Provider<StatsModel?>((ref) {
   final rides = ref.watch(statsRidesProvider).asData?.value;
   if (rides == null) return null;
   final now = _now(ref);
-  final group = ref.watch(homeGroupProvider);
+  final selection = ref.watch(homeSelectionProvider);
   return buildStatsModel(
     rides,
     StatsView(
       period: StatsPeriod.containing(StatsPeriodKind.week, now),
-      group: group,
+      selection: selection,
     ),
     now,
   );
@@ -73,7 +75,7 @@ class StatsViewNotifier extends Notifier<StatsView> {
     }
     return StatsView(
       period: StatsPeriod.containing(StatsPeriodKind.week, _now(ref)),
-      group: ref.read(homeGroupProvider),
+      selection: ref.read(homeSelectionProvider),
     );
   }
 
@@ -82,8 +84,11 @@ class StatsViewNotifier extends Notifier<StatsView> {
 
   void setPeriod(StatsPeriod period) => state = state.copyWith(period: period);
 
-  void setSelection(ActivitySelection selection) =>
-      state = state.copyWith(selection: selection);
+  /// A pick also becomes the Home card's selection (#205).
+  void setSelection(ActivitySelection selection) {
+    state = state.copyWith(selection: selection);
+    ref.read(homeSelectionProvider.notifier).set(selection);
+  }
 }
 
 final statsViewProvider =
