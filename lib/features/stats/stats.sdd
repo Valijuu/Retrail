@@ -27,7 +27,7 @@ Must:
     last in the statistics or by the Home pill, else the default of the newest ride). The period and the kind live
     only as long as the screen; nothing is stored.
   An activity picked in the statistics stays on the Home card after Back, until the Home pill or another pick
-    changes it, or the app restarts (the card then follows the newest ride again) (#205).
+    changes it, or the app restarts; each group keeps its own last pick for the Home pill (the card then follows the newest ride again) (#205).
   A segmented switch at the top selects Week, Month, Year or All (German W, M, J, Gesamt).
   Arrows page one period; a disabled arrow stays visible but dimmed. Tapping the title opens a wheel sheet with
     Cancel and Confirm (@WheelPicker, #203) for the kind: Week the columns week | Year, each week named by its ISO

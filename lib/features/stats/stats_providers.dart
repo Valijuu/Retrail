@@ -19,11 +19,23 @@ DateTime _now(Ref ref) =>
 /// The activity the Home card shows: set by its pill and by a pick on the
 /// statistics screen; null follows the newest ride. Kept only while the app
 /// runs (#198, #205).
+///
+/// It remembers the last pick of each group, so the pill brings a rider back
+/// to the single sport (or "all") they had there.
 class HomeSelectionNotifier extends Notifier<ActivitySelection?> {
+  final _lastOfGroup = <ActivityGroup, ActivitySelection>{};
+
   @override
   ActivitySelection? build() => null;
 
-  void set(ActivitySelection selection) => state = selection;
+  void set(ActivitySelection selection) {
+    _lastOfGroup[selection.group] = selection;
+    state = selection;
+  }
+
+  /// The pill: the last pick of [group], else [fallback] (its default).
+  void switchTo(ActivityGroup group, {required ActivitySelection fallback}) =>
+      set(_lastOfGroup[group] ?? fallback);
 }
 
 final homeSelectionProvider =

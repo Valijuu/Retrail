@@ -54,7 +54,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     await runRideStartFlow(context, ref);
   }
 
-  /// The pill: the default selection of the other group (#198, #205).
+  /// The pill: the other group's last pick, else its default (#198, #205).
   void _switchGroup(StatsModel? model) {
     if (model == null) return;
     final other = model.selection.group == ActivityGroup.snow
@@ -62,7 +62,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         : ActivityGroup.snow;
     ref
         .read(homeSelectionProvider.notifier)
-        .set(model.choices.defaultFor(other));
+        .switchTo(other, fallback: model.choices.defaultFor(other));
   }
 
   @override

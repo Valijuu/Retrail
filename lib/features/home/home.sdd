@@ -20,8 +20,8 @@ Must:
     name (the single sport such as "Ski" or "Longboard", else "Skate" or "Snow", with "this week") and the unit on the number (`km` or `m ↓`). Under the bars each
     one carries its weekday (`Mo` to `So`), so a week without rides does not read as bare lines. A tap on the card opens @Stats on that week and selection.
     A pill at the top left of the card, with the icon, the name and a swap icon, shows that the group can be
-    switched: a tap on it toggles between Skate and Snow, the rest of the card stays a tap to @Stats. The tap sets the
-    default of the other group (its single used type, else the whole group), also over a single sport picked before.
+    switched: a tap on it toggles between Skate and Snow, the rest of the card stays a tap to @Stats. The tap shows the other group
+    as the rider last had it (a single sport or all), else its default (its single used type, else the whole group).
     An activity picked in @Stats stays on the card, group or single type. The choice lives only while the app runs;
     nothing is stored and the card follows the newest ride again at the next start (#205). A group without rides shows `0`. Day, year and the stat row live
     there; `home_stats_period` is gone (#198).
@@ -46,7 +46,12 @@ Scenario: Switching the card to Snow
 Scenario: A statistics pick stays on the card
   Given the card shows Skate (all) and the rider picked Ski in the statistics
   When Back returns to Home
-  Then the card says Ski; the pill then shows Skate again with its default
+  Then the card says Ski; the pill to Skate shows Skate (all), and back again Ski
+
+Scenario: The pill remembers each group's pick
+  Given the rider picked Longboard in the statistics and switched the pill to Snow
+  When the pill is tapped again
+  Then the card shows Longboard, not Skate (all)
 
 Scenario: A week without rides
   Given no ride exists
