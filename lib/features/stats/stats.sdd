@@ -28,8 +28,9 @@ Must:
     screen. Nothing is stored.
   A segmented switch at the top selects Week, Month, Year or All (German W, M, J, Gesamt).
   Arrows page one period; a disabled arrow stays visible but dimmed. Tapping the title opens a wheel sheet with
-    Cancel and Confirm (@WheelPicker, #203) for the kind: Week the columns Year | week, each week named like
-    "CW 49 · 30 Nov – 6 Dec"; Month Year | Month; Year the year alone. It opens on the shown period. Only periods
+    Cancel and Confirm (@WheelPicker, #203) for the kind: Week the columns week | Year, each week named by its ISO
+    week and days ("W49 · Nov 30 – Dec 6", German "KW 49 · 30. Nov. – 6. Dez."), a week around the new year under
+    the year of its Thursday; Month the columns Month | Year; Year the year alone. It opens on the shown period. Only periods
     inside the range of @StatsPeriod can be chosen: the wheels list nothing outside it. In All neither arrows nor
     picker are shown.
   Below the switch an activity chip names the selection ("Longboard", "Skate (all)", "Snow (all)") and opens a
@@ -94,7 +95,7 @@ Scenario: The History link carries the filter
   Then History lists only ski rides of March, sorted by date
 
 Tasks:
-  [ ] #203 The title picker becomes a wheel sheet; the calendar, month and year-grid pickers go.
+  [x] #203 The title picker becomes a wheel sheet; the calendar, month and year-grid pickers go.
   [ ] #198 Providers, screen, chart widget, picker, chip sheet, History hand-off.
   [x] #198 Device check in light and dark mode (Pixel, demo rides).
   [x] #198 Findings of the second device check: sectioned activity sheet with all types, calendar picker, weekday

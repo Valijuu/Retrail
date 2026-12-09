@@ -17,7 +17,8 @@ map reloaded while the rider was still choosing.
   "All" first in the year wheel. The filter model stays as it is (one year, one month range); From <= To is kept by
   carrying the other side along.
 - The period applies on Confirm only; the other filters still apply live.
-- The statistics title picker becomes the same wheel: Year | week (with its date span), Year | Month, Year.
+- The statistics title picker becomes the same wheel: Week | Year (ISO week with its date span), Month | Year, Year;
+  the period column always comes first, as in History.
 - Sort and activity stay chips, the statistics activity sheet stays: they are choices, not dates, and a wheel
   cannot multi-select.
 

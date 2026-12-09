@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/theme_context.dart';
 import '../../../core/widgets/filter_parts.dart';
-import '../../../core/widgets/pill_dropdown.dart';
+import '../../../core/widgets/month_period_sheet.dart';
 import '../../../domain/activity_type.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../onboarding/activity_type_ui.dart';
@@ -29,6 +29,11 @@ class SavedRoutesFilterSheet extends ConsumerWidget {
     final notifier = ref.read(savedRouteFilterProvider.notifier);
     final years = ref.watch(savedRouteYearsProvider);
     final locale = ref.watch(dateFormatLocaleProvider);
+    final period = MonthPeriod.ofFilter(
+      year: filter.year,
+      monthFrom: filter.monthFrom,
+      monthTo: filter.monthTo,
+    );
     final sorts = <(String, SavedRouteSort)>[
       (l10n.sortNewest, SavedRouteSort.newest),
       (l10n.sortDistance, SavedRouteSort.distance),
@@ -61,37 +66,26 @@ class SavedRoutesFilterSheet extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 16),
-            FilterSectionLabel(l10n.historySectionYear),
+            FilterSectionLabel(l10n.historySectionPeriod),
             const SizedBox(height: 8),
-            PillDropdown<int?>(
-              value: filter.year,
-              items: [null, ...years],
-              itemLabel: (year) => year == null ? l10n.historyYearAll : '$year',
-              onChanged: notifier.setYear,
-            ),
-            const SizedBox(height: 20),
-            FilterSectionLabel(l10n.historySectionMonthRange),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: MonthRangeDropdown(
-                    label: l10n.historyMonthFromLabel,
-                    value: filter.monthFrom ?? DateTime.january,
-                    locale: locale,
-                    onChanged: notifier.setMonthFrom,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: MonthRangeDropdown(
-                    label: l10n.historyMonthToLabel,
-                    value: filter.monthTo ?? DateTime.december,
-                    locale: locale,
-                    onChanged: notifier.setMonthTo,
-                  ),
-                ),
-              ],
+            FilterRowButton(
+              label: monthPeriodLabel(period, l10n, locale),
+              icon: Icons.unfold_more,
+              onTap: () async {
+                final picked = await showMonthPeriodSheet(
+                  context,
+                  initial: period,
+                  years: years,
+                  locale: locale,
+                );
+                if (picked != null && picked != period) {
+                  notifier.setPeriod(
+                    year: picked.year,
+                    monthFrom: picked.monthFrom,
+                    monthTo: picked.monthTo,
+                  );
+                }
+              },
             ),
             const SizedBox(height: 20),
             FilterSectionLabel(l10n.historySectionSort),

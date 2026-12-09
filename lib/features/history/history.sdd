@@ -66,4 +66,4 @@ Scenario: From past To
   Then To becomes October too
 
 Tasks:
-  [ ] #203 Period row and wheel sheet in the History filter sheet.
+  [x] #203 Period row and wheel sheet in the History filter sheet.

@@ -27,25 +27,17 @@ class SavedRouteFilterNotifier extends Notifier<SavedRouteFilter> {
 
   void clearActivities() => state = state.copyWith(activities: const {});
 
-  void setYear(int? year) => state = year == null
-      ? state.copyWith(clearYear: true)
-      : state.copyWith(year: year);
-
-  /// Pulls the end of the range up to a later start, like the History filter.
-  void setMonthFrom(int month) => state = state.copyWith(
-    monthFrom: month,
-    monthTo: state.monthTo != null && month > state.monthTo!
-        ? month
-        : state.monthTo,
-  );
-
-  /// Pulls the start of the range down to an earlier end.
-  void setMonthTo(int month) => state = state.copyWith(
-    monthTo: month,
-    monthFrom: state.monthFrom != null && month < state.monthFrom!
-        ? month
-        : state.monthFrom,
-  );
+  /// Sets year and month range at once, as the period wheels confirm them
+  /// (#203).
+  void setPeriod({int? year, int? monthFrom, int? monthTo}) =>
+      state = SavedRouteFilter(
+        sort: state.sort,
+        query: state.query,
+        activities: state.activities,
+        year: year,
+        monthFrom: monthFrom,
+        monthTo: monthTo,
+      );
 
   void reset() => state = const SavedRouteFilter();
 }

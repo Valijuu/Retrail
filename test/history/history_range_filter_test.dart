@@ -32,18 +32,15 @@ void main() {
     expect(const HistoryFilter(range: range) == const HistoryFilter(), isFalse);
   });
 
-  test('year and month controls clear the range', () {
+  test('a confirmed period clears the range', () {
     final c = ProviderContainer();
     addTearDown(c.dispose);
     final n = c.read(historyFilterProvider.notifier);
     n.replace(const HistoryFilter(range: range));
-    n.setYear(2024);
+    n.setPeriod(year: 2024);
     expect(c.read(historyFilterProvider).range, isNull);
     n.replace(const HistoryFilter(range: range));
-    n.setMonthFrom(3);
-    expect(c.read(historyFilterProvider).range, isNull);
-    n.replace(const HistoryFilter(range: range));
-    n.setMonthTo(5);
+    n.setPeriod(monthFrom: 3, monthTo: 5);
     expect(c.read(historyFilterProvider).range, isNull);
   });
 

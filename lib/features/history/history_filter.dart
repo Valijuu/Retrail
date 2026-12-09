@@ -36,7 +36,7 @@ class HistoryFilter {
   final int? year;
 
   /// Start/end month (1-12, inclusive) of the month-range filter. `null` on
-  /// either side means "no restriction on that side" (the dropdown shows
+  /// either side means "no restriction on that side" (the period wheels show
   /// January/December respectively). With [year] set, restricts to that
   /// month range within that one year; with [year] `null` ("All years"), it
   /// becomes a cross-year filter — e.g. March–May matches every March

@@ -42,9 +42,7 @@ void main() {
       final c = ProviderContainer();
       addTearDown(c.dispose);
       final notifier = c.read(historyFilterProvider.notifier);
-      notifier.setYear(2020);
-      notifier.setMonthFrom(1);
-      notifier.setMonthTo(3);
+      notifier.setPeriod(year: 2020, monthTo: 3);
       notifier.reset();
       final f = c.read(historyFilterProvider);
       expect(f.year, isNull);
@@ -60,56 +58,38 @@ void main() {
     });
   });
 
-  group('HistoryFilterNotifier.setYear', () {
-    test('sets the year', () {
+  group('HistoryFilterNotifier.setPeriod', () {
+    test('sets year and month range at once', () {
       final c = ProviderContainer();
       addTearDown(c.dispose);
-      c.read(historyFilterProvider.notifier).setYear(2023);
-      expect(c.read(historyFilterProvider).year, 2023);
+      c
+          .read(historyFilterProvider.notifier)
+          .setPeriod(year: 2023, monthFrom: 6, monthTo: 8);
+      final f = c.read(historyFilterProvider);
+      expect((f.year, f.monthFrom, f.monthTo), (2023, 6, 8));
     });
 
-    test('setYear(null) resets back to "All years"', () {
+    test('a period without a year is "All years" with the months of every '
+        'year', () {
       final c = ProviderContainer();
       addTearDown(c.dispose);
       final notifier = c.read(historyFilterProvider.notifier);
-      notifier.setYear(2023);
-      notifier.setYear(null);
-      expect(c.read(historyFilterProvider).year, isNull);
+      notifier.setPeriod(year: 2023);
+      notifier.setPeriod(monthFrom: 6, monthTo: 8);
+      final f = c.read(historyFilterProvider);
+      expect((f.year, f.monthFrom, f.monthTo), (null, 6, 8));
     });
 
-    test('setYear does not touch other filter fields', () {
+    test('does not touch the other filter fields', () {
       final c = ProviderContainer();
       addTearDown(c.dispose);
       final notifier = c.read(historyFilterProvider.notifier);
       notifier.setSort(SortOrder.distance);
-      notifier.setYear(2023);
-      expect(c.read(historyFilterProvider).sort, SortOrder.distance);
-    });
-
-    test('setYear keeps a previously set month range (a month means the '
-        'same thing regardless of year)', () {
-      final c = ProviderContainer();
-      addTearDown(c.dispose);
-      final notifier = c.read(historyFilterProvider.notifier);
-      notifier.setYear(2023);
-      notifier.setMonthFrom(6);
-      notifier.setMonthTo(8);
-      notifier.setYear(2024);
-      expect(c.read(historyFilterProvider).monthFrom, 6);
-      expect(c.read(historyFilterProvider).monthTo, 8);
-    });
-
-    test('setYear(null) ("All years") also keeps a previously set month '
-        'range — it becomes the cross-year filter', () {
-      final c = ProviderContainer();
-      addTearDown(c.dispose);
-      final notifier = c.read(historyFilterProvider.notifier);
-      notifier.setYear(2023);
-      notifier.setMonthFrom(6);
-      notifier.setMonthTo(8);
-      notifier.setYear(null);
-      expect(c.read(historyFilterProvider).monthFrom, 6);
-      expect(c.read(historyFilterProvider).monthTo, 8);
+      notifier.setFavoritesOnly(true);
+      notifier.setPeriod(year: 2023, monthFrom: 6);
+      final f = c.read(historyFilterProvider);
+      expect(f.sort, SortOrder.distance);
+      expect(f.favoritesOnly, isTrue);
     });
   });
 
@@ -117,73 +97,17 @@ void main() {
     test('counts a set year', () {
       final c = ProviderContainer();
       addTearDown(c.dispose);
-      c.read(historyFilterProvider.notifier).setYear(2023);
+      c.read(historyFilterProvider.notifier).setPeriod(year: 2023);
       expect(c.read(activeFilterCountProvider), 1);
     });
 
     test('counts a set month range as an additional active filter', () {
       final c = ProviderContainer();
       addTearDown(c.dispose);
-      final notifier = c.read(historyFilterProvider.notifier);
-      notifier.setYear(2023);
-      notifier.setMonthFrom(6);
-      notifier.setMonthTo(8);
+      c
+          .read(historyFilterProvider.notifier)
+          .setPeriod(year: 2023, monthFrom: 6, monthTo: 8);
       expect(c.read(activeFilterCountProvider), 2);
-    });
-  });
-
-  group('HistoryFilterNotifier.setMonthFrom/setMonthTo', () {
-    test('setMonthFrom sets monthFrom', () {
-      final c = ProviderContainer();
-      addTearDown(c.dispose);
-      c.read(historyFilterProvider.notifier)
-        ..setYear(2023)
-        ..setMonthFrom(6);
-      expect(c.read(historyFilterProvider).monthFrom, 6);
-    });
-
-    test('setMonthTo sets monthTo', () {
-      final c = ProviderContainer();
-      addTearDown(c.dispose);
-      c.read(historyFilterProvider.notifier)
-        ..setYear(2023)
-        ..setMonthTo(8);
-      expect(c.read(historyFilterProvider).monthTo, 8);
-    });
-
-    test('setMonthFrom past the current monthTo pulls monthTo up with it', () {
-      final c = ProviderContainer();
-      addTearDown(c.dispose);
-      final notifier = c.read(historyFilterProvider.notifier);
-      notifier.setYear(2023);
-      notifier.setMonthTo(4);
-      notifier.setMonthFrom(6);
-      expect(c.read(historyFilterProvider).monthFrom, 6);
-      expect(c.read(historyFilterProvider).monthTo, 6);
-    });
-
-    test(
-      'setMonthTo before the current monthFrom pulls monthFrom down with it',
-      () {
-        final c = ProviderContainer();
-        addTearDown(c.dispose);
-        final notifier = c.read(historyFilterProvider.notifier);
-        notifier.setYear(2023);
-        notifier.setMonthFrom(6);
-        notifier.setMonthTo(4);
-        expect(c.read(historyFilterProvider).monthFrom, 4);
-        expect(c.read(historyFilterProvider).monthTo, 4);
-      },
-    );
-
-    test('setMonthFrom does not touch other filter fields', () {
-      final c = ProviderContainer();
-      addTearDown(c.dispose);
-      final notifier = c.read(historyFilterProvider.notifier);
-      notifier.setSort(SortOrder.distance);
-      notifier.setYear(2023);
-      notifier.setMonthFrom(6);
-      expect(c.read(historyFilterProvider).sort, SortOrder.distance);
     });
   });
 
@@ -261,7 +185,7 @@ void main() {
         // Selected year isn't among the DB-derived years — the defensive
         // union (e.g. its rides were just bulk-deleted) must still surface it,
         // alongside the always-included current year.
-        c.read(historyFilterProvider.notifier).setYear(selectedYear);
+        c.read(historyFilterProvider.notifier).setPeriod(year: selectedYear);
 
         expect(c.read(yearPickerItemsProvider), [
           currentYear,
@@ -289,7 +213,7 @@ void main() {
         addTearDown(c.dispose);
 
         await firstData(c, availableHistoryYearsProvider);
-        c.read(historyFilterProvider.notifier).setYear(rideYear);
+        c.read(historyFilterProvider.notifier).setPeriod(year: rideYear);
 
         expect(c.read(yearPickerItemsProvider), [currentYear, rideYear]);
       },
@@ -345,13 +269,7 @@ void main() {
         addTearDown(c.dispose);
 
         final notifier = c.read(historyFilterProvider.notifier);
-        notifier.setYear(2023);
-        // The default month range (the real current calendar month, whatever
-        // that happens to be at test-run time) would otherwise filter out this
-        // June-dated fixture ride on months that aren't June — widen to the
-        // full year, since this test is about the year restriction only.
-        notifier.setMonthFrom(1);
-        notifier.setMonthTo(12);
+        notifier.setPeriod(year: 2023);
 
         final items = await firstData(c, historyItemsProvider);
         final rideIds = items

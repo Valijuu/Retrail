@@ -9,11 +9,13 @@ import 'package:retrail/data/db/followed_route.dart';
 import 'package:retrail/features/history/history_providers.dart';
 import 'package:retrail/features/history/route_group_providers.dart';
 import 'package:retrail/features/history/widgets/route_picker_sheet.dart';
-import 'package:retrail/core/widgets/pill_dropdown.dart';
+import 'package:retrail/core/widgets/filter_parts.dart';
+import 'package:retrail/core/widgets/wheel_picker.dart';
+import 'package:retrail/features/history/history_filter.dart';
 import 'package:retrail/l10n/app_localizations.dart';
 
-/// Standalone widget tests for the year picker and Von/Bis month-range
-/// dropdowns in [HistoryFilterSheet]. Stubs [availableHistoryYearsProvider]
+/// Standalone widget tests for [HistoryFilterSheet], its period row and the
+/// period wheels (#203). Stubs [availableHistoryYearsProvider]
 /// with a finite stream (Drift `.watch()` never closes — see the
 /// established test rule).
 void main() {
@@ -58,7 +60,7 @@ void main() {
     tester,
   ) async {
     await pump(tester, forMap: true);
-    expect(find.text('YEAR'), findsOneWidget);
+    expect(find.text('PERIOD'), findsOneWidget);
     expect(find.text('SORT BY'), findsNothing);
     expect(find.text('ACTIVITY TYPE'), findsNothing);
     expect(find.byType(FilterChip), findsNothing);
@@ -86,47 +88,110 @@ void main() {
     },
   );
 
-  testWidgets(
-    'shows a YEAR section with "All years" among the dropdown options',
-    (tester) async {
-      await pump(tester);
-      expect(find.text('YEAR'), findsOneWidget);
+  Future<void> openPeriod(WidgetTester tester) async {
+    await tester.tap(find.byType(FilterRowButton).first);
+    await tester.pumpAndSettle();
+  }
 
-      // The closed pill shows the selected value, which is "All years" by
-      // default (see HistoryFilterNotifier).
-      expect(find.text('All years'), findsOneWidget);
+  Future<void> turn(WidgetTester tester, int column, int rows) async {
+    await tester.drag(
+      find.byKey(WheelPicker.columnKey(column)),
+      Offset(0, -WheelPicker.itemExtent * rows),
+    );
+    await tester.pumpAndSettle();
+  }
 
-      // Opening the menu adds the "All years" option itself alongside the
-      // closed pill's label.
-      await tester.tap(find.byType(PillDropdown<int?>));
-      await tester.pumpAndSettle();
-      expect(find.text('All years'), findsNWidgets(2));
-    },
-  );
+  HistoryFilter filter() => container.read(historyFilterProvider);
 
-  testWidgets(
-    'selecting a year in the dropdown updates historyFilterProvider',
-    (tester) async {
-      await pump(tester);
+  testWidgets('the period row says "All years" by default', (tester) async {
+    await pump(tester);
+    expect(find.text('PERIOD'), findsOneWidget);
+    expect(find.text('All years'), findsOneWidget);
+  });
 
-      await tester.tap(find.byType(PillDropdown<int?>));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('2023').last);
-      await tester.pumpAndSettle();
+  testWidgets('the period row names year and months', (tester) async {
+    await pump(tester);
+    final notifier = container.read(historyFilterProvider.notifier);
+    notifier.setPeriod(year: 2023, monthFrom: 3, monthTo: 8);
+    await tester.pump();
+    expect(find.text('March – August 2023'), findsOneWidget);
 
-      expect(container.read(historyFilterProvider).year, 2023);
-    },
-  );
+    notifier.setPeriod(monthFrom: 6, monthTo: 6);
+    await tester.pump();
+    expect(find.text('June, every year'), findsOneWidget);
+  });
+
+  testWidgets('picking a period: year and To on the wheels, then Confirm', (
+    tester,
+  ) async {
+    await pump(tester, years: const [2024, 2023]);
+    await openPeriod(tester);
+
+    // Year wheel: All, 2023, 2024, … → two rows down is 2024.
+    await turn(tester, 1, 2);
+    await tester.tap(find.text('To · 2024'));
+    await tester.pumpAndSettle();
+    await turn(tester, 0, -4); // December back to August
+    await tester.tap(find.text('Confirm'));
+    await tester.pumpAndSettle();
+
+    expect(
+      (filter().year, filter().monthFrom, filter().monthTo),
+      (2024, null, 8),
+    );
+    expect(find.text('January – August 2024'), findsOneWidget);
+  });
+
+  testWidgets('turning From past To carries To along', (tester) async {
+    await pump(tester);
+    container
+        .read(historyFilterProvider.notifier)
+        .setPeriod(year: 2023, monthFrom: 3, monthTo: 8);
+    await tester.pump();
+    await openPeriod(tester);
+
+    await turn(tester, 0, 7); // March to October
+    await tester.tap(find.text('Confirm'));
+    await tester.pumpAndSettle();
+
+    expect((filter().monthFrom, filter().monthTo), (10, 10));
+  });
+
+  testWidgets('Cancel leaves the filter as it was', (tester) async {
+    await pump(tester);
+    await openPeriod(tester);
+    await turn(tester, 1, 1);
+    await turn(tester, 0, 3);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    expect(filter(), const HistoryFilter());
+  });
+
+  testWidgets('a confirmed period clears the fixed range from the statistics', (
+    tester,
+  ) async {
+    await pump(tester);
+    container
+        .read(historyFilterProvider.notifier)
+        .replace(const HistoryFilter(range: (0, 1000)));
+    await tester.pump();
+    await openPeriod(tester);
+    await turn(tester, 0, 2);
+    await tester.tap(find.text('Confirm'));
+    await tester.pumpAndSettle();
+
+    expect(filter().range, isNull);
+    expect(filter().monthFrom, 3);
+  });
 
   testWidgets(
     'does not crash when the selected year is no longer in the available '
     'years (e.g. its rides were just bulk-deleted)',
     (tester) async {
       await pump(tester, years: const [2024, 2023]);
-      container.read(historyFilterProvider.notifier).setYear(2023);
+      container.read(historyFilterProvider.notifier).setPeriod(year: 2023);
       await tester.pump();
-      // Simulate the year's rides having all just been deleted: the provider
-      // now only reports 2024.
       container.updateOverrides([
         availableHistoryYearsProvider.overrideWith(
           (ref) => Stream.value(const [2024]),
@@ -134,109 +199,25 @@ void main() {
         followedRoutesProvider.overrideWith((ref) => Stream.value(const [])),
       ]);
       await tester.pump();
+      await openPeriod(tester);
 
       expect(tester.takeException(), isNull);
-      expect(find.byType(PillDropdown<int?>), findsOneWidget);
+      expect(find.text('From · 2023'), findsOneWidget);
     },
   );
 
-  testWidgets(
-    'Von/Bis month-range dropdowns are visible by default ("All years" '
-    'default)',
-    (tester) async {
-      await pump(tester);
-
-      expect(find.text('MONTH RANGE'), findsOneWidget);
-      // Year dropdown + Von + Bis = 3 PillDropdown<...> instances.
-      expect(find.byType(PillDropdown<int?>), findsOneWidget);
-      expect(find.byType(PillDropdown<int>), findsNWidgets(2));
-    },
-  );
-
-  testWidgets('Von/Bis month-range dropdowns stay visible once "All years" is '
-      'explicitly selected (they become a cross-year "these months, every '
-      'year" filter)', (tester) async {
-    await pump(tester);
-    container.read(historyFilterProvider.notifier).setYear(null);
-    await tester.pump();
-
-    expect(find.text('MONTH RANGE'), findsOneWidget);
-    expect(find.byType(PillDropdown<int?>), findsOneWidget);
-    expect(find.byType(PillDropdown<int>), findsNWidgets(2));
-  });
-
-  testWidgets('Von/Bis month-range dropdowns stay visible for a PAST year', (
-    tester,
-  ) async {
-    await pump(tester);
-    container.read(historyFilterProvider.notifier).setYear(2023);
-    await tester.pump();
-
-    expect(find.text('MONTH RANGE'), findsOneWidget);
-  });
-
-  testWidgets('Von/Bis month-range dropdowns stay visible across every year '
-      'selection, including switching back to "All years"', (tester) async {
-    await pump(tester);
-    final notifier = container.read(historyFilterProvider.notifier);
-    notifier.setYear(2023);
-    await tester.pump();
-    expect(find.text('MONTH RANGE'), findsOneWidget);
-
-    notifier.setYear(null);
-    await tester.pump();
-    expect(find.text('MONTH RANGE'), findsOneWidget);
-  });
-
-  testWidgets('there is visible spacing between MONTH RANGE and SORT BY', (
+  testWidgets('there is visible spacing between PERIOD and SORT BY', (
     tester,
   ) async {
     await pump(tester);
 
     final sortLabelTop = tester.getTopLeft(find.text('SORT BY')).dy;
-    final monthRangeBottom = tester
-        .getBottomLeft(find.byType(PillDropdown<int>).last)
+    final periodBottom = tester
+        .getBottomLeft(find.byType(FilterRowButton).first)
         .dy;
 
-    expect(sortLabelTop - monthRangeBottom, greaterThanOrEqualTo(20));
+    expect(sortLabelTop - periodBottom, greaterThanOrEqualTo(20));
   });
-
-  testWidgets(
-    'selecting a "Von" month updates historyFilterProvider.monthFrom',
-    (tester) async {
-      await pump(tester);
-      container.read(historyFilterProvider.notifier).setYear(2023);
-      await tester.pump();
-
-      await tester.tap(find.byType(PillDropdown<int>).first);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('June').last);
-      await tester.pumpAndSettle();
-
-      expect(container.read(historyFilterProvider).monthFrom, 6);
-    },
-  );
-
-  testWidgets(
-    'a year change keeps a previously chosen month range (a month means '
-    'the same thing regardless of year)',
-    (tester) async {
-      await pump(tester, years: [2023, 2024]);
-      final notifier = container.read(historyFilterProvider.notifier);
-      notifier.setYear(2023);
-      notifier.setMonthFrom(6);
-      notifier.setMonthTo(8);
-      await tester.pump();
-      expect(find.text('June'), findsOneWidget);
-      expect(find.text('August'), findsOneWidget);
-
-      notifier.setYear(2024);
-      await tester.pump();
-
-      expect(find.text('June'), findsOneWidget);
-      expect(find.text('August'), findsOneWidget);
-    },
-  );
 
   group('followed routes (Spec 20)', () {
     FollowedRoute route(int id, String title) => FollowedRoute(

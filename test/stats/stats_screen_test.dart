@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:retrail/core/theme/app_theme.dart';
+import 'package:retrail/core/widgets/wheel_picker.dart';
 import 'package:retrail/data/db/app_database.dart' show Ride;
 import 'package:retrail/domain/activity_group.dart';
 import 'package:retrail/features/home/home_providers.dart' show nowMsProvider;
@@ -131,7 +132,15 @@ void main() {
     expect(find.text('0.0 km'), findsWidgets);
   });
 
-  testWidgets('the calendar scrolls up to an earlier week and picks it', (
+  Future<void> turn(WidgetTester tester, int column, int rows) async {
+    await tester.drag(
+      find.byKey(WheelPicker.columnKey(column)),
+      Offset(0, -WheelPicker.itemExtent * rows),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('the week wheel picks an earlier week on Confirm', (
     tester,
   ) async {
     await _pump(tester, [
@@ -140,26 +149,51 @@ void main() {
     ]);
     await tester.tap(find.text('Dec 7 – Dec 13, 2026'));
     await tester.pumpAndSettle();
-    expect(find.text('December 2026'), findsOneWidget);
-    await tester.drag(find.byType(ListView).last, const Offset(0, 500));
-    await tester.pumpAndSettle();
-    expect(find.text('November 2026'), findsOneWidget);
-    await tester.tap(find.text('19').last);
+    expect(find.text('W50 · Dec 7 – Dec 13'), findsOneWidget);
+    expect(find.text('W46 · Nov 9 – Nov 15'), findsNothing); // before the rides
+
+    await turn(tester, 0, -3);
+    await tester.tap(find.text('Confirm'));
     await tester.pumpAndSettle();
     expect(find.text('Nov 16 – Nov 22, 2026'), findsOneWidget);
   });
 
-  testWidgets('the month list dims months outside the rides', (tester) async {
+  testWidgets('Cancel keeps the shown week', (tester) async {
+    await _pump(tester, [
+      _ride(DateTime(2026, 11, 18, 10)),
+      _ride(DateTime(2026, 12, 8, 10), id: 2),
+    ]);
+    await tester.tap(find.text('Dec 7 – Dec 13, 2026'));
+    await tester.pumpAndSettle();
+    await turn(tester, 0, -3);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('Dec 7 – Dec 13, 2026'), findsOneWidget);
+  });
+
+  testWidgets('a week around the new year belongs to its ISO year', (
+    tester,
+  ) async {
+    await _pump(tester, [_ride(DateTime(2025, 12, 30, 10))]);
+    await tester.tap(find.text('Dec 7 – Dec 13, 2026'));
+    await tester.pumpAndSettle();
+    await turn(tester, 0, -49);
+    expect(find.text('W1 · Dec 29 – Jan 4'), findsOneWidget);
+    expect(find.text('2025'), findsNothing);
+  });
+
+  testWidgets('the month wheel lists only months with rides up to now', (
+    tester,
+  ) async {
     await _pump(tester, [_ride(DateTime(2026, 10, 8, 10))]);
     await tester.tap(find.text('M'));
     await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.text('December 2026'));
     await tester.pumpAndSettle();
-    expect(find.text('2026'), findsOneWidget);
-    await tester.tap(find.text('Sep'));
-    await tester.pumpAndSettle();
-    expect(find.text('2026'), findsOneWidget); // Sep is before the first ride
-    await tester.tap(find.text('Oct'));
+    expect(find.text('September'), findsNothing);
+
+    await turn(tester, 0, -2);
+    await tester.tap(find.text('Confirm'));
     await tester.pumpAndSettle();
     expect(find.text('October 2026'), findsOneWidget);
   });

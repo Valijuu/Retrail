@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
+import '../theme/app_shapes.dart';
 import '../theme/theme_context.dart';
-import 'pill_dropdown.dart';
 
 /// A small uppercase label above a filter section.
 class FilterSectionLabel extends StatelessWidget {
@@ -21,43 +20,49 @@ class FilterSectionLabel extends StatelessWidget {
   }
 }
 
-/// One half (Von or Bis) of the month-range picker: a small dimmed label
-/// above a [PillDropdown] of the 12 localized month names.
-class MonthRangeDropdown extends StatelessWidget {
-  const MonthRangeDropdown({
+/// A filled pill that shows a filter's current value and opens its picker:
+/// the period wheels (#203) or the followed-route list.
+class FilterRowButton extends StatelessWidget {
+  const FilterRowButton({
     super.key,
     required this.label,
-    required this.value,
-    required this.locale,
-    required this.onChanged,
+    required this.onTap,
+    this.icon = Icons.chevron_right,
   });
 
   final String label;
-  final int value;
-  final String locale;
-  final ValueChanged<int> onChanged;
+  final VoidCallback onTap;
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final monthFormat = DateFormat.MMMM(locale);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: Theme.of(
-            context,
-          ).textTheme.labelSmall?.copyWith(color: colors.onSurfaceVariant),
+    return Material(
+      color: colors.surfaceContainer,
+      borderRadius: AppShapes.pill,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: AppShapes.pill,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodyLarge?.copyWith(color: colors.onSurface),
+                ),
+              ),
+              const SizedBox(width: 4),
+              Icon(icon, color: colors.primary),
+            ],
+          ),
         ),
-        const SizedBox(height: 4),
-        PillDropdown<int>(
-          value: value,
-          items: const [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-          itemLabel: (month) => monthFormat.format(DateTime(2000, month)),
-          onChanged: onChanged,
-        ),
-      ],
+      ),
     );
   }
 }

@@ -127,9 +127,7 @@ void main() {
       // explicitly anyway so this pipeline test's intent (all years, full
       // Jan-Dec range) doesn't rely on reading the default elsewhere.
       final filterNotifier = container.read(historyFilterProvider.notifier);
-      filterNotifier.setYear(null);
-      filterNotifier.setMonthFrom(1);
-      filterNotifier.setMonthTo(12);
+      filterNotifier.setPeriod();
 
       // Keep the provider subscribed so its Drift stream stays active while we
       // await the first emission.

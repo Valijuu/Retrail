@@ -2,7 +2,6 @@ import 'package:intl/intl.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/theme/app_shapes.dart';
 import '../../domain/activity_type.dart';
 import '../../domain/route_selection.dart';
 import '../../l10n/app_localizations.dart';
@@ -13,7 +12,7 @@ import 'history_providers.dart';
 import 'route_group_providers.dart';
 import 'widgets/route_picker_sheet.dart';
 import '../../core/widgets/filter_parts.dart';
-import '../../core/widgets/pill_dropdown.dart';
+import '../../core/widgets/month_period_sheet.dart';
 import '../../core/theme/theme_context.dart';
 
 /// Year / month range / sort / activity / favorites filter sheet. Filters
@@ -46,6 +45,11 @@ class HistoryFilterSheet extends ConsumerWidget {
     final availableYears = ref.watch(yearPickerItemsProvider);
     final locale = ref.watch(dateFormatLocaleProvider);
     final routes = ref.watch(followedRoutesProvider).value ?? const [];
+    final period = MonthPeriod.ofFilter(
+      year: filter.year,
+      monthFrom: filter.monthFrom,
+      monthTo: filter.monthTo,
+    );
 
     final sorts = <(String, SortOrder)>[
       (l10n.sortNewest, SortOrder.date),
@@ -88,37 +92,26 @@ class HistoryFilterSheet extends ConsumerWidget {
               ),
               const SizedBox(height: 16),
             ],
-            FilterSectionLabel(l10n.historySectionYear),
+            FilterSectionLabel(l10n.historySectionPeriod),
             const SizedBox(height: 8),
-            PillDropdown<int?>(
-              value: filter.year,
-              items: [null, ...availableYears],
-              itemLabel: (year) => year == null ? l10n.historyYearAll : '$year',
-              onChanged: notifier.setYear,
-            ),
-            const SizedBox(height: 20),
-            FilterSectionLabel(l10n.historySectionMonthRange),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: MonthRangeDropdown(
-                    label: l10n.historyMonthFromLabel,
-                    value: filter.monthFrom ?? DateTime.january,
-                    locale: locale,
-                    onChanged: notifier.setMonthFrom,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: MonthRangeDropdown(
-                    label: l10n.historyMonthToLabel,
-                    value: filter.monthTo ?? DateTime.december,
-                    locale: locale,
-                    onChanged: notifier.setMonthTo,
-                  ),
-                ),
-              ],
+            FilterRowButton(
+              label: monthPeriodLabel(period, l10n, locale),
+              icon: Icons.unfold_more,
+              onTap: () async {
+                final picked = await showMonthPeriodSheet(
+                  context,
+                  initial: period,
+                  years: availableYears,
+                  locale: locale,
+                );
+                if (picked != null && picked != period) {
+                  notifier.setPeriod(
+                    year: picked.year,
+                    monthFrom: picked.monthFrom,
+                    monthTo: picked.monthTo,
+                  );
+                }
+              },
             ),
             const SizedBox(height: 20),
             if (!forMap) ...[
@@ -200,8 +193,8 @@ class HistoryFilterSheet extends ConsumerWidget {
   }
 }
 
-/// The followed-route filter's row, styled like the [PillDropdown]s above:
-/// "All routes", up to two route names, or a count — opens the picker.
+/// The followed-route filter's row: "All routes", up to two route names, or a
+/// count — opens the picker.
 class _RouteFilterRow extends StatelessWidget {
   const _RouteFilterRow({required this.titles, required this.onTap});
 
@@ -214,39 +207,12 @@ class _RouteFilterRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final colors = context.colors;
     final label = titles.isEmpty
         ? l10n.historyRoutesAll
         : titles.length <= _maxNamed
         ? titles.join(', ')
         : l10n.historyRoutesCount(titles.length);
-    return Material(
-      color: colors.surfaceContainer,
-      borderRadius: AppShapes.pill,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: AppShapes.pill,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodyLarge?.copyWith(color: colors.onSurface),
-                ),
-              ),
-              const SizedBox(width: 4),
-              Icon(Icons.chevron_right, color: colors.primary),
-            ],
-          ),
-        ),
-      ),
-    );
+    return FilterRowButton(label: label, onTap: onTap);
   }
 }
 

@@ -15,11 +15,9 @@ class HistoryFilterNotifier extends Notifier<HistoryFilter> {
   @override
   HistoryFilter build() => _defaultFilter();
 
-  /// The app's default filter: "All years"/unrestricted — the Year dropdown
-  /// starts on "All", the Von/Bis month range is unrestricted, and the
-  /// filter badge starts at 0 (see `activeFilterCount`). Both stay
-  /// explicitly changeable afterwards via [setYear]/[setMonthFrom]/
-  /// [setMonthTo].
+  /// The app's default filter: "All years"/unrestricted — the period wheels
+  /// start on "All", the month range is unrestricted, and the filter badge
+  /// starts at 0 (see `activeFilterCount`). [setPeriod] changes both.
   static HistoryFilter _defaultFilter() => const HistoryFilter();
 
   void setSort(SortOrder s) => state = state.copyWith(sort: s);
@@ -40,38 +38,25 @@ class HistoryFilterNotifier extends Notifier<HistoryFilter> {
   /// The "All" activity chip: clears the selection (= every activity).
   void clearActivities() => state = state.copyWith(activities: const {});
 
-  /// Sets the selected calendar year, or resets to "All years" for `null`.
-  /// Leaves any month range untouched — a month means the same thing
-  /// regardless of year (or "All years"), see [HistoryFilter.monthFrom].
-  void setYear(int? year) => state = year == null
-      ? state.copyWith(clearYear: true, clearRange: true)
-      : state.copyWith(year: year, clearRange: true);
-
   /// Replaces the whole filter, as the statistics link does (#198).
   void replace(HistoryFilter filter) => state = filter;
 
   /// Drops the fixed date range set from the statistics screen.
   void clearRange() => state = state.copyWith(clearRange: true);
 
-  /// Sets the month-range start. Pulls [HistoryFilter.monthTo] up to match if
-  /// it would otherwise fall before the new start (Von/Bis range picker UX).
-  void setMonthFrom(int month) => state = state.copyWith(
-    clearRange: true,
-    monthFrom: month,
-    monthTo: state.monthTo != null && month > state.monthTo!
-        ? month
-        : state.monthTo,
-  );
-
-  /// Sets the month-range end. Pulls [HistoryFilter.monthFrom] down to match
-  /// if it would otherwise fall after the new end (Von/Bis range picker UX).
-  void setMonthTo(int month) => state = state.copyWith(
-    clearRange: true,
-    monthTo: month,
-    monthFrom: state.monthFrom != null && month < state.monthFrom!
-        ? month
-        : state.monthFrom,
-  );
+  /// Sets year and month range at once, as the period wheels confirm them
+  /// (#203); drops the fixed range from the statistics.
+  void setPeriod({int? year, int? monthFrom, int? monthTo}) =>
+      state = HistoryFilter(
+        sort: state.sort,
+        query: state.query,
+        favoritesOnly: state.favoritesOnly,
+        activities: state.activities,
+        routeIds: state.routeIds,
+        year: year,
+        monthFrom: monthFrom,
+        monthTo: monthTo,
+      );
 
   /// Shows only these followed routes, by their original's id (Spec 20);
   /// empty = all rides.
@@ -145,14 +130,13 @@ final availableHistoryYearsProvider = StreamProvider.autoDispose<List<int>>((
   });
 });
 
-/// Year-picker dropdown items: [availableHistoryYearsProvider]'s years,
+/// The years the period wheels offer: [availableHistoryYearsProvider]'s years,
 /// always unioned with the current calendar year (so the year the app just
 /// rolled into is selectable immediately, without waiting for a first ride
 /// to be recorded in it — this is what replaces the old "This year" period
 /// chip) and defensively unioned with the currently selected year (in case
 /// its rides were just bulk-deleted and it dropped out of the DB-derived
-/// list — keeps the dropdown's "exactly one item per value" assertion from
-/// ever firing on a stale value, see `filter_sheet.dart`). A dedicated
+/// list, so the wheel still shows the chosen year). A dedicated
 /// provider rather than an inline widget computation so it only recomputes
 /// when the years list or the selected year actually change, not on every
 /// `HistoryFilterSheet` rebuild (e.g. toggling sort/activity/favorites no
