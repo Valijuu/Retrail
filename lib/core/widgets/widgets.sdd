@@ -53,4 +53,5 @@ Scenario: Cancelling a wheel
 
 Tasks:
   [x] #203 WheelPicker, showWheelSheet, month period sheet, FilterRowButton; remove PillDropdown and MonthRangeDropdown.
-  [!] #203 Device check of the wheels in light and dark mode (Pixel).
+  [x] #203 Device check of the wheels in light and dark mode (Pixel; the year turn at a shorter first year was not
+    reachable with the demo rides, all in 2026).
