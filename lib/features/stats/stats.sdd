@@ -103,7 +103,7 @@ Scenario: The History link carries the filter
 
 Tasks:
   [x] #205 The Home card keeps the activity picked in the statistics.
-  [!] #205 Device check of the Home pill and the statistics pick (Pixel).
+  [x] #205 Device check of the Home pill and the statistics pick (Pixel).
   [x] #203 The title picker becomes a wheel sheet; the calendar, month and year-grid pickers go.
   [ ] #198 Providers, screen, chart widget, picker, chip sheet, History hand-off.
   [x] #198 Device check in light and dark mode (Pixel, demo rides).
