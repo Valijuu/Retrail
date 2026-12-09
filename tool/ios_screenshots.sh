@@ -149,7 +149,7 @@ xcrun simctl terminate "${UDID}" "${BUNDLE}" 2>/dev/null || true
 # screenshot misses the map (a native view). The dark set needs only the ride
 # (05_dark); the countdown has its own dark palette in either theme.
 if [ "${THEME}" = light ]; then
-  SHOTS="02_history,02_history_winter,03_detail,04_best_time,05_follow,06_countdown,07_track,08_activities,09_map,10_map_route,11_stats,12_lift,13_gpx"
+  SHOTS="02_history,02_history_winter,03_detail,04_best_time,05_follow,06_countdown,07_track,08_activities,09_map,10_map_route,14_map_heat,11_stats,12_lift,13_gpx"
 else
   SHOTS="07_track"
 fi
@@ -174,6 +174,8 @@ expected_text() { # <name>
     09_map:de) echo "Umkreis" ;;
     10_map_route:en) printf '%s\n' "routes" "km/h" ;;
     10_map_route:de) printf '%s\n' "Strecken" "km/h" ;;
+    14_map_heat:en) echo "routes" ;;
+    14_map_heat:de) echo "Strecken" ;;
     11_stats:en) echo "Statistics" ;;
     11_stats:de) echo "Statistik" ;;
     12_lift:en) echo "Lift time" ;;

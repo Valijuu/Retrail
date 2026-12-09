@@ -19,6 +19,7 @@ import 'package:retrail/data/repositories/preferences_repository.dart';
 import 'package:retrail/features/active_ride/active_ride_providers.dart';
 import 'package:retrail/features/history/history_ride_card.dart';
 import 'package:retrail/features/history/widgets/ride_preview_thumbnail.dart';
+import 'package:retrail/features/history_map/history_map_providers.dart';
 import 'package:retrail/features/history_map/map_activities.dart';
 import 'package:retrail/features/history_map/map_area.dart';
 import 'package:retrail/features/history_map/map_selection.dart';
@@ -160,6 +161,22 @@ void main() {
     await _shot(tester, '10_map_route');
     await app.close();
   }, skip: !_wanted('09_map') && !_wanted('10_map_route'));
+
+  testWidgets('14_map_heat', (tester) async {
+    final app = await _App.start(tester, docs, demoDb);
+    await _openHistory(tester);
+    await tester.tap(find.text(_l10n.historyViewMap));
+    await _wait(tester, const Duration(seconds: 25));
+    // The overview without a pin, drawn as a heat map: the second phone next
+    // to the pin and route card of 09_map / 10_map_route in the store image.
+    app.container.read(mapActivitiesProvider.notifier).set(null);
+    await app.container
+        .read(historyMapControllerProvider)
+        .setMode(HistoryMapMode.heat);
+    await _wait(tester, const Duration(seconds: 15));
+    await _shot(tester, '14_map_heat');
+    await app.close();
+  }, skip: !_wanted('14_map_heat'));
 
   testWidgets('11_stats', (tester) async {
     final app = await _App.start(tester, docs, demoDb);
