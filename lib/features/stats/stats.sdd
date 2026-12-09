@@ -18,6 +18,8 @@ References:
   /lib/features/shell/shell.sdd
   /lib/l10n/glossary_de.md
   /docs/decisions/0005-stats-screen.md
+  /docs/decisions/0006-wheel-pickers-for-dates.md
+  /lib/core/widgets/widgets.sdd
 
 Must:
   The screen is the route `/stats` above the tabs, opened by tapping the Home week card; back returns to Home.
@@ -25,12 +27,11 @@ Must:
     (else of the newest ride); the choices live only as long as the
     screen. Nothing is stored.
   A segmented switch at the top selects Week, Month, Year or All (German W, M, J, Gesamt).
-  Arrows page one period; a disabled arrow stays visible but dimmed. Tapping the title opens a picker for the
-    kind in a tall sheet that scrolls vertically, like the Nike Run Club calendar: Week a list of month calendars
-    where a tapped day selects its week, Month a list of years each with its twelve months, Year a grid of years.
-    The newest period is at the bottom and the list opens on the shown period; older ones are reached by scrolling
-    up. Days and months outside the range of @StatsPeriod are dimmed and not tappable; the shown period is
-    marked. In All neither arrows nor picker are shown.
+  Arrows page one period; a disabled arrow stays visible but dimmed. Tapping the title opens a wheel sheet with
+    Cancel and Confirm (@WheelPicker, #203) for the kind: Week the columns Year | week, each week named like
+    "CW 49 · 30 Nov – 6 Dec"; Month Year | Month; Year the year alone. It opens on the shown period. Only periods
+    inside the range of @StatsPeriod can be chosen: the wheels list nothing outside it. In All neither arrows nor
+    picker are shown.
   Below the switch an activity chip names the selection ("Longboard", "Skate (all)", "Snow (all)") and opens a
     sheet of the options of @ActivityGroup. The sheet has two headed sections, Skate and Snow, each with "All"
     first and then every type of the group, the chosen one ticked. The chip is hidden with no ride at all.
@@ -77,10 +78,10 @@ Scenario: Back from History returns to the statistics
   When Back is used in History
   Then the statistics show Month, March and Ski again and History's filter is reset
 
-Scenario: Picking a week from the calendar
+Scenario: Picking a week on the wheel
   Given Week view
-  When the title is tapped and a day in an earlier week is chosen
-  Then that week is shown
+  When the title is tapped, the week wheel is turned to an earlier week and Confirm is tapped
+  Then that week is shown, and Cancel would have kept the old one
 
 Scenario: Switching the kind keeps the period
   Given the week of 10 March is shown
@@ -93,6 +94,7 @@ Scenario: The History link carries the filter
   Then History lists only ski rides of March, sorted by date
 
 Tasks:
+  [ ] #203 The title picker becomes a wheel sheet; the calendar, month and year-grid pickers go.
   [ ] #198 Providers, screen, chart widget, picker, chip sheet, History hand-off.
   [x] #198 Device check in light and dark mode (Pixel, demo rides).
   [x] #198 Findings of the second device check: sectioned activity sheet with all types, calendar picker, weekday

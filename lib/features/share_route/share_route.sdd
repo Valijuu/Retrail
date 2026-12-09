@@ -88,7 +88,8 @@ Must:
     first within a day, each in the History card look with its activity, distance and save time.
   The Routes view has the header search and a filter sheet of its own, apart from the ride filters (changing one
     never changes the other): a search in the title, the activities (any of), the year and the month range the
-    route was saved in (months without a year mean those months of every year, as in History), and the order,
+    route was saved in, as one period row with the same wheel sheet as in History (months without a year mean those
+    months of every year, #203), and the order,
     newest or longest first. Longest first lists the routes without day headers. The badge counts the changed
     sections. A filter that matches nothing says so; "no routes yet" is said only when none is saved. There are no
     favourites and no followed routes here.

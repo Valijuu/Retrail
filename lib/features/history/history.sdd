@@ -15,6 +15,7 @@ References:
   /lib/map/map.sdd
   /docs/decisions/0002-elevation-from-gps.md
   /docs/decisions/0004-lift-detection.md
+  /docs/decisions/0006-wheel-pickers-for-dates.md
   /lib/features/history_map/history_map.sdd
 
 Must:
@@ -25,7 +26,12 @@ Must:
     those months in every year.
   The filter badge counts every deviation from the default except the search; the map's own activity selection
     and area do not count (#96).
-  Filters apply live; there is no Apply step.
+  Filters apply live; there is no Apply step. The one exception is the period: the year and month range are one row
+    that shows e.g. "Mar 2026 – Aug 2026" and opens a wheel sheet with Cancel and Confirm (#203).
+  The period sheet has the tiles From and To (From selected first) over two wheels, Month | Year. The year wheel
+    starts with "All"; both tiles share the chosen year, as the filter knows one year and one month range. Turning
+    From past To (or To before From) carries the other one along, so From <= To always holds; a range across the
+    new year is not possible. Confirm sets the filter, Cancel leaves it.
   A filter may carry a fixed date range set from @Stats; it combines with the other filters, shows as one removable
     chip, counts in the badge and is cleared by the year and month controls (#198).
   A ride without a type counts as `other` in the activity filter, as in @Stats (#198).
@@ -48,3 +54,16 @@ Must:
     filters year, months, favourites and routes are shared, the header's activity filter and sort are not
     used by the map, the map's own activity selection and area are not used by the list, and the choice is
     stored (#96, #113).
+
+Scenario: Picking a period
+  Given the period row shows "All years"
+  When the sheet is opened, the year wheel is turned to 2026, To to August and Confirm is tapped
+  Then the filter has year 2026, months January to August, and the list updates once
+
+Scenario: From past To
+  Given the sheet shows From March, To August
+  When From is turned to October
+  Then To becomes October too
+
+Tasks:
+  [ ] #203 Period row and wheel sheet in the History filter sheet.

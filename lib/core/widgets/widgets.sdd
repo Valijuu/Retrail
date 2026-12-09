@@ -10,11 +10,14 @@ Owns:
   ./selection_bar.dart
   ./filter_parts.dart
   ./pill_button.dart
-  ./pill_dropdown.dart
+  ./wheel_picker.dart
   ./sheet_input_field.dart
   ./stacked_dialog_actions.dart
   ./status_bar_style.dart
   /test/core/widgets
+
+References:
+  /docs/decisions/0006-wheel-pickers-for-dates.md
 
 Must:
   @showAppScrollableSheet opens forms and filters with a drag handle at `90` % height, closable by dragging
@@ -22,10 +25,28 @@ Must:
   @showAppBottomSheet opens short pickers and forms that hug their content, capped at `90` % and closable by dragging.
   @appSnackBar shows a leading brand icon and a close icon and auto-dismisses even with an action.
   @DateSectionHeader is the day title above a group of cards, with a line after it: used by History and the saved routes.
-  @PillDropdown, @FilterSectionLabel and @MonthRangeDropdown are the parts the filter sheets of History and the saved routes share.
+  @FilterSectionLabel and @PeriodRow are the parts the filter sheets of History and the saved routes share.
+  @WheelPicker is one or more scrollable columns whose centre row is highlighted in the primary colour, with a fade
+    above and below and a selection click when a column snaps (#203). It is built on `ListWheelScrollView`, no package.
+    @showWheelSheet hosts it in a bottom sheet with Cancel and Confirm: only Confirm returns the value, Cancel and a
+    drag-down return nothing. Date filters in History, the map, the saved routes and @Stats use it.
   @SelectionBar is the bar of a multi-selection: close, the count, optional extra actions (share comes before select all), select all and delete; delete
     is disabled while nothing is selected (issue #30). History and the saved routes share it.
   @ThemeStatusBar sets status-bar icons from the app theme; @DarkChromeStatusBar forces light icons.
 
 Must not:
   Build a bare `SnackBar`.
+  Keep a dropdown for a date: dates are picked on a @WheelPicker (#203).
+
+Scenario: Dragging a wheel
+  Given a wheel sheet that opens on March
+  When the month column is dragged to May and Confirm is tapped
+  Then the sheet returns May
+
+Scenario: Cancelling a wheel
+  Given a wheel sheet that opens on March
+  When the column is dragged to May and Cancel is tapped
+  Then nothing is returned
+
+Tasks:
+  [ ] #203 WheelPicker, showWheelSheet, PeriodRow; remove PillDropdown and MonthRangeDropdown.

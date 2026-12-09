@@ -43,8 +43,8 @@ Must:
     the same provider; changing one changes list and map alike. The header's activity filter, its sort order
     and the list selection are the list's alone and have no effect on the map; the activity selection and the
     area are the map's own, so the map has exactly one activity control (#113).
-  In the map view the header's filter sheet shows only what the map uses (year, months, favourites, followed
-    routes), without sort and activities, and its badge counts only those. The activity button also
+  In the map view the header's filter sheet shows only what the map uses (period, favourites, followed
+    routes; the period row is the same as in History, #203), without sort and activities, and its badge counts only those. The activity button also
     carries the count of routes: "n of m routes" while the search, these filters, the activity selection or the
     area hide routes from the map, "m routes" otherwise. A route is a set of rides on the same line
     (@RouteMatch: within `30` m, also without a follow link) so what is drawn once counts once; n is what the
