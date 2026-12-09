@@ -27,8 +27,8 @@ Must:
   A bucket's figure is the sum of its rides' stored values: distance in km for Wheels, descent in metres for Snow.
     A ride without stored descent adds `0` and is counted in `withoutElevation`; nothing is estimated (#97).
   A group never adds the other group's rides.
-  Totals of the period (rides, Ø speed as total km over total duration, duration) are those of @aggregateStats
-    over the same rides.
+  Totals of the period (rides, Ø speed as total km over total duration minus each ride's lift time, duration) are
+    those of @aggregateStats over the same rides (#196).
   The buckets say their unit (day, month or year) and which bucket holds today, or none.
   The best bucket is the one with the highest figure, the earliest on a tie; none when the total is `0`.
 

@@ -9,6 +9,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions as in
 
 ## Unreleased
 
+### Fixed
+- Statistics: the average speed of a period leaves out the lift time of ski and snowboard rides, as the ride itself does (#196).
+
 ### Added
 - Ski and snowboard: lifts are detected while you ride. A lift is marked, not deleted: distance, speed and elevation count only your runs, the ride detail shows lift time and lift rides, and the map draws lifts dashed. Switch it off in Settings under Lift detection (#196).
 - Statistics: tap the week card on Home to open a statistics page with a big number, a bar chart and the key figures. Switch between week, month, year and all time, page back through the periods or pick one from a scrolling calendar, and choose Wheels, Snow or a single sport (kilometres for skating, metres of descent for snow). The Home card names the sport, shows the weekdays and has a pill to switch between Skate and Snow. "Show in History" lists the rides of the period, and Back returns to the statistics (#198).

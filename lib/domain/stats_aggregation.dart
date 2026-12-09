@@ -34,6 +34,12 @@ WeeklyStats aggregateStats(List<Ride> rides) {
   final stats = rides
       .map((r) => storedRideStats(r) ?? statsWithoutTrackpoints(r))
       .toList();
+  // Lift time is no riding: the average runs over the duration minus each
+  // ride's stored lift time, as the ride's own average does (#196).
+  var movingMs = 0;
+  for (var i = 0; i < rides.length; i++) {
+    movingMs += stats[i].durationMs - (rides[i].liftMs ?? 0);
+  }
   final totalDistanceMetres = stats.fold<double>(
     0.0,
     (sum, s) => sum + s.distanceMetres,
@@ -44,9 +50,7 @@ WeeklyStats aggregateStats(List<Ride> rides) {
   return WeeklyStats(
     totalKm: totalKm,
     rideCount: rides.length,
-    avgSpeedKmh: totalDurationMs > 0
-        ? totalKm / (totalDurationMs / _millisPerHour)
-        : 0.0,
+    avgSpeedKmh: movingMs > 0 ? totalKm / (movingMs / _millisPerHour) : 0.0,
     totalDurationSeconds: totalDurationMs ~/ _millisPerSecond,
   );
 }

@@ -39,4 +39,19 @@ void main() {
     expect(w.totalDurationSeconds, 1800);
     expect(w.rideCount, 1);
   });
+
+  test('the average leaves out each ride\'s lift time (#196)', () {
+    // 10 km in 2 h of which 1 h was on lifts: 10 km/h, not 5 km/h.
+    final ski = buildRide(
+      distanceMetres: 10000,
+      durationMs: 7200000,
+      avgSpeedKmh: 10,
+      maxSpeedKmh: 40,
+      liftMs: 3600000,
+    );
+    final w = aggregateStats([ski]);
+    expect(w.totalDurationSeconds, 7200);
+    expect(w.avgSpeedKmh, closeTo(10, 1e-9));
+    expect(w.avgSpeedKmh, closeTo(ski.avgSpeedKmh!, 1e-9));
+  });
 }
