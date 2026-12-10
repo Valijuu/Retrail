@@ -15,7 +15,11 @@ AppDatabase openAppDatabase() {
   final executor = LazyDatabase(() async {
     final dir = await getApplicationDocumentsDirectory();
     final file = File(p.join(dir.path, 'retrail.sqlite'));
-    return NativeDatabase.createInBackground(file);
+    // Wait up to 5 s for a lock instead of failing at once (#208).
+    return NativeDatabase.createInBackground(
+      file,
+      setup: (db) => db.execute('PRAGMA busy_timeout = 5000'),
+    );
   });
   return AppDatabase(executor);
 }

@@ -1,22 +1,29 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../data/db/database_startup.dart';
 import '../../l10n/app_localizations.dart';
 
 /// Shown instead of the app when the database cannot be opened or migrated at
 /// launch (#139). It runs before the app's providers and router exist, so it
 /// is its own small [MaterialApp]. Nothing is deleted or reset here: the rides
-/// stay on the device and the rider can try again.
+/// stay on the device and the rider can try again. The cause is shown and can
+/// be copied, so a report carries the real error (#208).
 class StartupFailureApp extends StatelessWidget {
   const StartupFailureApp({
     super.key,
+    required this.failure,
     required this.retry,
     required this.onRecovered,
   });
 
-  /// Tries the failed start again; true when it worked.
-  final Future<bool> Function() retry;
+  /// Why the start failed.
+  final StartupFailure failure;
+
+  /// Tries the failed start again; null when it worked, else the new failure.
+  final Future<StartupFailure?> Function() retry;
 
   /// Called once after a successful [retry], to start the real app.
   final VoidCallback onRecovered;
@@ -34,14 +41,23 @@ class StartupFailureApp extends StatelessWidget {
       GlobalCupertinoLocalizations.delegate,
     ],
     supportedLocales: AppLocalizations.supportedLocales,
-    home: _StartupFailureBody(retry: retry, onRecovered: onRecovered),
+    home: _StartupFailureBody(
+      failure: failure,
+      retry: retry,
+      onRecovered: onRecovered,
+    ),
   );
 }
 
 class _StartupFailureBody extends StatefulWidget {
-  const _StartupFailureBody({required this.retry, required this.onRecovered});
+  const _StartupFailureBody({
+    required this.failure,
+    required this.retry,
+    required this.onRecovered,
+  });
 
-  final Future<bool> Function() retry;
+  final StartupFailure failure;
+  final Future<StartupFailure?> Function() retry;
   final VoidCallback onRecovered;
 
   @override
@@ -50,16 +66,28 @@ class _StartupFailureBody extends StatefulWidget {
 
 class _StartupFailureBodyState extends State<_StartupFailureBody> {
   bool _busy = false;
+  late StartupFailure _failure = widget.failure;
 
   Future<void> _retry() async {
     setState(() => _busy = true);
-    final worked = await widget.retry();
+    final failure = await widget.retry();
     if (!mounted) return;
-    if (worked) {
+    if (failure == null) {
       widget.onRecovered();
     } else {
-      setState(() => _busy = false);
+      setState(() {
+        _busy = false;
+        _failure = failure;
+      });
     }
+  }
+
+  Future<void> _copyDetails(AppLocalizations l10n) async {
+    await Clipboard.setData(ClipboardData(text: _failure.details));
+    if (!mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(l10n.startupFailureCopied)));
   }
 
   @override
@@ -89,6 +117,18 @@ class _StartupFailureBodyState extends State<_StartupFailureBody> {
                 FilledButton(
                   onPressed: _busy ? null : _retry,
                   child: Text(l10n.startupFailureRetry),
+                ),
+                const SizedBox(height: 24),
+                Text(
+                  _failure.details,
+                  style: text.bodySmall,
+                  textAlign: TextAlign.center,
+                  maxLines: 4,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                TextButton(
+                  onPressed: () => _copyDetails(l10n),
+                  child: Text(l10n.startupFailureCopy),
                 ),
               ],
             ),

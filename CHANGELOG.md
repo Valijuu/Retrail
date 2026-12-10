@@ -9,6 +9,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions as in
 
 ## Unreleased
 
+### Fixed
+- Start after an update: if Retrail cannot open your rides at once, it tries again by itself before showing a message. The message now shows the error and lets you copy it for a report (#208).
+
 ## 1.7.0+30 — 2026-12-09
 
 ### Changed

@@ -23,6 +23,8 @@
   "startupFailureTitle": "Retrail can’t open your rides right now",
   "startupFailureBody": "Your rides are still stored on this device. Close other apps and try again; if it keeps failing, restart your phone.",
   "startupFailureRetry": "Try again",
+  "startupFailureCopy": "Copy error details",
+  "startupFailureCopied": "Error details copied",
   "profilePictureDeleteCd": "Delete photo",
 
   "activityPickerTitle": "How do you roll?",

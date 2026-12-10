@@ -22,6 +22,8 @@
   "startupFailureTitle": "Retrail kann deine Fahrten gerade nicht öffnen",
   "startupFailureBody": "Deine Fahrten sind weiterhin auf diesem Gerät gespeichert. Schließe andere Apps und versuche es erneut; hilft das nicht, starte dein Handy neu.",
   "startupFailureRetry": "Erneut versuchen",
+  "startupFailureCopy": "Fehlerdetails kopieren",
+  "startupFailureCopied": "Fehlerdetails kopiert",
   "profilePictureDeleteCd": "Foto löschen",
 
   "activityPickerTitle": "Wie fährst du?",

@@ -10,6 +10,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
+import 'data/db/database_startup.dart';
 import 'data/repositories/data_providers.dart';
 import 'data/repositories/preferences_repository.dart';
 import 'features/active_ride/active_ride_providers.dart';
@@ -70,18 +71,17 @@ Future<void> main() async {
     (id) => rideControlRelay(container, id),
   );
 
-  if (await _openDatabase(container)) {
+  final failure = await _openDatabase(container);
+  if (failure == null) {
     _launchApp(container);
   } else {
     // A failing database open or migration used to end `main` here and leave
-    // the launch screen up for good (#139): offer a retry instead.
+    // the launch screen up for good (#139): offer a retry instead, with the
+    // cause to copy (#208).
     runApp(
       StartupFailureApp(
-        retry: () async {
-          // The failed open is cached in the database object: build a new one.
-          container.invalidate(appDatabaseProvider);
-          return _openDatabase(container);
-        },
+        failure: failure,
+        retry: () => _openDatabase(container),
         onRecovered: () => _launchApp(container),
       ),
     );
@@ -90,15 +90,25 @@ Future<void> main() async {
 
 /// The first database access, so migrations run here. A fresh isolate can't be
 /// recording yet, so any ride still missing its end time was cut off by a
-/// killed process — close or drop it (issue #26). False when that fails.
-Future<bool> _openDatabase(ProviderContainer container) async {
-  try {
-    await container.read(rideRepositoryProvider).finalizeUnfinishedRides();
-    return true;
-  } catch (_) {
-    return false;
-  }
-}
+/// killed process — close or drop it (issue #26). Retried a few times before
+/// the rider sees a failure (#208); null when it worked.
+Future<StartupFailure?> _openDatabase(ProviderContainer container) =>
+    openWithRetries(
+      attempt: () =>
+          container.read(rideRepositoryProvider).finalizeUnfinishedRides(),
+      reset: () async {
+        // The failed open is cached in the database object: close it and wait,
+        // so no old connection is left, then build a new one.
+        final old = container.read(appDatabaseProvider);
+        container.invalidate(appDatabaseProvider);
+        await old.close();
+      },
+      // Release builds print to the device log ("flutter:" lines).
+      onFailure: (failure, attemptNo) => debugPrint(
+        'Retrail database start failed (attempt $attemptNo): '
+        '${failure.details}\n${failure.stack}',
+      ),
+    );
 
 void _launchApp(ProviderContainer container) {
   // Drop preview PNGs cached by an older renderer version (each version bump

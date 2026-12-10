@@ -21,6 +21,10 @@ Must:
   When the database cannot be opened or migrated at launch, the app shows a message with a "Try again" button instead
     of staying on the launch screen; nothing is deleted, and a retry builds the database anew and starts the app when
     it works (#139).
+  Before that message the launch tries twice more on its own, after `0.5` s and `2` s, each time closing the failed
+    database first; an attempt that takes over `30` s counts as failed. The message shows the error type and text
+    and copies them with "Copy error details"; every failed attempt prints the error and stack to the device log
+    (#208).
   The shell shows Home, History and Settings in a page view that does not swipe, with a Material 3 navigation bar
     driven by one tab list; tabs change only through the bar, so maps can be panned and pinched.
   The shell owns the greeting selector and re-rolls the greeting each time Home settles as the current tab.

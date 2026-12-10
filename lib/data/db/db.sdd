@@ -59,7 +59,9 @@ Must:
   The schema version is `11`; every older version upgrades in place without losing rides. Version 9 drops the empty outline markers, so rides with one point are filled again (#136). Version 10 adds `saved_routes` (#169). Version 11 adds the three lift columns and changes no existing row (#196).
   Every schema change raises the version and adds an upgrade step.
   An upgrade step reads and writes only the columns that exist at its version (fixed SQL, not the DAOs), and
-    `/test/data/migration_chain_test.dart` walks the chain from v1 and from v3 to the current version (#139).
+    `/test/data/migration_chain_test.dart` walks the chain from v1 and from v3 to the current version (#139), and from
+    the exact v9 schema of release 1.6.0 and from v10 with a history and an unfinished ride (#208).
+  The connection waits up to `5000` ms for a lock (`PRAGMA busy_timeout`) instead of failing at once (#208).
   Reads are reactive Drift streams; @RideWithTrackpoints is assembled in the DAO.
   Generated files come from `dart run build_runner build`.
 
