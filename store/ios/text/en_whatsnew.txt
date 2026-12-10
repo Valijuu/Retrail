@@ -1,8 +1,2 @@
-New:
-• Statistics: week, month, year or all time, with a chart and key figures
-• Lift detection for ski and snowboard: lift time stays out of your runs
-• Share and open routes as GPX, saved in History under "Routes"
-• Map: set a pin and swipe through the routes around it
-• Announcements while following: distance left, turn hints and your time against your best
-Changed:
-• New date picker in History and the map
+Fixed:
+• Start after an update: if Retrail cannot open your rides at once, it tries again by itself. The message now shows the error and lets you copy it for a report.

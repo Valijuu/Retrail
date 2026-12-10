@@ -1,8 +1,2 @@
-Neu:
-• Statistik: Woche, Monat, Jahr oder gesamt, mit Diagramm und Kennzahlen
-• Lifterkennung bei Ski und Snowboard: die Liftzeit zählt nicht zu deinen Abfahrten
-• Strecken als GPX teilen und öffnen, gespeichert im Verlauf unter „Strecken“
-• Karte: Pin setzen und durch die Strecken im Umkreis wischen
-• Ansagen beim Nachfahren: Restdistanz, Abbiegehinweise und Zeit gegen deine Bestzeit
-Geändert:
-• Neue Datumsauswahl in Verlauf und Karte
+Behoben:
+• Start nach einem Update: Kann Retrail deine Fahrten nicht sofort öffnen, versucht es die App selbst noch einmal. Die Meldung zeigt jetzt den Fehler und lässt ihn für eine Rückmeldung kopieren.
