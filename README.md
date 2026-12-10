@@ -13,10 +13,10 @@ tracking.
 Retrail is a Flutter app for **Android and iOS**.
 
 <p align="center">
-  <img src="store/play/screenshots/en/01_track.png" width="24%" alt="Recording a ride on the live map">
-  <img src="store/play/screenshots/en/05_activities.png" width="24%" alt="Choosing an activity, from longboard to snowboard and ski">
-  <img src="store/play/screenshots/en/06_best_time.png" width="24%" alt="Comparing the runs of a followed route">
-  <img src="store/play/screenshots/en/03_history.png" width="24%" alt="Ride history with map previews">
+  <img src="store/play/screenshots/en/01_track.png" width="24%" alt="Recording a ride: live speed and distance">
+  <img src="store/play/screenshots/en/02_stats.png" width="24%" alt="Statistics with a bar chart, from week to year">
+  <img src="store/play/screenshots/en/03_map.png" width="24%" alt="All rides on one map, with a pin and the rides around it">
+  <img src="store/play/screenshots/en/05_best_time.png" width="24%" alt="Comparing the runs of a followed route">
 </p>
 
 ## Features
@@ -38,18 +38,32 @@ Retrail is a Flutter app for **Android and iOS**.
 - Ride it **forwards or backwards**. Retrail detects the direction.
 - See how far you still have to go, and get a notice when you leave the route.
 - Record the repeat ride, or just follow it.
+- **Voice navigation** while you follow with recording: the distance left, spoken turn hints ("in fifty
+  metres, turn left") and how many seconds faster or slower you are than your best ride. Music ducks for
+  one sentence. Each part has its own switch in the settings.
 
 ### Beat your best time
 - A recorded repeat is linked to the ride it followed.
 - Compare every run of a route and see the best time. Only the time on the route counts, not the
   way there. Partial runs are listed separately.
 
-### Ride history
+### Ride history, map and statistics
 - Each ride has a map preview, distance, duration, speeds and height (ascent, or descent for
   snowboard and ski).
 - Search, filter by year, month, activity and followed route, mark favourites.
 - Rename rides, add notes, navigate to a ride's start point.
-- The home screen shows your kilometres for this week, today and this year.
+- The **map** shows all your rides at once, as lines or a heatmap. Set a pin, search a place and see the
+  rides within 1 to 50 km, nearest route first.
+- **Statistics**: tap the week card on the home screen for a bar chart and the key figures by week,
+  month, year or all time, for wheels, snow or a single sport.
+
+### Ski and snowboard
+- Lifts are detected while you ride and marked, not counted: distance, speed and height cover your
+  runs, and lift time is shown on its own. Can be switched off in the settings.
+
+### Share routes (GPX)
+- Share a ride, or several at once, as a GPX file. Open a GPX file from a messenger or file manager
+  to preview it, save it under **Routes** and follow it.
 
 Light and dark theme, in English and German.
 
