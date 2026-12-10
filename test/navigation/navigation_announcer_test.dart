@@ -325,4 +325,85 @@ void main() {
       expect(stopped, isTrue);
     });
   });
+
+  group('the finish sentence on stop (#210)', () {
+    /// Real clip lengths (de, ms) plus about 300 ms to start each clip.
+    const lengthsMs = {'finish': 2268, 'behind_more': 3948, 'time_off': 2724};
+
+    test('stop right after the finish starts lets all three clips play', () {
+      fakeAsync((async) {
+        final timed = _TimedPlayer(lengthsMs);
+        final a = NavigationAnnouncer(player: timed, nowMs: () => 0);
+        a.enqueue(
+          const NavigationCue(NavigationCueKind.distance, [
+            'finish',
+            'behind_more',
+            'time_off',
+          ]),
+        );
+        async.flushMicrotasks();
+        a.stop();
+        async.elapse(const Duration(seconds: 20));
+
+        expect(timed.completed, ['finish', 'behind_more', 'time_off']);
+      });
+    });
+
+    test('the grace is about 4 s per clip, counted from the finish start', () {
+      expect(navigationFinishGraceFor(1), const Duration(seconds: 4));
+      expect(navigationFinishGraceFor(3), const Duration(seconds: 12));
+      expect(navigationFinishGraceFor(5), const Duration(seconds: 15));
+    });
+
+    test('a finish that hangs is cut after its grace', () {
+      fakeAsync((async) {
+        final timed = _TimedPlayer({'finish': 60000, 'time_off': 2724});
+        final a = NavigationAnnouncer(player: timed, nowMs: () => 0);
+        a.enqueue(
+          const NavigationCue(NavigationCueKind.distance, [
+            'finish',
+            'time_off',
+          ]),
+        );
+        async.flushMicrotasks();
+        var stopped = false;
+        a.stop().then((_) => stopped = true);
+        async.elapse(const Duration(seconds: 8, milliseconds: 100));
+
+        expect(stopped, isTrue);
+        expect(timed.completed, isEmpty);
+      });
+    });
+  });
+}
+
+/// A player whose clips run for their real length on the fake clock.
+class _TimedPlayer implements NavigationClipPlayer {
+  _TimedPlayer(this.lengthsMs);
+
+  final Map<String, int> lengthsMs;
+  final completed = <String>[];
+  Completer<void>? _cut;
+
+  @override
+  Future<void> play(String clip) async {
+    final cut = _cut = Completer<void>();
+    final ended = Future<void>.delayed(
+      Duration(milliseconds: lengthsMs[clip] ?? 2000),
+    ).then((_) => true);
+    final done = await Future.any([ended, cut.future.then((_) => false)]);
+    if (done) completed.add(clip);
+  }
+
+  @override
+  Future<void> stop() async {
+    final cut = _cut;
+    if (cut != null && !cut.isCompleted) cut.complete();
+  }
+
+  @override
+  Future<void> prepare() async {}
+
+  @override
+  Future<void> dispose() async {}
 }

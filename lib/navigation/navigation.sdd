@@ -59,7 +59,9 @@ Must:
   Fix age and accuracy are handed to the planner, which decides to stay silent (see @NavigationCuePlanner); the
     announcer adds no rule of its own about them.
   When the follow ends while a finish sentence ("Ziel erreicht", the gap, "Zeitvergleich beendet") is queued or being
-    said, the announcer lets it finish, for at most `8` s, and queues nothing new meanwhile; every other cue is cut as before.
+    said, the announcer lets it finish, for at most `4` s per clip (at most `15` s) counted from the start of the
+    sentence, and queues nothing new meanwhile; a finish still queued is waited for at most `5` s to start (#210).
+    Every other cue is cut as before.
   When the recording stops inside the finish radius before "Ziel erreicht" was said (the rider stopped within the `5` m or
     the standstill window), the finish sentence is spoken then, once.
   Turn hints (#193): behind their own switch (settings, on by default, under the announcements switch and

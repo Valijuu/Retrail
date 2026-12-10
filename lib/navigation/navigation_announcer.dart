@@ -22,10 +22,24 @@ abstract interface class NavigationClipPlayer {
 /// A cue waiting longer than this is stale and dropped.
 const int navigationCueMaxWaitMs = 10000;
 
-/// A finish sentence still being said when the ride ends is let finish for at
-/// most this long, so "Ziel erreicht, Zeitvergleich beendet" is not cut when the
-/// rider stops the recording right at the finish.
-const Duration navigationFinishGrace = Duration(seconds: 8);
+/// A finish sentence still being said when the ride ends is let finish for
+/// this long per clip, counted from the start of the sentence, so "Ziel
+/// erreicht, mehr als eine Minute zurück, Zeitvergleich beendet" is not cut
+/// when the rider stops the recording right at the finish (#210). The longest
+/// clip is about 3.7 s, plus the start of the player.
+const Duration navigationFinishGracePerClip = Duration(seconds: 4);
+
+/// The finish sentence is never let run longer than this after the stop.
+const Duration navigationFinishGraceMax = Duration(seconds: 15);
+
+/// How long a stop waits for a finish sentence still queued to start.
+const Duration navigationFinishStartMaxWait = Duration(seconds: 5);
+
+/// The grace of a finish sentence of [clips] clips.
+Duration navigationFinishGraceFor(int clips) {
+  final grace = navigationFinishGracePerClip * clips;
+  return grace > navigationFinishGraceMax ? navigationFinishGraceMax : grace;
+}
 
 /// One clip that has not completed after this is given up on, so a hung native
 /// player cannot hold back every cue after it (the iPhone fell silent after
@@ -129,9 +143,7 @@ class NavigationAnnouncer {
   /// releases the player.
   Future<void> stop() async {
     _ending = true;
-    if (_finishPending) {
-      await idle.timeout(navigationFinishGrace, onTimeout: () {});
-    }
+    await _letFinishEnd();
     _stopped = true;
     await clear();
     await idle;
@@ -157,19 +169,47 @@ class NavigationAnnouncer {
     _draining = null;
   }
 
-  /// A finish sentence is waiting or being said.
-  bool get _finishPending =>
-      _speakingFinish || _waiting.any((entry) => _isFinish(entry.cue));
-  bool _speakingFinish = false;
+  /// The finish sentence being said, and when it started on the ride clock.
+  NavigationCue? _speakingFinish;
+  int _finishStartedAtMs = 0;
+
+  /// Completed when a finish sentence starts; a stop may wait for it.
+  Completer<void>? _finishStarted;
 
   static bool _isFinish(NavigationCue cue) => cue.clips.contains(finishClip);
 
+  /// Lets a finish sentence that is queued or being said end, for at most its
+  /// grace from its start (#210).
+  Future<void> _letFinishEnd() async {
+    if (_speakingFinish == null &&
+        _waiting.any((entry) => _isFinish(entry.cue))) {
+      final started = _finishStarted ??= Completer<void>();
+      await started.future.timeout(
+        navigationFinishStartMaxWait,
+        onTimeout: () {},
+      );
+    }
+    final finish = _speakingFinish;
+    if (finish == null) return;
+    final grace = navigationFinishGraceFor(finish.clips.length);
+    final left = grace.inMilliseconds - (nowMs() - _finishStartedAtMs);
+    if (left <= 0) return;
+    trace('letting the finish end, at most ${left ~/ 1000} s');
+    await idle.timeout(Duration(milliseconds: left), onTimeout: () {});
+  }
+
   Future<void> _speak(NavigationCue cue) async {
-    _speakingFinish = _isFinish(cue);
+    if (_isFinish(cue)) {
+      _speakingFinish = cue;
+      _finishStartedAtMs = nowMs();
+      final started = _finishStarted;
+      _finishStarted = null;
+      if (started != null && !started.isCompleted) started.complete();
+    }
     try {
       await _speakClips(cue);
     } finally {
-      _speakingFinish = false;
+      _speakingFinish = null;
     }
   }
 
