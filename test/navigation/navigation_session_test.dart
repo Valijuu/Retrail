@@ -169,6 +169,24 @@ void main() {
     );
   });
 
+  test('without full detail the fix trace rounds route metres to 100 m '
+      '(#213 privacy)', () async {
+    final trace = <String>[];
+    final s = NavigationSession(
+      routeLengthM: _length,
+      isLoop: false,
+      announcer: NavigationAnnouncer(player: player, nowMs: () => 0),
+      candidates: Future.value(const []),
+      trace: trace.add,
+      detailedTrace: false,
+    );
+    await s.loaded;
+
+    fix(s, 1234);
+
+    expect(trace.last, startsWith('fix t=123s along~1200m left~4800m '));
+  });
+
   test('without a best ride the comparison is unavailable', () async {
     final s = session(Future.value(const []));
     await s.loaded;

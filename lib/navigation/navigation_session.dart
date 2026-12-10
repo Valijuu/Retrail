@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kDebugMode;
+
 import '../domain/best_splits.dart';
 import '../domain/follow_direction.dart';
 import '../domain/navigation_cues.dart';
@@ -20,6 +22,7 @@ class NavigationSession {
     this.turnsFor,
     this.onChanged,
     this.trace,
+    this.detailedTrace = kDebugMode,
   }) {
     _candidates = candidates.then(
       (loaded) => _loaded = loaded,
@@ -54,6 +57,11 @@ class NavigationSession {
 
   /// Route metres and times only, never positions; for evaluating a ride.
   final void Function(String message)? trace;
+
+  /// Whether each fix is traced to the metre (debug builds). Otherwise its
+  /// route metres are rounded to `100` m: metres along a known route every
+  /// second would trace the rider's way (#213).
+  final bool detailedTrace;
 
   late final Future<List<BestCandidate>> _candidates;
   List<BestCandidate>? _loaded;
@@ -116,8 +124,8 @@ class NavigationSession {
     }
     final before = (planner.timeComparison, planner.timeOffReason);
     trace?.call(
-      'fix t=${atMs ~/ 1000}s along=${progress.alongM.round()}m '
-      'left=${progress.remainingM.round()}m '
+      'fix t=${atMs ~/ 1000}s ${_metres('along', progress.alongM)} '
+      '${_metres('left', progress.remainingM)} '
       '${progress.isOffRoute ? 'OFF ' : ''}${direction.name} '
       'acc=${accuracyM.round()}m age=${fixAgeMs ~/ 1000}s',
     );
@@ -159,6 +167,12 @@ class NavigationSession {
       );
     }
   }
+
+  String _metres(String name, double m) => detailedTrace
+      ? '$name=${m.round()}m'
+      : '$name~${(m / _roundTraceM).round() * _roundTraceM}m';
+
+  static const int _roundTraceM = 100;
 
   static String _seconds(int ms) => (ms / 1000).toStringAsFixed(1);
 
