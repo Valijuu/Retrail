@@ -355,6 +355,26 @@ void main() {
       expect(navigationFinishGraceFor(5), const Duration(seconds: 15));
     });
 
+    test('a queued finish dropped as stale does not hold the stop', () {
+      fakeAsync((async) {
+        var now = 0;
+        final timed = _TimedPlayer({'remaining_50': 3000});
+        final a = NavigationAnnouncer(player: timed, nowMs: () => now);
+        a.enqueue(_distance('remaining_50'));
+        a.enqueue(
+          const NavigationCue(NavigationCueKind.distance, ['finish', 'level']),
+        );
+        async.flushMicrotasks();
+        now = 20000;
+        var stopped = false;
+        a.stop().then((_) => stopped = true);
+        async.elapse(const Duration(seconds: 3, milliseconds: 100));
+
+        expect(stopped, isTrue);
+        expect(timed.completed, ['remaining_50']);
+      });
+    });
+
     test('a finish that hangs is cut after its grace', () {
       fakeAsync((async) {
         final timed = _TimedPlayer({'finish': 60000, 'time_off': 2724});

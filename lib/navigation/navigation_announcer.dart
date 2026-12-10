@@ -132,6 +132,7 @@ class NavigationAnnouncer {
     _generation++;
     if (_waiting.isNotEmpty) trace('cleared ${_waiting.length} waiting');
     _waiting.clear();
+    _finishWontStart();
     try {
       await player.stop();
     } catch (error) {
@@ -162,11 +163,13 @@ class NavigationAnnouncer {
           : navigationCueMaxWaitMs;
       if (nowMs() - entry.atMs > maxWaitMs) {
         trace('dropped stale ${entry.cue.clips.join('+')}');
+        if (_isFinish(entry.cue)) _finishWontStart();
         continue;
       }
       await _speak(entry.cue);
     }
     _draining = null;
+    _finishWontStart();
   }
 
   /// The finish sentence being said, and when it started on the ride clock.
@@ -177,6 +180,13 @@ class NavigationAnnouncer {
   Completer<void>? _finishStarted;
 
   static bool _isFinish(NavigationCue cue) => cue.clips.contains(finishClip);
+
+  /// A stop waiting for a finish to start need not wait: it was dropped.
+  void _finishWontStart() {
+    final started = _finishStarted;
+    _finishStarted = null;
+    if (started != null && !started.isCompleted) started.complete();
+  }
 
   /// Lets a finish sentence that is queued or being said end, for at most its
   /// grace from its start (#210).
