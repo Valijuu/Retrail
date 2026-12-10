@@ -209,6 +209,19 @@ void main() {
       );
     });
 
+    test('a bridged gap never counts less than nothing', () {
+      // A gap that goes back along the route cannot be kept by the chain, so
+      // its bridged time is at least zero.
+      final splits = _splitsOf(const [
+        (alongM: 0, atMs: 0),
+        (alongM: 300, atMs: 30000),
+        (alongM: 301, atMs: 120000),
+        (alongM: 1000, atMs: 190000),
+      ]);
+
+      expect(splits.elapsedMs(0, 1000), greaterThanOrEqualTo(0));
+    });
+
     test('a mark inside the gap still has no split (#211)', () {
       final splits = _splitsOf(const [
         (alongM: 0, atMs: 0),

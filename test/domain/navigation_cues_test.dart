@@ -429,6 +429,23 @@ void main() {
       expect(last.bestMs, 10000);
     });
 
+    test('the last comparison is forgotten on a jump and a turnaround', () {
+      final rig = _Rig(6000, best: true)..at(900);
+      rig.at(1000, atMs: 100000);
+      expect(rig.planner.lastComparison, isNotNull);
+
+      // 15 s without a fix: a jump that keeps the comparison.
+      rig.at(1300, atMs: 115000);
+      expect(rig.planner.lastComparison, isNull);
+
+      for (var m = 1350.0; m <= 2000; m += 50) {
+        rig.at(m, atMs: 115000 + ((m - 1300) * 100).round());
+      }
+      expect(rig.planner.lastComparison, isNotNull);
+      rig.at(1990, atMs: 186000, direction: FollowDirection.reverse);
+      expect(rig.planner.lastComparison, isNull);
+    });
+
     test('a pause in the best ride does not silence the rest (#211)', () {
       // The best ride rides 10 m/s but stands 120 s between 2000 and 2500 m.
       final best = bestSplitsFor(

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'follow_direction.dart';
 import 'route_group.dart';
 import 'heading.dart' show LatLng;
@@ -103,7 +105,8 @@ class BestSplits {
       if (!inside || b.atMs - a.atMs <= splitGapMaxMs) continue;
       final pace = _movingMetresPerMs;
       if (pace == null) return null;
-      elapsed += ((b.alongM - a.alongM) / pace).round() - (b.atMs - a.atMs);
+      final bridgedMs = math.max(0, ((b.alongM - a.alongM) / pace).round());
+      elapsed += bridgedMs - (b.atMs - a.atMs);
     }
     return elapsed;
   }

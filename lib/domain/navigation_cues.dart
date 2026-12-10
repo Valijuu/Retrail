@@ -261,7 +261,8 @@ class NavigationCuePlanner {
 
   /// The stretch and both times of the last gap computed, for the ride's trace
   /// (#212, #213): the rider's route time and the best ride's elapsed time from
-  /// the origin [fromM] to [toM]. Null until a gap was computed.
+  /// the origin [fromM] to [toM]. Null until a gap was computed, and again
+  /// after a jump or a turnaround.
   ({double fromM, double toM, int riderMs, int bestMs})? lastComparison;
 
   /// The state of the time comparison, for the chip on the follow screen.
@@ -319,6 +320,8 @@ class NavigationCuePlanner {
     if (furthestM != null) {
       final jumped = _jumped(frame, doneM);
       lastUpdateJumped = jumped;
+      // A gap computed before a jump no longer explains what comes next.
+      if (jumped) lastComparison = null;
       if (!jumped) _origin ??= _originAt(furthestM, _furthestRouteTimeMs);
       _nearFinish = progress.isFinished
           ? (frame: frame, doneM: doneM, jumped: jumped)
@@ -384,6 +387,7 @@ class NavigationCuePlanner {
   /// applies, and the new direction starts from a fresh baseline.
   void _flipped() {
     _endTime(TimeOffReason.turnaround);
+    lastComparison = null;
     _furthestM = null;
     _lastOnM = null;
     _lastOnAtMs = null;
