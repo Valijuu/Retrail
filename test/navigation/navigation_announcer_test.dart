@@ -375,6 +375,53 @@ void main() {
       });
     });
 
+    test(
+      'a clear while the stop waits for the finish to start ends the wait',
+      () {
+        fakeAsync((async) {
+          final timed = _TimedPlayer({'remaining_50': 3000});
+          final a = NavigationAnnouncer(player: timed, nowMs: () => 0);
+          a.enqueue(_distance('remaining_50'));
+          a.enqueue(
+            const NavigationCue(NavigationCueKind.distance, [
+              'finish',
+              'level',
+            ]),
+          );
+          async.flushMicrotasks();
+          var stopped = false;
+          a.stop().then((_) => stopped = true);
+          async.flushMicrotasks();
+          a.clear();
+          async.elapse(const Duration(milliseconds: 100));
+
+          expect(stopped, isTrue);
+          expect(timed.completed, isEmpty);
+        });
+      },
+    );
+
+    test('a queue that runs dry without the finish ends the wait', () {
+      fakeAsync((async) {
+        final timed = _TimedPlayer({'remaining_50': 3000});
+        final a = NavigationAnnouncer(player: timed, nowMs: () => 0);
+        a.enqueue(_distance('remaining_50'));
+        a.enqueue(
+          const NavigationCue(NavigationCueKind.distance, ['finish', 'level']),
+        );
+        async.flushMicrotasks();
+        var stopped = false;
+        a.stop().then((_) => stopped = true);
+        async.flushMicrotasks();
+        // The finish leaves the queue without a clear; the clip playing ends.
+        a.dropWaiting(NavigationCueKind.distance);
+        async.elapse(const Duration(milliseconds: 3100));
+
+        expect(stopped, isTrue);
+        expect(timed.completed, ['remaining_50']);
+      });
+    });
+
     test('a finish that hangs is cut after its grace', () {
       fakeAsync((async) {
         final timed = _TimedPlayer({'finish': 60000, 'time_off': 2724});
