@@ -146,8 +146,28 @@ void main() {
 
     verify(() => player.stop()).called(1);
     verifyNever(() => player.setVolume(0));
-    expect(release.events, ['started', 'ended']);
+    expect(release.events, ['started', 'ended', 'settled']);
   });
+
+  test(
+    'a clip that fails to start still releases the session (#209)',
+    () async {
+      when(
+        () => player.play(any(), volume: any(named: 'volume')),
+      ).thenThrow(Exception('audio'));
+      final release = _FakeRelease();
+      final a = PlatformCountdownAnnouncer(
+        player: player,
+        vibrate: (ms) async => buzzes.add(ms),
+        isIos: true,
+        release: release,
+      );
+      await a.prepare(const Locale('en'));
+      await a.go();
+
+      expect(release.events, ['started', 'ended']);
+    },
+  );
 
   test('a clip that plays to its end releases the session (#209)', () async {
     final complete = StreamController<void>.broadcast();
@@ -264,10 +284,16 @@ class _FakeRelease extends AudioSessionRelease {
   final events = <String>[];
 
   @override
-  void clipStarted() => events.add('started');
+  Object clipStarted() {
+    events.add('started');
+    return Object();
+  }
 
   @override
-  void clipEnded() => events.add('ended');
+  void clipEnded(Object token) => events.add('ended');
+
+  @override
+  void settled() => events.add('settled');
 
   @override
   Future<void> releaseNow() async => events.add('now');

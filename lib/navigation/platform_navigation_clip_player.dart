@@ -98,11 +98,11 @@ class PlatformNavigationClipPlayer implements NavigationClipPlayer {
       }
     }
     if (stops != _stops) return;
-    _release.clipStarted();
+    final token = _release.clipStarted();
     try {
       await _playStarted(player, clip, stops);
     } finally {
-      _release.clipEnded();
+      _release.clipEnded(token);
     }
   }
 
@@ -134,7 +134,7 @@ class PlatformNavigationClipPlayer implements NavigationClipPlayer {
     final cut = _cut;
     if (cut != null && !cut.isCompleted) cut.complete();
     await _silence();
-    _release.clipEnded();
+    _release.settled();
   }
 
   /// A hung [broken] player is let go without waiting for it (it may hang on

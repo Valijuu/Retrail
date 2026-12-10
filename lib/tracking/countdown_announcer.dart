@@ -78,6 +78,9 @@ class PlatformCountdownAnnouncer implements CountdownAnnouncer {
   final bool _isIos;
   final AudioSessionRelease _release;
   StreamSubscription<void>? _completions;
+
+  /// The token of the clip playing, from [AudioSessionRelease.clipStarted].
+  Object? _playing;
   String _language = 'en';
 
   /// Done when [prepare] has finished; a cue waits for it (#191).
@@ -96,9 +99,7 @@ class PlatformCountdownAnnouncer implements CountdownAnnouncer {
     _language = locale.languageCode == 'de' ? 'de' : 'en';
     _loadedClip = null;
     await _quietly(() async {
-      _completions ??= _player.onPlayerComplete.listen(
-        (_) => _release.clipEnded(),
-      );
+      _completions ??= _player.onPlayerComplete.listen((_) => _ended());
     });
     await _quietly(() => _player.setAudioContext(speechAudioContext));
     // Copies the clips out of the bundle now, so the first cue isn't late.
@@ -128,7 +129,14 @@ class PlatformCountdownAnnouncer implements CountdownAnnouncer {
   Future<void> stop() async {
     _stops++;
     await _quietly(_player.stop);
-    _release.clipEnded();
+    _ended();
+    _release.settled();
+  }
+
+  void _ended() {
+    final token = _playing;
+    _playing = null;
+    if (token != null) _release.clipEnded(token);
   }
 
   Future<void> _cue(String clip, int buzzMs) async {
@@ -136,15 +144,21 @@ class PlatformCountdownAnnouncer implements CountdownAnnouncer {
     await _quietly(() => _vibrate(buzzMs));
     await _ready;
     if (!await _maySpeak() || stops != _stops) return;
-    _release.clipStarted();
+    _ended();
+    _playing = _release.clipStarted();
+    final bool started;
     if (clip == _loadedClip) {
       _loadedClip = null;
-      await _quietly(_player.resume);
-      return;
+      started = await _quietly(_player.resume);
+    } else {
+      // Any other source replaces the prepared one.
+      _loadedClip = null;
+      started = await _quietly(
+        () => _player.play(AssetSource(_clipPath(clip)), volume: 1),
+      );
     }
-    // Any other source replaces the prepared one.
-    _loadedClip = null;
-    await _quietly(() => _player.play(AssetSource(_clipPath(clip)), volume: 1));
+    // A clip that did not start never completes: release after it anyway.
+    if (!started) _ended();
   }
 
   String _clipPath(String clip) => '$_clipFolder/$_language/$clip.mp3';
@@ -160,9 +174,13 @@ class PlatformCountdownAnnouncer implements CountdownAnnouncer {
     }
   }
 
-  static Future<void> _quietly(Future<void> Function() call) async {
+  /// Runs [call]; false when it failed.
+  static Future<bool> _quietly(Future<void> Function() call) async {
     try {
       await call();
-    } catch (_) {}
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 }

@@ -98,7 +98,9 @@ Must:
   Spoken clips duck other audio; on iOS the ducking ends only when the audio session is deactivated, which
     audioplayers_darwin never does. @AudioSessionRelease, shared by the countdown and the navigation clips, asks the
     host (`retrail/audio` `releaseAudioSession`, with `notifyOthersOnDeactivation`) half a second after the last
-    clip ended or was stopped; a clip that starts meanwhile calls it off. Leaving the countdown stops its clip on
+    clip ended or was stopped; a clip that starts meanwhile calls it off. It never releases while a clip of any
+    player plays (a late end of a stopped clip or a player going away does not cut a newer clip), and a clip whose
+    end is lost counts as ended after `20` s. Leaving the countdown stops its clip on
     both platforms (#209). Android needs no call: the plugin gives the audio focus back itself.
 
 Must not:

@@ -12,6 +12,10 @@ const audioChannel = MethodChannel('retrail/audio');
 /// does not come up and duck again between them.
 const Duration audioSessionReleaseDelay = Duration(milliseconds: 500);
 
+/// A clip whose end was never reported counts as ended after this (longer
+/// than any clip plus its start), so one lost end cannot keep the music ducked.
+const Duration audioSessionClipMaxLength = Duration(seconds: 20);
+
 /// Gives the ducked audio of other apps back after a spoken clip (#209).
 ///
 /// audioplayers_darwin 6.5.0 never deactivates the iOS audio session: on a
@@ -22,8 +26,10 @@ const Duration audioSessionReleaseDelay = Duration(milliseconds: 500);
 /// [audioSessionReleaseDelay]. The next clip activates it again. Android needs
 /// nothing: audioplayers_android gives the audio focus back itself.
 ///
-/// One instance is shared by the countdown and the navigation clips, so a clip
-/// of one cancels a release the other scheduled.
+/// One instance is shared by the countdown and the navigation clips. Each clip
+/// holds a token from [clipStarted] until [clipEnded]; the session is released
+/// only while no clip holds one, so a late end of a stopped clip or a player
+/// going away never cuts a clip that started since.
 class AudioSessionRelease {
   AudioSessionRelease({
     this.channel = audioChannel,
@@ -34,30 +40,49 @@ class AudioSessionRelease {
   final MethodChannel channel;
   final Duration delay;
   final bool _isIos;
+
+  /// The clips playing, each with the timer that ends it if its end is lost.
+  final _playing = <Object, Timer>{};
   Timer? _timer;
 
-  /// A clip starts: a release still pending is called off.
-  void clipStarted() {
-    _timer?.cancel();
-    _timer = null;
+  /// A clip starts: a release still pending is called off. Returns the token
+  /// the clip hands to [clipEnded].
+  Object clipStarted() {
+    _cancel();
+    final token = Object();
+    _playing[token] = Timer(audioSessionClipMaxLength, () => clipEnded(token));
+    return token;
   }
 
-  /// A clip ended or was stopped: the session is released after [delay],
-  /// unless another clip starts first.
-  void clipEnded() {
-    if (!_isIos) return;
-    _timer?.cancel();
+  /// The clip of [token] ended, failed or was stopped (more than once is
+  /// harmless): the session is released after [delay] if no clip plays.
+  void clipEnded(Object token) {
+    _playing.remove(token)?.cancel();
+    settled();
+  }
+
+  /// A player went quiet (a stop): the session is released after [delay] if
+  /// no clip plays and none starts first.
+  void settled() {
+    if (!_isIos || _playing.isNotEmpty) return;
+    _cancel();
     _timer = Timer(delay, () {
       _timer = null;
-      unawaited(_release());
+      if (_playing.isEmpty) unawaited(_release());
     });
   }
 
-  /// Releases the session now (the player is going away).
+  /// Releases the session now (a player is going away), unless a clip of
+  /// another player plays.
   Future<void> releaseNow() async {
-    if (!_isIos) return;
-    clipStarted();
+    if (!_isIos || _playing.isNotEmpty) return;
+    _cancel();
     await _release();
+  }
+
+  void _cancel() {
+    _timer?.cancel();
+    _timer = null;
   }
 
   /// Best-effort: a failing release never reaches a ride or the countdown.

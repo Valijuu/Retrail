@@ -144,7 +144,7 @@ void main() {
 
       verify(() => player.stop()).called(1);
       verifyNever(() => player.setVolume(any()));
-      expect(release.events, ['ended']);
+      expect(release.events, ['settled']);
     });
 
     test('dispose releases the session at once', () async {
@@ -236,10 +236,16 @@ class _FakeRelease extends AudioSessionRelease {
   final events = <String>[];
 
   @override
-  void clipStarted() => events.add('started');
+  Object clipStarted() {
+    events.add('started');
+    return Object();
+  }
 
   @override
-  void clipEnded() => events.add('ended');
+  void clipEnded(Object token) => events.add('ended');
+
+  @override
+  void settled() => events.add('settled');
 
   @override
   Future<void> releaseNow() async => events.add('now');

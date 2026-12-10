@@ -217,6 +217,8 @@ class NavigationSession {
     if (cue == null) return;
     trace?.call('finish on stop');
     announcer.enqueue(cue);
+    final planner = _planner;
+    if (planner != null) _traceGaps(planner, [cue]);
   }
 
   /// The follow ended: nothing more is spoken.
