@@ -112,6 +112,8 @@ class PlatformNavigationClipPlayer implements NavigationClipPlayer {
       navigationClipStartMaxLength,
       onTimeout: () {},
     );
+    // Cut while waiting: the clip must not start after the stop (#209).
+    if (stops != _stops) return;
     final cut = _cut = Completer<void>();
     final ended = player.onPlayerComplete.first;
     try {

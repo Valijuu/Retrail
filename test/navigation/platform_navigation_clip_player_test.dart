@@ -133,6 +133,31 @@ void main() {
       when(() => player.dispose()).thenAnswer((_) async {});
     });
 
+    test('a clip waits for a release still on its way', () async {
+      release.running = Completer<void>();
+      final playing = ios().play('level');
+      await pumpEventQueue();
+      verifyNever(() => player.play(any(), volume: any(named: 'volume')));
+
+      release.running!.complete();
+      await playing;
+      verify(() => player.play(any(), volume: 1)).called(1);
+    });
+
+    test('a stop while the clip waits for a release: the clip never plays '
+        '(#209 review)', () async {
+      release.running = Completer<void>();
+      final p = ios();
+      final playing = p.play('level');
+      await pumpEventQueue();
+      await p.stop();
+      release.running!.complete();
+      await playing;
+
+      verifyNever(() => player.play(any(), volume: any(named: 'volume')));
+      expect(release.events, ['started', 'settled', 'ended']);
+    });
+
     test('a clip that ends schedules the release', () async {
       await ios().play('level');
 
@@ -234,6 +259,12 @@ class _FakeRelease extends AudioSessionRelease {
   _FakeRelease() : super(isIos: true);
 
   final events = <String>[];
+
+  /// A release still on its way to the host until the test completes it.
+  Completer<void>? running;
+
+  @override
+  Future<void> get pending => running?.future ?? Future<void>.value();
 
   @override
   Object clipStarted() {

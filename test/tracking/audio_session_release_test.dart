@@ -85,7 +85,7 @@ void main() {
     });
   });
 
-  test('a clip whose end is lost counts as ended after 20 s', () {
+  test('a clip whose end is lost counts as ended after 30 s', () {
     fakeAsync((async) {
       final release = AudioSessionRelease(isIos: true);
       release.clipStarted();

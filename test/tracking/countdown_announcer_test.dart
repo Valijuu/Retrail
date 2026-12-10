@@ -149,6 +149,70 @@ void main() {
     expect(release.events, ['started', 'ended', 'settled']);
   });
 
+  group('the release and the clips (#209 review)', () {
+    late _FakeRelease release;
+
+    PlatformCountdownAnnouncer ios() => PlatformCountdownAnnouncer(
+      player: player,
+      vibrate: (ms) async => buzzes.add(ms),
+      isIos: true,
+      release: release,
+    );
+
+    setUp(() => release = _FakeRelease());
+
+    test('a cue waits for a release still on its way', () async {
+      final a = ios();
+      await a.prepare(const Locale('en'));
+      release.running = Completer<void>();
+      final cue = a.count(3);
+      await pumpEventQueue();
+      verifyNever(() => player.play(any(), volume: any(named: 'volume')));
+
+      release.running!.complete();
+      await cue;
+      expect(playedClip(), 'audio/countdown/en/3.mp3');
+    });
+
+    test('a stop while the cue waits for a release: nothing plays', () async {
+      final a = ios();
+      await a.prepare(const Locale('en'));
+      release.running = Completer<void>();
+      final cue = a.count(3);
+      await pumpEventQueue();
+      await a.stop();
+      release.running!.complete();
+      await cue;
+
+      verifyNever(() => player.play(any(), volume: any(named: 'volume')));
+      expect(release.events, ['started', 'settled', 'ended']);
+    });
+
+    test('a late end of the 3 does not end the 2', () async {
+      final complete = StreamController<void>.broadcast();
+      when(() => player.onPlayerComplete).thenAnswer((_) => complete.stream);
+      final playStarted = Completer<void>();
+      final a = ios();
+      await a.prepare(const Locale('en'));
+      await a.count(3);
+      release.events.clear();
+
+      // The 2 starts; its play has not answered when the 3's late end comes.
+      when(
+        () => player.play(any(), volume: any(named: 'volume')),
+      ).thenAnswer((_) => playStarted.future);
+      final next = a.count(2);
+      await pumpEventQueue();
+      complete.add(null);
+      await pumpEventQueue();
+      playStarted.complete();
+      await next;
+
+      expect(release.events, ['started', 'ended']);
+      await complete.close();
+    });
+  });
+
   test(
     'a clip that fails to start still releases the session (#209)',
     () async {
@@ -282,6 +346,12 @@ class _FakeRelease extends AudioSessionRelease {
   _FakeRelease() : super(isIos: true);
 
   final events = <String>[];
+
+  /// A release still on its way to the host until the test completes it.
+  Completer<void>? running;
+
+  @override
+  Future<void> get pending => running?.future ?? Future<void>.value();
 
   @override
   Object clipStarted() {

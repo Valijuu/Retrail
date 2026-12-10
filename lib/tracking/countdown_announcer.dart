@@ -83,6 +83,8 @@ class PlatformCountdownAnnouncer implements CountdownAnnouncer {
   StreamSubscription<void>? _completions;
 
   /// The token of the clip playing, from [AudioSessionRelease.clipStarted].
+  /// Set only once its play or resume has answered: a late end of the clip
+  /// before finds none and cannot end the new clip's token (#209).
   Object? _playing;
   String _language = 'en';
 
@@ -147,12 +149,17 @@ class PlatformCountdownAnnouncer implements CountdownAnnouncer {
     await _quietly(() => _vibrate(buzzMs));
     await _ready;
     if (!await _maySpeak() || stops != _stops) return;
+    final token = _release.clipStarted();
     _ended();
-    _playing = _release.clipStarted();
     // A release still deactivating the session would cut this clip.
     await _quietly(
       () => _release.pending.timeout(_releaseMaxWait, onTimeout: () {}),
     );
+    // Left while waiting: no clip, and its token goes.
+    if (stops != _stops) {
+      _release.clipEnded(token);
+      return;
+    }
     final bool started;
     if (clip == _loadedClip) {
       _loadedClip = null;
@@ -164,8 +171,13 @@ class PlatformCountdownAnnouncer implements CountdownAnnouncer {
         () => _player.play(AssetSource(_clipPath(clip)), volume: 1),
       );
     }
-    // A clip that did not start never completes: release after it anyway.
-    if (!started) _ended();
+    // A clip that did not start never completes, and one stopped meanwhile
+    // was ended by the stop: release after it anyway.
+    if (!started || stops != _stops) {
+      _release.clipEnded(token);
+      return;
+    }
+    _playing = token;
   }
 
   String _clipPath(String clip) => '$_clipFolder/$_language/$clip.mp3';

@@ -100,8 +100,10 @@ Must:
     host (`retrail/audio` `releaseAudioSession`, with `notifyOthersOnDeactivation`) half a second after the last
     clip ended or was stopped; a clip that starts meanwhile calls it off. It never releases while a clip of any
     player plays (a late end of a stopped clip or a player going away does not cut a newer clip), and a clip whose
-    end is lost counts as ended after `20` s. Leaving the countdown stops its clip on
-    both platforms (#209). Android needs no call: the plugin gives the audio focus back itself.
+    end is lost counts as ended after `30` s (longer than a navigation clip's wait, start and play). A clip waits for
+    a release still on its way to the host (at most `1` s for the countdown, `5` s for navigation), and a clip left
+    or cut during that wait never starts; a failed release goes to the app log. Leaving the countdown stops its clip
+    on both platforms (#209). Android needs no call: the plugin gives the audio focus back itself.
 
 Must not:
   Ask for a new permission, add a plugin or use the network for elevation.

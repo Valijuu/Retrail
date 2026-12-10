@@ -13,9 +13,10 @@ const audioChannel = MethodChannel('retrail/audio');
 /// does not come up and duck again between them.
 const Duration audioSessionReleaseDelay = Duration(milliseconds: 500);
 
-/// A clip whose end was never reported counts as ended after this (longer
-/// than any clip plus its start), so one lost end cannot keep the music ducked.
-const Duration audioSessionClipMaxLength = Duration(seconds: 20);
+/// A clip whose end was never reported counts as ended after this, so one lost
+/// end cannot keep the music ducked. Longer than the longest navigation clip
+/// path: waiting for a release (`5` s), its start (`5` s) and the clip (`15` s).
+const Duration audioSessionClipMaxLength = Duration(seconds: 30);
 
 /// Gives the ducked audio of other apps back after a spoken clip (#209).
 ///

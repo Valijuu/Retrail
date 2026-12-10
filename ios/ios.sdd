@@ -29,7 +29,9 @@ References:
 Must:
   Bundle ID is `io.github.valijuu.retrail`; the extension is `io.github.valijuu.retrail.RideActivity`.
   The `retrail/audio` channel offers `releaseAudioSession`: deactivates the shared audio session with
-    @AVAudioSession.SetActiveOptions.notifyOthersOnDeactivation, off the main thread (#209).
+    @AVAudioSession.SetActiveOptions.notifyOthersOnDeactivation, off the main thread (#209). Deactivating stops
+    audio that still runs (and reports busy), so it must never be called while a clip plays; @AudioSessionRelease
+    makes sure of that on the Dart side.
   The `retrail/live_activity` channel offers `isSupported`, `start`, `update` and `end`, and sends
     `action` with `ride_pause`, `ride_resume`, `ride_stop` or `ride_open` back.
   Starting ends any existing Retrail activity first; app launch ends leftovers; every push sets a

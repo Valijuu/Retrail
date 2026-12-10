@@ -44,7 +44,9 @@ import UIKit
           try AVAudioSession.sharedInstance().setActive(
             false, options: .notifyOthersOnDeactivation)
         } catch {
-          // Busy: a clip started meanwhile; its own end releases it later.
+          // Deactivating stops audio that is still running and then reports
+          // isBusy, so the Dart side never releases while a clip plays
+          // (AudioSessionRelease tokens); an error here is only logged.
           failure = FlutterError(
             code: "audio_session", message: error.localizedDescription, details: nil)
         }
