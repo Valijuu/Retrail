@@ -93,17 +93,55 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.text('Nur Entfernung'), findsOneWidget);
+    expect(find.text('Ohne Zeitvergleich'), findsOneWidget);
     expect(find.text('Keine Abbiegehinweise: Strecke zu grob'), findsOneWidget);
   });
 
-  testWidgets('"Distance only" when there is no comparison', (tester) async {
+  testWidgets('"No time comparison" when there is none (#214)', (tester) async {
     final c = await pump(tester);
 
     c.set(const NavigationState(comparison: TimeComparison.unavailable));
     await tester.pump();
 
-    expect(find.text('Distance only'), findsOneWidget);
+    expect(find.text('No time comparison'), findsOneWidget);
+  });
+
+  testWidgets('the ringer off on Android shows why nothing is spoken (#214)', (
+    tester,
+  ) async {
+    final c = await pump(tester, locale: const Locale('de'));
+
+    c.set(
+      const NavigationState(
+        comparison: TimeComparison.running,
+        ringerMuted: true,
+      ),
+    );
+    await tester.pump();
+
+    expect(
+      find.byKey(const ValueKey('navigation-ringer-chip')),
+      findsOneWidget,
+    );
+    expect(find.text('Ansagen stumm: Klingelton aus'), findsOneWidget);
+  });
+
+  testWidgets('refused notifications show why nothing is spoken (#214)', (
+    tester,
+  ) async {
+    final c = await pump(tester);
+
+    c.set(const NavigationState(notificationsRefused: true));
+    await tester.pump();
+
+    expect(
+      find.byKey(const ValueKey('navigation-notifications-chip')),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Announcements off: notifications not allowed'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('"Time comparison off" once it ended, in German too', (

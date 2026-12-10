@@ -10,6 +10,7 @@ Owns:
   ./navigation_session.dart
   ./best_ride_loader.dart
   ./platform_navigation_clip_player.dart
+  ./ringer_mode.dart
   ./notification_permission.dart
   ./navigation_providers.dart
   ./widgets/*.dart
@@ -62,6 +63,12 @@ Must:
   The best ride and its splits are computed once when the follow's direction is decided, from rides and trackpoints read through
     a repository.
   On Android the announcer is silent while the notification permission is refused; on iOS it needs nothing.
+    While a recorded follow with the switch on gets no announcements for that reason, the follow screen shows the
+    chip "announcements off: notifications not allowed" (#214).
+  On Android the clips are silent while the ringer is not normal (silent or vibrate), as the countdown's; the
+    controller reads the ringer when a session starts and then at most every `5` s, and while it is not normal the
+    follow screen shows the chip "announcements muted: ringer off" (#214). Whether navigation should ignore the
+    ringer is an open owner decision.
   Fix age and accuracy are handed to the planner, which decides to stay silent (see @NavigationCuePlanner); the
     announcer adds no rule of its own about them.
   When the follow ends while a finish sentence ("Ziel erreicht", the gap, "Zeitvergleich beendet") is queued or being
@@ -112,10 +119,17 @@ Scenario: just follow
 Scenario: refused notifications on Android
   Given the notification permission is refused
   When the rider follows a route with recording
-  Then no cue is spoken and the ride records as usual
+  Then no cue is spoken, the ride records as usual and the follow screen shows "announcements off: notifications
+    not allowed"
+
+Scenario: ringer off on Android
+  Given announcements run and the ringer is on silent or vibrate
+  When a cue is due
+  Then its clip is skipped and logged, and the follow screen shows "announcements muted: ringer off" until the
+    ringer is normal again
 
 Tasks:
-  [x] #166 Follow screen: a chip while the time comparison is off or unavailable ("distance only"), and a
+  [x] #166 Follow screen: a chip while the time comparison is off or unavailable ("no time comparison", #214), and a
     one-time snack bar with the reason when it ends; German and English copy, glossary entry.
   [x] #166 Spec reviewed by the owner.
   [x] #166 Pure cue planner and best splits (EXACT, `/lib/domain`).

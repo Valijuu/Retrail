@@ -11,6 +11,7 @@ import '../tracking/countdown_announcer.dart'
     show audioChannel, speechAudioContext;
 import 'navigation_announcer.dart';
 import 'navigation_clip.dart';
+import 'ringer_mode.dart';
 
 /// A clip that has not ended after this is given up on.
 const Duration navigationClipMaxLength = Duration(seconds: 15);
@@ -160,14 +161,7 @@ class PlatformNavigationClipPlayer implements NavigationClipPlayer {
     }
   }
 
-  Future<bool> _maySpeak() async {
-    if (_isIos) return true;
-    try {
-      return await channel.invokeMethod<bool>('isRingerNormal') ?? true;
-    } catch (_) {
-      return true;
-    }
-  }
+  Future<bool> _maySpeak() => isRingerNormal(channel: channel, isIos: _isIos);
 }
 
 void _debugLog(String message) => debugPrint('navigation: $message');

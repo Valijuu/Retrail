@@ -289,20 +289,21 @@ void main() {
   }
 
   group('navigation status chip (#166)', () {
-    testWidgets('a recorded follow without comparison says "Distance only"', (
-      tester,
-    ) async {
-      await pumpScreen(
-        tester,
-        state: tracking,
-        follow: followState(progress: progress()),
-        navigation: const NavigationState(
-          comparison: TimeComparison.unavailable,
-        ),
-      );
+    testWidgets(
+      'a recorded follow without comparison says "No time comparison" (#214)',
+      (tester) async {
+        await pumpScreen(
+          tester,
+          state: tracking,
+          follow: followState(progress: progress()),
+          navigation: const NavigationState(
+            comparison: TimeComparison.unavailable,
+          ),
+        );
 
-      expect(find.text('Distance only'), findsOneWidget);
-    });
+        expect(find.text('No time comparison'), findsOneWidget);
+      },
+    );
 
     testWidgets('an ended comparison says so', (tester) async {
       await pumpScreen(
@@ -329,7 +330,7 @@ void main() {
         ),
       );
 
-      expect(find.text('Distance only'), findsNothing);
+      expect(find.text('No time comparison'), findsNothing);
     });
 
     testWidgets('without a follow there is no chip', (tester) async {

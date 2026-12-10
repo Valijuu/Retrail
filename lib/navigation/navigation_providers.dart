@@ -20,6 +20,7 @@ import 'navigation_announcer.dart';
 import 'navigation_session.dart';
 import 'notification_permission.dart';
 import 'platform_navigation_clip_player.dart';
+import 'ringer_mode.dart';
 
 /// What the follow screen shows about the announcements (#166).
 class NavigationState {
@@ -28,6 +29,8 @@ class NavigationState {
     this.offReason,
     this.endedCount = 0,
     this.turnsTooCoarse = false,
+    this.ringerMuted = false,
+    this.notificationsRefused = false,
   });
 
   /// The time comparison's state; null while no announcements run or the
@@ -43,7 +46,23 @@ class NavigationState {
 
   /// The route has more than 50 m between points: no turn hints (#193).
   final bool turnsTooCoarse;
+
+  /// Announcements run, but Android's ringer is not normal, so every clip is
+  /// skipped (#214).
+  final bool ringerMuted;
+
+  /// A recorded follow with the switch on gets no announcements because the
+  /// notification permission is refused (#214).
+  final bool notificationsRefused;
 }
+
+/// How often the ringer is read while announcements run.
+const int navigationRingerCheckMs = 5000;
+
+/// Whether the ringer lets the clips speak; overridden in tests.
+final navigationRingerNormalProvider = Provider<Future<bool> Function()>(
+  (ref) => isRingerNormal,
+);
 
 /// The player of one language's clips; overridden in tests.
 final navigationClipPlayerFactoryProvider =
@@ -128,6 +147,10 @@ class NavigationController extends Notifier<NavigationState> {
   int? _pausedSinceNanos;
   bool _disposed = false;
 
+  /// The ringer as last read, and when (the follow clock, nanoseconds).
+  bool _ringerMuted = false;
+  int? _ringerReadNanos;
+
   @override
   NavigationState build() {
     ref.onDispose(() {
@@ -164,23 +187,24 @@ class NavigationController extends Notifier<NavigationState> {
     return const NavigationState();
   }
 
-  bool get _enabled =>
-      ref
-          .read(preferencesRepositoryProvider)
-          .navigationAnnouncementsEnabledNow &&
-      ref.read(navigationPermittedProvider);
+  bool get _switchedOn =>
+      ref.read(preferencesRepositoryProvider).navigationAnnouncementsEnabledNow;
 
   void _onFollow(RouteFollowState? follow) {
     final tracking =
         ref.read(rideTrackingStateProvider).asData?.value.isTracking ?? false;
-    if (follow == null || !follow.recording || !tracking || !_enabled) {
-      _end();
+    final recorded = follow != null && follow.recording && tracking;
+    final refused =
+        recorded && _switchedOn && !ref.read(navigationPermittedProvider);
+    if (!recorded || !_switchedOn || refused) {
+      _end(notificationsRefused: refused);
       return;
     }
     if (_session == null || !identical(_sessionTrack, follow.track)) {
       _end();
       _start(follow);
     }
+    _readRinger();
     final fix = follow.lastFix, progress = follow.progress;
     if (fix == null || progress == null || identical(fix, _lastFix)) return;
     // Paused: nothing is announced; resuming makes the next fix a jump.
@@ -254,6 +278,25 @@ class NavigationController extends Notifier<NavigationState> {
   /// route metres and times only, never a position.
   static void _trace(String message) => debugPrint('navigation: $message');
 
+  /// Reads the ringer at most every [navigationRingerCheckMs] while a session
+  /// runs, so the screen can say why nothing is spoken (#214).
+  void _readRinger() {
+    final now = ref.read(followNowNanosProvider)();
+    final last = _ringerReadNanos;
+    if (last != null && now - last < navigationRingerCheckMs * _nanosPerMs) {
+      return;
+    }
+    _ringerReadNanos = now;
+    final session = _session;
+    ref.read(navigationRingerNormalProvider)().then((normal) {
+      if (_disposed || !identical(session, _session)) return;
+      if (_ringerMuted == !normal) return;
+      _ringerMuted = !normal;
+      _trace('ringer ${normal ? 'normal' : 'not normal: clips are skipped'}');
+      _publish();
+    }, onError: (Object _) {});
+  }
+
   void _publish() {
     final session = _session;
     if (session == null || _disposed) return;
@@ -264,10 +307,13 @@ class NavigationController extends Notifier<NavigationState> {
       offReason: reason,
       endedCount: state.endedCount + (endedNow ? 1 : 0),
       turnsTooCoarse: session.turnsTooCoarse,
+      ringerMuted: _ringerMuted,
     );
   }
 
-  void _end() {
+  /// Ends a session, if one runs; [notificationsRefused] says that a recorded
+  /// follow gets none because notifications are refused (#214).
+  void _end({bool notificationsRefused = false}) {
     if (_session != null) _trace('session end');
     _session?.stop();
     _session = null;
@@ -279,8 +325,18 @@ class NavigationController extends Notifier<NavigationState> {
     if (_pausedSinceNanos != null) {
       _pausedSinceNanos = ref.read(followNowNanosProvider)();
     }
-    if (!_disposed && (state.comparison != null || state.turnsTooCoarse)) {
-      state = NavigationState(endedCount: state.endedCount);
+    _ringerMuted = false;
+    _ringerReadNanos = null;
+    final shown = state;
+    if (!_disposed &&
+        (shown.comparison != null ||
+            shown.turnsTooCoarse ||
+            shown.ringerMuted ||
+            shown.notificationsRefused != notificationsRefused)) {
+      state = NavigationState(
+        endedCount: state.endedCount,
+        notificationsRefused: notificationsRefused,
+      );
     }
   }
 }

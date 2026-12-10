@@ -9,6 +9,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions as in
 
 ## Unreleased
 
+### Changed
+- Voice navigation: the chip "Distance only" is now called "No time comparison", since turn hints are still spoken. On Android, a chip says when announcements are muted because the ringer is off, or off because notifications are not allowed (#214).
+
 ### Fixed
 - Voice navigation and countdown on iPhone: your music comes back to full volume after an announcement instead of staying quiet (#209).
 - Voice navigation: "time comparison ended" is no longer cut off after "finish reached" when you stop the recording right at the finish (#210).

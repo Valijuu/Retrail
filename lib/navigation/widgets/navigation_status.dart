@@ -9,11 +9,13 @@ import '../../l10n/app_localizations.dart';
 import '../navigation_providers.dart';
 
 /// The chips under the ride map while announcements run: "Time comparison off"
-/// once it ended, "Distance only" when there is none (a loop joined mid-way or
-/// no best ride in this direction); nothing while it runs, before the direction
-/// is decided, or when the rider switched the best-ride comparison off (the
-/// controller then publishes no comparison, #215). A second chip says the route
-/// is too coarse for turn hints (#193).
+/// once it ended, "No time comparison" when there is none (a loop joined
+/// mid-way or no best ride in this direction); nothing while it runs, before
+/// the direction is decided, or when the rider switched the best-ride
+/// comparison off (the controller then publishes no comparison, #215). Further
+/// chips say the route is too coarse for turn hints (#193), that Android's
+/// ringer is off so nothing is spoken, or that a recorded follow gets no
+/// announcements because notifications are refused (#214).
 class NavigationStatusChip extends ConsumerWidget {
   const NavigationStatusChip({super.key});
 
@@ -25,16 +27,34 @@ class NavigationStatusChip extends ConsumerWidget {
     final coarse = ref.watch(
       navigationControllerProvider.select((s) => s.turnsTooCoarse),
     );
+    final ringerMuted = ref.watch(
+      navigationControllerProvider.select((s) => s.ringerMuted),
+    );
+    final refused = ref.watch(
+      navigationControllerProvider.select((s) => s.notificationsRefused),
+    );
     final l10n = AppLocalizations.of(context);
     final label = switch (comparison) {
       TimeComparison.off => l10n.navigationChipTimeOff,
       TimeComparison.unavailable => l10n.navigationChipDistanceOnly,
       _ => null,
     };
-    if (label == null && !coarse) return const SizedBox.shrink();
+    if (label == null && !coarse && !ringerMuted && !refused) {
+      return const SizedBox.shrink();
+    }
     return Wrap(
       spacing: 6,
       children: [
+        if (refused)
+          _Chip(
+            const ValueKey('navigation-notifications-chip'),
+            l10n.navigationChipNotificationsRefused,
+          ),
+        if (ringerMuted)
+          _Chip(
+            const ValueKey('navigation-ringer-chip'),
+            l10n.navigationChipRingerMuted,
+          ),
         if (label != null) _Chip(const ValueKey('navigation-chip'), label),
         if (coarse)
           _Chip(
