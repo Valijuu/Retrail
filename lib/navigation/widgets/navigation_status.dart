@@ -9,9 +9,11 @@ import '../../l10n/app_localizations.dart';
 import '../navigation_providers.dart';
 
 /// The chips under the ride map while announcements run: "Time comparison off"
-/// once it ended, "Distance only" when there is none (a loop, no best ride, or
-/// switched off); nothing while it runs or before the direction is decided. A
-/// second chip says the route is too coarse for turn hints (#193).
+/// once it ended, "Distance only" when there is none (a loop joined mid-way or
+/// no best ride in this direction); nothing while it runs, before the direction
+/// is decided, or when the rider switched the best-ride comparison off (the
+/// controller then publishes no comparison, #215). A second chip says the route
+/// is too coarse for turn hints (#193).
 class NavigationStatusChip extends ConsumerWidget {
   const NavigationStatusChip({super.key});
 
