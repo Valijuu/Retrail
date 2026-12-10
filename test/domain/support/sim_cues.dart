@@ -220,9 +220,12 @@ CueRun runCues({
           ),
         ];
 
-  /// When the best ride truly reached [doneM] in [d]'s metres, in seconds.
-  double? bestTimeAt(double doneM, FollowDirection d) =>
-      best == null ? null : _timeAt(best, doneM, (s) => doneOf(s, d));
+  /// When the best ride truly reached [doneM] in [d]'s metres, in seconds,
+  /// with its gaps counted at its moving pace as the spec counts them (#211).
+  final bestMoving = best == null ? null : _gapsAtMovingPace(best);
+  double? bestTimeAt(double doneM, FollowDirection d) => bestMoving == null
+      ? null
+      : _timeAt(bestMoving, doneM, (s) => doneOf(s, d));
 
   var tracker = FollowTracker.start(route.track);
   NavigationCuePlanner? planner;
@@ -431,6 +434,34 @@ int _timeMarksPassed(
 }
 
 /// Seconds at which [fixes] truly first reached [doneM], interpolated.
+/// [fixes] with every stretch of more than [splitGapMaxMs] between two fixes
+/// re-timed at the ride's pace over the other stretches: a pause in the best
+/// ride does not count (#211).
+List<CueFix> _gapsAtMovingPace(List<CueFix> fixes) {
+  var metres = 0.0, ms = 0;
+  for (var i = 1; i < fixes.length; i++) {
+    final dt = fixes[i].atMs - fixes[i - 1].atMs;
+    if (dt > splitGapMaxMs) continue;
+    metres += (fixes[i].s - fixes[i - 1].s).abs();
+    ms += dt;
+  }
+  if (ms == 0 || metres == 0) return fixes;
+  final out = <CueFix>[if (fixes.isNotEmpty) fixes.first];
+  for (var i = 1; i < fixes.length; i++) {
+    final f = fixes[i], dt = f.atMs - fixes[i - 1].atMs;
+    final step = dt > splitGapMaxMs
+        ? ((f.s - fixes[i - 1].s).abs() * ms / metres).round()
+        : dt;
+    out.add((
+      pos: f.pos,
+      s: f.s,
+      atMs: out.last.atMs + step,
+      missing: f.missing,
+    ));
+  }
+  return out;
+}
+
 double? _timeAt(
   List<CueFix> fixes,
   double doneM,

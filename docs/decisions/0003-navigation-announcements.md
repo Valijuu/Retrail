@@ -100,3 +100,21 @@ route need none and keep the rules: silent unless sure, nothing off the phone, o
 - **Acceptance:** no wrong side, no turn on a straight, at least `90` % of the real turns announced, checked in the
   cue simulation and on the owner's real rides, plus an iOS device check, before the switch is released. A wrong
   side is worse than a missing hint.
+
+## Follow-up 2026-12-10: a pause in the best ride (#211)
+
+On a test ride the time comparison fell silent after the first two kilometres without a chip or "time comparison
+ended": the best ride had a gap of more than `60` s in its trackpoints, and until then no elapsed time was given
+across such a gap, so every later mark had no gap to speak.
+
+- **Decision:** across a gap of more than `60` s, the best ride's time counts the gap's metres at its own average
+  moving pace (over its stretches without a gap). A pause in the best ride is not counted, and one gap no longer
+  silences the rest of the ride. A mark inside the gap itself still has no split.
+- **Why:** pauses are not stored with the trackpoints, so a gap is either a pause, lost GPS or a long stop. Moving
+  pace is the fairest guess for all three; silence for the rest of the ride was the worst outcome.
+- **Known limit:** the recorder writes no point while the rider stands, so a stop of more than `60` s without
+  pressing pause also counts as a pause of the best ride. The rider's own stop without pause still counts. Riders
+  who pause the recording at a stop are compared fairly.
+- **Rejected:** starting a fresh origin after the gap (the time before the gap would be lost and the first mark
+  after it silent), and preferring a gap-free best ride (it would no longer be the ride the History map calls the best).
+

@@ -90,17 +90,36 @@ class BestSplits {
   }
 
   /// Time the best ride took from [fromM] to [toM], or null when either has no
-  /// split or a gap in its samples lies between them.
+  /// split (also when it lies inside a gap). A gap in its samples between them
+  /// (a pause or lost GPS) counts at the ride's own moving pace, not with the
+  /// time it took, so one pause does not end the comparison (#211).
   int? elapsedMs(double fromM, double toM) {
     final from = timeAtM(fromM), to = timeAtM(toM);
     if (from == null || to == null) return null;
+    var elapsed = to - from;
     for (var i = 1; i < _samples.length; i++) {
       final a = _samples[i - 1], b = _samples[i];
       final inside = a.atMs >= from && b.atMs <= to;
-      if (inside && b.atMs - a.atMs > splitGapMaxMs) return null;
+      if (!inside || b.atMs - a.atMs <= splitGapMaxMs) continue;
+      final pace = _movingMetresPerMs;
+      if (pace == null) return null;
+      elapsed += ((b.alongM - a.alongM) / pace).round() - (b.atMs - a.atMs);
     }
-    return to - from;
+    return elapsed;
   }
+
+  /// Metres per millisecond over the stretches without a gap; null when there
+  /// are none.
+  late final double? _movingMetresPerMs = () {
+    var metres = 0.0, ms = 0;
+    for (var i = 1; i < _samples.length; i++) {
+      final a = _samples[i - 1], b = _samples[i];
+      if (b.atMs - a.atMs > splitGapMaxMs) continue;
+      metres += b.alongM - a.alongM;
+      ms += b.atMs - a.atMs;
+    }
+    return ms > 0 && metres > 0 ? metres / ms : null;
+  }();
 
   static int? _between(AlongSample from, AlongSample to, double alongM) {
     if (to.atMs - from.atMs > splitGapMaxMs) return null;

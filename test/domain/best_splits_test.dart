@@ -152,7 +152,51 @@ void main() {
       expect(_splitsOf(_straight).elapsedMs(250, 750), 50000);
     });
 
-    test('across a 90 s gap (a pause or lost GPS) — null', () {
+    test(
+      'across a 90 s gap — the gap counts at the ride\'s moving pace (#211)',
+      () {
+        // Gap-free: 300 m in 30 s and 400 m in 40 s, so 10 m/s; the 300 m of
+        // the gap count 30 s instead of the 90 s the ride took (a pause).
+        final splits = _splitsOf(const [
+          (alongM: 0, atMs: 0),
+          (alongM: 300, atMs: 30000),
+          (alongM: 600, atMs: 120000),
+          (alongM: 1000, atMs: 160000),
+        ]);
+
+        expect(splits.elapsedMs(100, 800), 20000 + 30000 + 20000);
+        expect(splits.elapsedMs(700, 900), 20000);
+      },
+    );
+
+    test('two gaps — each counts at the moving pace (#211)', () {
+      // Gap-free: 200 m in 20 s, 200 m in 20 s and 200 m in 20 s: 10 m/s.
+      final splits = _splitsOf(const [
+        (alongM: 0, atMs: 0),
+        (alongM: 200, atMs: 20000),
+        (alongM: 400, atMs: 200000),
+        (alongM: 600, atMs: 220000),
+        (alongM: 800, atMs: 400000),
+        (alongM: 1000, atMs: 420000),
+      ]);
+
+      expect(splits.elapsedMs(0, 1000), 100000);
+    });
+
+    test('the moving pace leaves the gap stretches out (#211)', () {
+      // Gap-free: 100 m in 20 s and 400 m in 80 s, so 5 m/s; the gap's
+      // 500 m count 100 s.
+      final splits = _splitsOf(const [
+        (alongM: 0, atMs: 0),
+        (alongM: 100, atMs: 20000),
+        (alongM: 600, atMs: 100000),
+        (alongM: 1000, atMs: 180000),
+      ]);
+
+      expect(splits.elapsedMs(0, 1000), 20000 + 100000 + 80000);
+    });
+
+    test('a mark inside the gap still has no split (#211)', () {
       final splits = _splitsOf(const [
         (alongM: 0, atMs: 0),
         (alongM: 300, atMs: 30000),
@@ -160,8 +204,19 @@ void main() {
         (alongM: 1000, atMs: 160000),
       ]);
 
-      expect(splits.elapsedMs(100, 800), isNull);
-      expect(splits.elapsedMs(700, 900), 20000);
+      expect(splits.elapsedMs(100, 450), isNull);
+      expect(splits.elapsedMs(450, 800), isNull);
+    });
+
+    test('a gap of exactly 60 s is ridden time, not a gap', () {
+      final splits = _splitsOf(const [
+        (alongM: 0, atMs: 0),
+        (alongM: 300, atMs: 30000),
+        (alongM: 600, atMs: 90000),
+        (alongM: 1000, atMs: 130000),
+      ]);
+
+      expect(splits.elapsedMs(0, 1000), 130000);
     });
   });
 

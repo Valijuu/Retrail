@@ -416,6 +416,45 @@ void main() {
       },
     );
 
+    test('a pause in the best ride does not silence the rest (#211)', () {
+      // The best ride rides 10 m/s but stands 120 s between 2000 and 2500 m.
+      final best = bestSplitsFor(
+        isLoop: false,
+        direction: FollowDirection.forward,
+        routeLengthM: 6000,
+        candidates: [
+          BestCandidate(
+            ride: const RouteGroupRide(
+              rideId: 1,
+              timestampMs: 0,
+              durationMs: 720000,
+            ),
+            isOriginal: true,
+            samples: [
+              for (var m = 0.0; m <= 6000; m += 500)
+                (alongM: m, atMs: (m * 100).round() + (m > 2000 ? 120000 : 0)),
+            ],
+          ),
+        ],
+      )!;
+      final rig = _Rig(6000, bestSplits: best)..at(0);
+
+      final spoken = rig.ride(0, 5000);
+
+      expect(spoken, [
+        'remaining_5000',
+        'level',
+        'remaining_4000',
+        'level',
+        'remaining_3000',
+        'level',
+        'remaining_2000',
+        'level',
+        'remaining_1000',
+        'level',
+      ]);
+    });
+
     test('rounding to 5 s — 2.4 level, 2.5 → 5, 7.4 → 5, 7.5 → 10', () {
       List<String> gap(int routeTimeMs) {
         final rig = _Rig(6000, best: true)..at(900);

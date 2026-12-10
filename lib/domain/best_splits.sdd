@@ -30,8 +30,11 @@ Must:
   Splits are the time at which that ride reached each distance along the route, counted from its first kept
     sample and computed from its own trackpoints once when the follow's direction is decided, never per fix.
   Time between two trackpoints is interpolated by distance along the route.
-  No split exists inside a gap in the trackpoints of more than `60` s (a pause or lost GPS), and no elapsed time
-    is given across such a gap, since pauses are not stored with the trackpoints.
+  No split exists inside a gap in the trackpoints of more than `60` s (a pause or lost GPS), since pauses are not
+    stored with the trackpoints. Elapsed time across such a gap counts the gap's metres at the ride's own average
+    moving pace (its stretches without a gap), not the time it took: a pause in the best ride is not counted and
+    does not end the comparison for the rest of the ride (#211, decision in
+    `/docs/decisions/0003-navigation-announcements.md`).
   The finish split is the last sample's time when that sample lies within `30` m of the route end; otherwise
     there is none.
   No ride qualifies, or the splits cannot be computed, gives no best ride.
@@ -54,3 +57,8 @@ Scenario: gap in the trackpoints
   Given a best ride with `90` s between two trackpoints
   When splits are asked for a mark inside that gap
   Then there is no split for that mark and the others keep theirs
+
+Scenario: pause in the best ride
+  Given a best ride at `10` m/s that stood `90` s between `300` and `600` m
+  When the elapsed time from `100` to `800` m is asked for
+  Then it is `70` s: the `300` m of the gap count `30` s at the ride's moving pace

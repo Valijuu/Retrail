@@ -9,6 +9,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions as in
 
 ## Unreleased
 
+### Fixed
+- Voice navigation: a pause in your best ride no longer silences the time comparison for the rest of the ride. The pause is not counted (#211).
+
 ## 1.7.1+31 — 2026-12-10
 
 ### Fixed
