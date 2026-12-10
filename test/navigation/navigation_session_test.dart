@@ -165,7 +165,7 @@ void main() {
     );
     expect(
       trace,
-      contains('gap +4.0 s: from 950 m to 1000 m, rider 9.0 s, best 5.0 s'),
+      contains('gap +4.0 s: from=950m to=1000m, rider 9.0 s, best 5.0 s'),
     );
   });
 
@@ -185,6 +185,7 @@ void main() {
     fix(s, 1234);
 
     expect(trace.last, startsWith('fix t=123s along~1200m left~4800m '));
+    expect(trace.join('\n'), isNot(contains('1234')));
   });
 
   test('without a best ride the comparison is unavailable', () async {

@@ -162,7 +162,7 @@ class NavigationSession {
       if (gapMs == null) continue;
       trace(
         'gap ${gapMs >= 0 ? '+' : ''}${_seconds(gapMs)} s: '
-        'from ${last.fromM.round()} m to ${last.toM.round()} m, '
+        '${_metres('from', last.fromM)} ${_metres('to', last.toM)}, '
         'rider ${_seconds(last.riderMs)} s, best ${_seconds(last.bestMs)} s',
       );
     }

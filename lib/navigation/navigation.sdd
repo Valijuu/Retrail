@@ -44,7 +44,7 @@ Must:
     ride's id and its number of gaps, each fix, each cue queued, played or dropped, and each gap with the stretch
     from its origin and both times over it (#212). It holds route metres and times, never a coordinate. Route metres
     with the known route still tell where the rider was, so in release builds a fix's metres are rounded to `100` m
-    (debug builds keep the metre); a gap's stretch is logged per cue only. The app log is the device log: Android's
+    (debug builds keep the metre), and so are a gap's origin and mark, which are logged per cue only. The app log is the device log: Android's
     logcat, and on iOS the system log, readable only with a Mac (Console.app, Xcode) or a sysdiagnose, not in the
     app.
   No clip holds the queue back for ever (#197): the player gives up on a readying or a start that has not answered
