@@ -1,2 +1,8 @@
-Fixed:
-• Start after an update: if Retrail cannot open your rides at once, it tries again by itself. The message now shows the error and lets you copy it for a report.
+New:
+• Statistics: week, month, year or all time, with a chart
+• Lift detection for ski and snowboard: lift time stays out of your runs
+• Share and open routes as GPX, under "Routes" in History
+• Map: set a pin and swipe through routes around it
+• Following announcements: distance left, turn hints, time against your best
+Changed: new date picker
+Fixed: start after an update retries by itself; the error can be copied.
