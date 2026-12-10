@@ -45,7 +45,11 @@ Future<StartupFailure?> openWithRetries({
       return null;
     } catch (e, s) {
       last = StartupFailure(e, s);
-      onFailure?.call(last, n + 1);
+      try {
+        onFailure?.call(last, n + 1);
+      } catch (_) {
+        // Reporting must never stop the next attempt.
+      }
     }
   }
   return last;

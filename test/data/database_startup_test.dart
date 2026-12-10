@@ -70,4 +70,18 @@ void main() {
     expect(failure, isNull);
     expect(tries, 2);
   });
+
+  test('a failing report does not stop the retries', () async {
+    var tries = 0;
+    final failure = await openWithRetries(
+      attempt: () async {
+        if (++tries == 1) throw StateError('first');
+      },
+      reset: () async {},
+      onFailure: (_, _) => throw StateError('log failed'),
+      wait: noWait,
+    );
+    expect(failure, isNull);
+    expect(tries, 2);
+  });
 }
