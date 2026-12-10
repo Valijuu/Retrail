@@ -107,6 +107,11 @@ class PlatformNavigationClipPlayer implements NavigationClipPlayer {
   }
 
   Future<void> _playStarted(AudioPlayer player, String clip, int stops) async {
+    // A release still deactivating the session would cut this clip.
+    await _release.pending.timeout(
+      navigationClipStartMaxLength,
+      onTimeout: () {},
+    );
     final cut = _cut = Completer<void>();
     final ended = player.onPlayerComplete.first;
     try {

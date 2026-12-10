@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io' show Platform;
 
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter/services.dart';
 
 /// Channel to the host apps: `isRingerNormal` (Android, `MainActivity.kt`) and
@@ -35,10 +36,18 @@ class AudioSessionRelease {
     this.channel = audioChannel,
     this.delay = audioSessionReleaseDelay,
     bool? isIos,
-  }) : _isIos = isIos ?? Platform.isIOS;
+    void Function(String message)? log,
+  }) : _isIos = isIos ?? Platform.isIOS,
+       log = log ?? debugPrint;
 
   final MethodChannel channel;
   final Duration delay;
+
+  /// The app log: a release that fails goes there.
+  final void Function(String message) log;
+
+  /// The release on its way to the host; a clip waits for it ([pending]).
+  Future<void>? _inFlight;
   final bool _isIos;
 
   /// The clips playing, each with the timer that ends it if its end is lost.
@@ -85,11 +94,26 @@ class AudioSessionRelease {
     _timer = null;
   }
 
-  /// Best-effort: a failing release never reaches a ride or the countdown.
-  Future<void> _release() async {
+  /// Completes when no release is on its way to the host. A clip awaits it
+  /// before it starts, so a deactivation still running cannot cut it.
+  Future<void> get pending => _inFlight ?? Future<void>.value();
+
+  Future<void> _release() {
+    final call = _invoke();
+    _inFlight = call;
+    return call.whenComplete(() {
+      if (identical(_inFlight, call)) _inFlight = null;
+    });
+  }
+
+  /// Best-effort: a failing release is logged and never reaches a ride or the
+  /// countdown.
+  Future<void> _invoke() async {
     try {
       await channel.invokeMethod<void>('releaseAudioSession');
-    } catch (_) {}
+    } catch (error) {
+      log('audio session release failed: $error');
+    }
   }
 }
 

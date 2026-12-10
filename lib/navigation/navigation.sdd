@@ -57,8 +57,9 @@ Must:
     clip that starts within that time calls the release off, so a cue of several clips ducks once.
   When a session starts, the player is readied (audio settings, every clip of the language cached), so no sentence
     waits for it; a failing preparation is logged and the cues still play.
-  Ending the follow or the ride cuts a clip still playing on both platforms and empties the queue; the audio
-    session is released at once (#209).
+  Ending the follow or the ride cuts a clip still playing on both platforms and empties the queue; when the
+    session's player is released, so is the audio session, at once, unless a clip of another player plays (#209).
+    A clip cut otherwise (a pause, a jump) releases it half a second later, as above.
   Resuming the ride after a pause is reported to the planner.
   The best ride and its splits are computed once when the follow's direction is decided, from rides and trackpoints read through
     a repository.

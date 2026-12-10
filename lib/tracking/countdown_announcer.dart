@@ -31,6 +31,9 @@ abstract interface class CountdownAnnouncer {
 const _countBuzzMs = 80;
 const _goBuzzMs = 400;
 
+/// A cue waits at most this long for a release still on its way (#209).
+const _releaseMaxWait = Duration(seconds: 1);
+
 /// Bundled clips per language: `audio/countdown/<lang>/<n>.mp3` for 5 to 1
 /// and `go.mp3` for the start. Recorded once with a fixed voice (see
 /// `assets/audio/countdown/README.md`), so every device plays the same clip.
@@ -146,6 +149,10 @@ class PlatformCountdownAnnouncer implements CountdownAnnouncer {
     if (!await _maySpeak() || stops != _stops) return;
     _ended();
     _playing = _release.clipStarted();
+    // A release still deactivating the session would cut this clip.
+    await _quietly(
+      () => _release.pending.timeout(_releaseMaxWait, onTimeout: () {}),
+    );
     final bool started;
     if (clip == _loadedClip) {
       _loadedClip = null;

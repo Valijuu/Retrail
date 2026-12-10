@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:fake_async/fake_async.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:retrail/tracking/audio_session_release.dart';
 
@@ -117,17 +120,40 @@ void main() {
     });
   });
 
-  test('a failing release never throws', () {
+  test('a failing release never throws and goes to the log', () {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(audioChannel, (call) async {
-          throw Exception('busy');
+          throw PlatformException(code: 'busy');
         });
+    final log = <String>[];
     fakeAsync((async) {
-      final release = AudioSessionRelease(isIos: true);
+      final release = AudioSessionRelease(isIos: true, log: log.add);
       release.settled();
       async.elapse(const Duration(seconds: 1));
       release.releaseNow();
       async.flushMicrotasks();
     });
+
+    expect(log, hasLength(2));
+    expect(log.first, startsWith('audio session release failed'));
+  });
+
+  test('a clip waits for a release still on its way (#209 review)', () async {
+    final answer = Completer<void>();
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(audioChannel, (call) async {
+          await answer.future;
+          return null;
+        });
+    final release = AudioSessionRelease(isIos: true);
+    unawaited(release.releaseNow());
+    var ready = false;
+    unawaited(release.pending.then((_) => ready = true));
+    await pumpEventQueue();
+    expect(ready, isFalse);
+
+    answer.complete();
+    await pumpEventQueue();
+    expect(ready, isTrue);
   });
 }

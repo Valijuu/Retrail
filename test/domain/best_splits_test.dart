@@ -184,16 +184,16 @@ void main() {
     });
 
     test('the moving pace leaves the gap stretches out (#211)', () {
-      // Gap-free: 100 m in 20 s and 400 m in 80 s, so 5 m/s; the gap's
-      // 500 m count 100 s.
+      // Gap-free: 100 m in 20 s and 400 m in 40 s, so 500 m in 60 s; the
+      // gap's 500 m (80 s ridden) count 60 s.
       final splits = _splitsOf(const [
         (alongM: 0, atMs: 0),
         (alongM: 100, atMs: 20000),
         (alongM: 600, atMs: 100000),
-        (alongM: 1000, atMs: 180000),
+        (alongM: 1000, atMs: 140000),
       ]);
 
-      expect(splits.elapsedMs(0, 1000), 20000 + 100000 + 80000);
+      expect(splits.elapsedMs(0, 1000), 20000 + 60000 + 40000);
     });
 
     test('the gaps are counted for the trace (#212)', () {
