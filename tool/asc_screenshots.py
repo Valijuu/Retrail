@@ -16,7 +16,7 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from asc_api import LANGS, Api, describe, editable, locale_lang  # noqa: E402
+from asc_api import LANGS, Api, describe, editable_for, repo_version, locale_lang  # noqa: E402
 
 IOS = Path(__file__).resolve().parent.parent / "store" / "ios"
 # Repo folder -> App Store display type. The store holds only the 6.3-inch images (1206 x 2622),
@@ -94,7 +94,7 @@ def main():
     apply = "--apply" in sys.argv[1:]
     api = Api.from_env()
     versions = api.versions(api.app_id())
-    open_versions = editable(versions)
+    open_versions = editable_for(versions, repo_version())
     if not versions:
         raise SystemExit("No iOS version in App Store Connect")
     if apply and not open_versions:

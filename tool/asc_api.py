@@ -6,11 +6,13 @@ ASC_KEY_FILE (path to the .p8 key of the App Manager API key).
 import base64
 import json
 import os
+import re
 import subprocess
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from pathlib import Path
 
 BUNDLE_ID = "io.github.valijuu.retrail"
 API = "https://api.appstoreconnect.apple.com/v1"
@@ -101,6 +103,22 @@ class Api:
 
 def editable(versions):
     return [v for v in versions if v["attributes"]["appStoreState"] in EDITABLE_STATES]
+
+
+def repo_version():
+    """The marketing version the repo is about to ship, from pubspec.yaml (1.7.1+31 -> 1.7.1)."""
+    root = Path(__file__).resolve().parent.parent
+    for line in (root / "pubspec.yaml").read_text(encoding="utf-8").splitlines():
+        match = re.match(r"version:\s*(\S+)", line)
+        if match:
+            return match.group(1).split("+")[0]
+    raise SystemExit("version: missing in pubspec.yaml")
+
+
+def editable_for(versions, wanted):
+    """Editable versions with exactly the repo's version string. An older
+    editable version (for example a withdrawn 1.7.0) is never picked."""
+    return [v for v in editable(versions) if v["attributes"]["versionString"] == wanted]
 
 
 def locale_lang(locale):

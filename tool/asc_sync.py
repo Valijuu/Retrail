@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from asc_api import LANGS, Api, describe, editable, EDITABLE_STATES, locale_lang  # noqa: E402
+from asc_api import LANGS, Api, describe, editable, editable_for, repo_version, EDITABLE_STATES, locale_lang  # noqa: E402
 
 TEXT_DIR = Path(__file__).resolve().parent.parent / "store" / "ios" / "text"
 # file key -> API field, per resource.
@@ -73,7 +73,7 @@ def main():
 
     changed = 0
     versions = api.versions(app_id)
-    open_versions = editable(versions)
+    open_versions = editable_for(versions, repo_version())
     if open_versions:
         version = open_versions[0]
         print(f"Version {describe(version)}")
