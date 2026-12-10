@@ -51,11 +51,13 @@ Must:
   Cues wait in a queue and play one after the other. A distance cue plays before a time cue; a cue older than
     `10` s is dropped, and a newer cue of the same kind replaces an older one still waiting.
   Playback uses the countdown's audio settings: music ducks for one sentence and the clip plays at the media
-    volume; there is no volume setting of its own.
+    volume; there is no volume setting of its own. Half a second after the last clip of a cue has ended or was
+    stopped, the iOS audio session is released through @AudioSessionRelease, so the music comes back (#209); a
+    clip that starts within that time calls the release off, so a cue of several clips ducks once.
   When a session starts, the player is readied (audio settings, every clip of the language cached), so no sentence
     waits for it; a failing preparation is logged and the cues still play.
-  Ending the follow or the ride silences a clip still playing (Android cuts it; iOS mutes it and lets it run out,
-    so the music is not left ducked) and empties the queue; the audio session is released.
+  Ending the follow or the ride cuts a clip still playing on both platforms and empties the queue; the audio
+    session is released at once (#209).
   Resuming the ride after a pause is reported to the planner.
   The best ride and its splits are computed once when the follow's direction is decided, from rides and trackpoints read through
     a repository.
@@ -121,8 +123,9 @@ Tasks:
   [x] #166 Clips generator `/tool/generate_navigation_clips.sh` and the clips in both languages.
   [x] #166 Switches, hint and permission handling in Settings; the refusal dialog text.
   [!] #166 Device check: a short recorded follow with Bluetooth headphones, music, screen off, a deliberate shortcut,
-    a GPS gap and notifications refused (Android and iOS); on iOS also two follows right after each other (the
-    first player lets its muted clip run out while the next one may already speak).
+    a GPS gap and notifications refused (Android and iOS); on iOS also two follows right after each other.
+  [!] #209 Device check on an iPhone: music comes back to full volume about half a second after each cue and after
+    a cue cut by the end of the ride; a cue of several clips ducks once.
 
   [x] #197 A clip start or play that hangs does not silence the cues after it (5 s start limit with a new player,
     25 s limit in the queue). [!] Device check on an iPhone: screen locked, 30 min, cues of several clips in a row.

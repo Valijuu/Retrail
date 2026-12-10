@@ -1,9 +1,14 @@
+import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' show Locale;
 import 'package:vibration/vibration.dart';
+
+import 'audio_session_release.dart';
+
+export 'audio_session_release.dart' show audioChannel;
 
 /// Speaks and buzzes the pre-ride countdown's last seconds (#81). A platform
 /// seam: the countdown drives it through `CountdownCueController`, tests
@@ -22,9 +27,6 @@ abstract interface class CountdownAnnouncer {
   Future<void> stop();
 }
 
-/// Channel to `MainActivity.kt`: `isRingerNormal` (Android only).
-const audioChannel = MethodChannel('retrail/audio');
-
 /// Buzz lengths: a tick per second, a longer one when the ride starts.
 const _countBuzzMs = 80;
 const _goBuzzMs = 400;
@@ -35,7 +37,8 @@ const _goBuzzMs = 400;
 const _clipFolder = 'audio/countdown';
 
 /// Ducks other audio (music, podcasts) while a clip plays, on both platforms;
-/// nothing is paused, so nothing has to resume. The `playback` category keeps
+/// nothing is paused, so nothing has to resume. On iOS the ducking ends only
+/// when the session is deactivated, which [AudioSessionRelease] does (#209). The `playback` category keeps
 /// the clip audible with the mute switch on and the screen locked (`audio`
 /// background mode, see iOS). Android plays on the media stream, so the clip
 /// follows the volume the rider uses for music. Shared by the countdown and the
@@ -63,7 +66,9 @@ class PlatformCountdownAnnouncer implements CountdownAnnouncer {
     this._channel = audioChannel,
     Future<void> Function(int ms)? vibrate,
     bool? isIos,
+    AudioSessionRelease? release,
   }) : _player = player ?? AudioPlayer(),
+       _release = release ?? sharedAudioSessionRelease,
        _vibrate = vibrate ?? ((ms) => Vibration.vibrate(duration: ms)),
        _isIos = isIos ?? Platform.isIOS;
 
@@ -71,6 +76,8 @@ class PlatformCountdownAnnouncer implements CountdownAnnouncer {
   final MethodChannel _channel;
   final Future<void> Function(int ms) _vibrate;
   final bool _isIos;
+  final AudioSessionRelease _release;
+  StreamSubscription<void>? _completions;
   String _language = 'en';
 
   /// Done when [prepare] has finished; a cue waits for it (#191).
@@ -88,6 +95,11 @@ class PlatformCountdownAnnouncer implements CountdownAnnouncer {
   Future<void> _prepare(Locale locale) async {
     _language = locale.languageCode == 'de' ? 'de' : 'en';
     _loadedClip = null;
+    await _quietly(() async {
+      _completions ??= _player.onPlayerComplete.listen(
+        (_) => _release.clipEnded(),
+      );
+    });
     await _quietly(() => _player.setAudioContext(speechAudioContext));
     // Copies the clips out of the bundle now, so the first cue isn't late.
     await _quietly(
@@ -110,13 +122,13 @@ class PlatformCountdownAnnouncer implements CountdownAnnouncer {
   @override
   Future<void> go() => _cue('go', _goBuzzMs);
 
-  /// iOS releases the ducking audio session only when a clip plays to its
-  /// end (audioplayers_darwin `onSoundComplete`); a stopped clip would keep
-  /// the rider's music ducked. So iOS mutes the clip and lets it run out.
+  /// Stops the clip on both platforms; the audio session is released after
+  /// it, so the rider's music comes back (#209).
   @override
-  Future<void> stop() {
+  Future<void> stop() async {
     _stops++;
-    return _quietly(() => _isIos ? _player.setVolume(0) : _player.stop());
+    await _quietly(_player.stop);
+    _release.clipEnded();
   }
 
   Future<void> _cue(String clip, int buzzMs) async {
@@ -124,12 +136,10 @@ class PlatformCountdownAnnouncer implements CountdownAnnouncer {
     await _quietly(() => _vibrate(buzzMs));
     await _ready;
     if (!await _maySpeak() || stops != _stops) return;
+    _release.clipStarted();
     if (clip == _loadedClip) {
       _loadedClip = null;
-      await _quietly(() async {
-        await _player.setVolume(1);
-        await _player.resume();
-      });
+      await _quietly(_player.resume);
       return;
     }
     // Any other source replaces the prepared one.

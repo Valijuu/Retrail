@@ -5,6 +5,7 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:retrail/tracking/audio_session_release.dart';
 import 'package:retrail/tracking/countdown_announcer.dart';
 
 class _MockPlayer extends Mock implements AudioPlayer {}
@@ -130,15 +131,41 @@ void main() {
     verify(() => player.stop()).called(1);
   });
 
-  test('iOS: stop mutes the clip and lets it run out, so the ducking '
-      'session is released', () async {
-    final a = announcer(isIos: true);
+  test('iOS: stop cuts the clip and releases the audio session, so the '
+      'music comes back (#209)', () async {
+    final release = _FakeRelease();
+    final a = PlatformCountdownAnnouncer(
+      player: player,
+      vibrate: (ms) async => buzzes.add(ms),
+      isIos: true,
+      release: release,
+    );
     await a.prepare(const Locale('en'));
-    await a.stop();
-    verify(() => player.setVolume(0)).called(1);
-    verifyNever(() => player.stop());
     await a.count(3);
-    expect(playedClip(), 'audio/countdown/en/3.mp3'); // at full volume again
+    await a.stop();
+
+    verify(() => player.stop()).called(1);
+    verifyNever(() => player.setVolume(0));
+    expect(release.events, ['started', 'ended']);
+  });
+
+  test('a clip that plays to its end releases the session (#209)', () async {
+    final complete = StreamController<void>.broadcast();
+    when(() => player.onPlayerComplete).thenAnswer((_) => complete.stream);
+    final release = _FakeRelease();
+    final a = PlatformCountdownAnnouncer(
+      player: player,
+      vibrate: (ms) async => buzzes.add(ms),
+      isIos: true,
+      release: release,
+    );
+    await a.prepare(const Locale('en'));
+    await a.go();
+    complete.add(null);
+    await Future<void>.delayed(Duration.zero);
+
+    expect(release.events, ['started', 'ended']);
+    await complete.close();
   });
 
   test('every language has a clip for 5 to 1 and the start', () {
@@ -229,4 +256,19 @@ void main() {
       },
     );
   });
+}
+
+class _FakeRelease extends AudioSessionRelease {
+  _FakeRelease() : super(isIos: true);
+
+  final events = <String>[];
+
+  @override
+  void clipStarted() => events.add('started');
+
+  @override
+  void clipEnded() => events.add('ended');
+
+  @override
+  Future<void> releaseNow() async => events.add('now');
 }

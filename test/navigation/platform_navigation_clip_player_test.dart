@@ -7,7 +7,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:retrail/domain/turn_cues.dart';
 import 'package:retrail/navigation/navigation_clip.dart';
 import 'package:retrail/navigation/platform_navigation_clip_player.dart';
-import 'package:retrail/tracking/countdown_announcer.dart' show audioChannel;
+import 'package:retrail/tracking/audio_session_release.dart';
 
 class _MockPlayer extends Mock implements AudioPlayer {}
 
@@ -117,6 +117,44 @@ void main() {
     },
   );
 
+  group('the audio session is released after the clips (#209)', () {
+    late _FakeRelease release;
+
+    PlatformNavigationClipPlayer ios() => PlatformNavigationClipPlayer(
+      language: 'en',
+      player: player,
+      isIos: true,
+      release: release,
+    );
+
+    setUp(() {
+      release = _FakeRelease();
+      when(() => player.stop()).thenAnswer((_) async {});
+      when(() => player.dispose()).thenAnswer((_) async {});
+    });
+
+    test('a clip that ends schedules the release', () async {
+      await ios().play('level');
+
+      expect(release.events, ['started', 'ended']);
+    });
+
+    test('iOS: stop really stops the clip and schedules the release', () async {
+      await ios().stop();
+
+      verify(() => player.stop()).called(1);
+      verifyNever(() => player.setVolume(any()));
+      expect(release.events, ['ended']);
+    });
+
+    test('dispose releases the session at once', () async {
+      await ios().dispose();
+
+      verify(() => player.dispose()).called(1);
+      expect(release.events, ['now']);
+    });
+  });
+
   test('a cache that fails does not stop the clip', () async {
     when(() => cache.loadAll(any())).thenThrow(Exception('disk'));
 
@@ -190,4 +228,19 @@ void main() {
       verify(() => fresh.play(any(), volume: 1)).called(1);
     });
   });
+}
+
+class _FakeRelease extends AudioSessionRelease {
+  _FakeRelease() : super(isIos: true);
+
+  final events = <String>[];
+
+  @override
+  void clipStarted() => events.add('started');
+
+  @override
+  void clipEnded() => events.add('ended');
+
+  @override
+  Future<void> releaseNow() async => events.add('now');
 }

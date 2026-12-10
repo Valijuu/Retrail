@@ -25,6 +25,7 @@ Owns:
   ./ride_notification.dart
   ./battery_optimization.dart
   ./countdown_announcer.dart
+  ./audio_session_release.dart
   ./tracking_providers.dart
   /test/tracking
 
@@ -41,6 +42,7 @@ References:
   /android/android.sdd
 
 Exposes:
+  @AudioSessionRelease: gives other apps' ducked audio back after a spoken clip
   @RideTracker state: location, track points, distance, speed, elapsed time, paused flag, activity type
 
 Must:
@@ -93,6 +95,11 @@ Must:
     (`/assets/audio/countdown`, de or en) and is silent on Android when the ringer is not normal. Preparing
     readies the first clip (the 5) as the player's source and a cue waits for it, so the first number is not
     later than the others (#191).
+  Spoken clips duck other audio; on iOS the ducking ends only when the audio session is deactivated, which
+    audioplayers_darwin never does. @AudioSessionRelease, shared by the countdown and the navigation clips, asks the
+    host (`retrail/audio` `releaseAudioSession`, with `notifyOthersOnDeactivation`) half a second after the last
+    clip ended or was stopped; a clip that starts meanwhile calls it off. Leaving the countdown stops its clip on
+    both platforms (#209). Android needs no call: the plugin gives the audio focus back itself.
 
 Must not:
   Ask for a new permission, add a plugin or use the network for elevation.

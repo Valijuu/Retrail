@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter/services.dart';
 
 import '../domain/turn_cues.dart' show turnClipIds;
+import '../tracking/audio_session_release.dart';
 import '../tracking/countdown_announcer.dart'
     show audioChannel, speechAudioContext;
 import 'navigation_announcer.dart';
@@ -22,6 +23,8 @@ const Duration navigationClipStartMaxLength = Duration(seconds: 5);
 /// Plays the bundled navigation clips of one language through the countdown's
 /// audio settings (music ducks for one sentence, media volume). Like the
 /// countdown, Android speaks only with the ringer on; iOS plays either way.
+/// After the last clip the audio session is released, so the music comes back
+/// (#209).
 class PlatformNavigationClipPlayer implements NavigationClipPlayer {
   PlatformNavigationClipPlayer({
     required this.language,
@@ -31,7 +34,9 @@ class PlatformNavigationClipPlayer implements NavigationClipPlayer {
     this.channel = audioChannel,
     bool? isIos,
     void Function(String message)? log,
+    AudioSessionRelease? release,
   }) : log = log ?? _debugLog,
+       _release = release ?? sharedAudioSessionRelease,
        _newPlayer = playerFactory ?? AudioPlayer.new,
        _player = player ?? (playerFactory ?? AudioPlayer.new)(),
        _isIos = isIos ?? Platform.isIOS;
@@ -48,6 +53,7 @@ class PlatformNavigationClipPlayer implements NavigationClipPlayer {
   final AudioPlayer Function() _newPlayer;
   AudioPlayer _player;
   final bool _isIos;
+  final AudioSessionRelease _release;
   bool _prepared = false;
 
   /// Completed by [stop], so a cut clip ends its [play] at once.
@@ -91,6 +97,15 @@ class PlatformNavigationClipPlayer implements NavigationClipPlayer {
       }
     }
     if (stops != _stops) return;
+    _release.clipStarted();
+    try {
+      await _playStarted(player, clip, stops);
+    } finally {
+      _release.clipEnded();
+    }
+  }
+
+  Future<void> _playStarted(AudioPlayer player, String clip, int stops) async {
     final cut = _cut = Completer<void>();
     final ended = player.onPlayerComplete.first;
     try {
@@ -110,15 +125,15 @@ class PlatformNavigationClipPlayer implements NavigationClipPlayer {
     await Future.any([ended, cut.future]).timeout(navigationClipMaxLength);
   }
 
-  /// iOS releases the ducking audio session only when a clip plays to its end
-  /// (audioplayers_darwin), so iOS mutes the clip and lets it run out; a
-  /// stopped clip would keep the rider's music ducked.
+  /// Stops the clip on both platforms; the audio session is released after it
+  /// (#209), so a stopped clip no longer keeps the music ducked.
   @override
   Future<void> stop() async {
     _stops++;
     final cut = _cut;
     if (cut != null && !cut.isCompleted) cut.complete();
     await _silence();
+    _release.clipEnded();
   }
 
   /// A hung [broken] player is let go without waiting for it (it may hang on
@@ -132,18 +147,17 @@ class PlatformNavigationClipPlayer implements NavigationClipPlayer {
   }
 
   /// A hung player may not answer this either; the ride does not wait for it.
-  Future<void> _silence() => (_isIos ? _player.setVolume(0) : _player.stop())
-      .timeout(navigationClipStartMaxLength, onTimeout: () {});
+  Future<void> _silence() =>
+      _player.stop().timeout(navigationClipStartMaxLength, onTimeout: () {});
 
-  /// iOS first lets a muted clip run out, for the reason given at [stop].
+  /// Releases the player and, at once, the audio session.
   @override
   Future<void> dispose() async {
-    if (_isIos && _player.state == PlayerState.playing) {
-      try {
-        await _player.onPlayerComplete.first.timeout(navigationClipMaxLength);
-      } catch (_) {}
+    try {
+      await _player.dispose();
+    } finally {
+      await _release.releaseNow();
     }
-    await _player.dispose();
   }
 
   Future<bool> _maySpeak() async {

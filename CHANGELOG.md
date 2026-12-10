@@ -10,6 +10,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions as in
 ## Unreleased
 
 ### Fixed
+- Voice navigation and countdown on iPhone: your music comes back to full volume after an announcement instead of staying quiet (#209).
 - Voice navigation: "time comparison ended" is no longer cut off after "finish reached" when you stop the recording right at the finish (#210).
 - Voice navigation: a pause in your best ride no longer silences the time comparison for the rest of the ride. The pause is not counted (#211).
 
