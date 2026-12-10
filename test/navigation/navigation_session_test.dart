@@ -143,6 +143,32 @@ void main() {
     expect(player.played, ['remaining_5000', 'level']);
   });
 
+  test('the trace names the best ride and each gap, never a position '
+      '(#212, #213)', () async {
+    final trace = <String>[];
+    final s = NavigationSession(
+      routeLengthM: _length,
+      isLoop: false,
+      announcer: NavigationAnnouncer(player: player, nowMs: () => 0),
+      candidates: Future.value([_bestRide()]),
+      trace: trace.add,
+    );
+    await s.loaded;
+
+    fix(s, 950);
+    fix(s, 1000, atMs: 104000);
+    await s.announcer.idle;
+
+    expect(
+      trace,
+      contains('planner: direction forward, best ride #1 (0 gaps), running'),
+    );
+    expect(
+      trace,
+      contains('gap +4.0 s: from 950 m to 1000 m, rider 9.0 s, best 5.0 s'),
+    );
+  });
+
   test('without a best ride the comparison is unavailable', () async {
     final s = session(Future.value(const []));
     await s.loaded;

@@ -38,7 +38,11 @@ Must:
   Clips are the bundled files under `/assets/audio/navigation` in `de` or `en`; the language is fixed when the ride
     starts and a change during the ride applies from the next one.
   A cue without a clip, or a clip that fails to play, is silent and goes to the app log; it never throws into the
-    ride and never delays a fix.
+    ride and never delays a fix. A clip skipped because the Android ringer is not normal goes to the app log too.
+  The ride's trace goes to the app log in release builds too (#213): the session start, the planner with the best
+    ride's id and its number of gaps, each fix in route metres, each cue queued, played or dropped, and each gap
+    with the stretch from its origin and both times over it (#212). It holds route metres and times only, never
+    a position (the repository is public and logs get shared).
   No clip holds the queue back for ever (#197): the player gives up on a readying or a start that has not answered
     after `5` s and replaces the audio player by a new one with the same settings (iOS: audioplayers_darwin can leave
     a start waiting, audioplayers#1982); silencing a clip waits at most `5` s too; the announcer gives up on any clip

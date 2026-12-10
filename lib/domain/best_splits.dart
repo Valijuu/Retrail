@@ -108,6 +108,13 @@ class BestSplits {
     return elapsed;
   }
 
+  /// How many gaps of more than [splitGapMaxMs] the samples have, for the
+  /// navigation trace (#212).
+  int get gapCount => [
+    for (var i = 1; i < _samples.length; i++)
+      if (_samples[i].atMs - _samples[i - 1].atMs > splitGapMaxMs) i,
+  ].length;
+
   /// Metres per millisecond over the stretches without a gap; null when there
   /// are none.
   late final double? _movingMetresPerMs = () {

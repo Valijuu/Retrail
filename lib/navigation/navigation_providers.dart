@@ -1,6 +1,6 @@
 import 'dart:isolate';
 
-import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/db/ride_with_trackpoints.dart';
@@ -249,10 +249,10 @@ class NavigationController extends Notifier<NavigationState> {
     );
   }
 
-  /// Debug builds only: the ride's cues and states in the log.
-  static void _trace(String message) {
-    if (kDebugMode) debugPrint('navigation: $message');
-  }
+  /// The ride's cues and states in the app log, in release builds too (#213),
+  /// so a ride with missing or wrong announcements can be read back. It holds
+  /// route metres and times only, never a position.
+  static void _trace(String message) => debugPrint('navigation: $message');
 
   void _publish() {
     final session = _session;

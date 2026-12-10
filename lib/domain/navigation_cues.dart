@@ -259,6 +259,11 @@ class NavigationCuePlanner {
   @visibleForTesting
   double? get comparedFromM => _origin?.doneM;
 
+  /// The stretch and both times of the last gap computed, for the ride's trace
+  /// (#212, #213): the rider's route time and the best ride's elapsed time from
+  /// the origin [fromM] to [toM]. Null until a gap was computed.
+  ({double fromM, double toM, int riderMs, int bestMs})? lastComparison;
+
   /// The state of the time comparison, for the chip on the follow screen.
   TimeComparison get timeComparison => best == null || isLoop
       ? TimeComparison.unavailable
@@ -537,6 +542,13 @@ class NavigationCuePlanner {
     if (reference == null || origin == null) return null;
     final bestMs = reference.elapsedMs(origin.doneM, doneM);
     if (bestMs == null) return null;
-    return frame.routeTimeMs - origin.routeTimeMs - bestMs;
+    final riderMs = frame.routeTimeMs - origin.routeTimeMs;
+    lastComparison = (
+      fromM: origin.doneM,
+      toM: doneM,
+      riderMs: riderMs,
+      bestMs: bestMs,
+    );
+    return riderMs - bestMs;
   }
 }

@@ -196,6 +196,19 @@ void main() {
       expect(splits.elapsedMs(0, 1000), 20000 + 100000 + 80000);
     });
 
+    test('the gaps are counted for the trace (#212)', () {
+      expect(_splitsOf(_straight).gapCount, 0);
+      expect(
+        _splitsOf(const [
+          (alongM: 0, atMs: 0),
+          (alongM: 300, atMs: 30000),
+          (alongM: 600, atMs: 120000),
+          (alongM: 1000, atMs: 160000),
+        ]).gapCount,
+        1,
+      );
+    });
+
     test('a mark inside the gap still has no split (#211)', () {
       final splits = _splitsOf(const [
         (alongM: 0, atMs: 0),

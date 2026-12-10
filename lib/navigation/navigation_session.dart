@@ -108,7 +108,8 @@ class NavigationSession {
       );
       trace?.call(
         'planner: direction ${direction.name}, best ride '
-        '${planner.best == null ? 'none' : '#${planner.best!.rideId}'}, '
+        '${planner.best == null ? 'none' : '#${planner.best!.rideId} '
+                  '(${planner.best!.gapCount} gaps)'}, '
         '${planner.timeComparison.name}',
       );
       onChanged?.call();
@@ -132,6 +133,7 @@ class NavigationSession {
     );
     if (planner.lastUpdateJumped) announcer.clear();
     cues.forEach(announcer.enqueue);
+    _traceGaps(planner, cues);
     _turnHints(planner, direction, speedMps);
     if (before != (planner.timeComparison, planner.timeOffReason)) {
       trace?.call(
@@ -141,6 +143,24 @@ class NavigationSession {
       onChanged?.call();
     }
   }
+
+  /// What each spoken gap was computed from (#212): the stretch from the
+  /// comparison's origin and both times over it, in route metres and seconds.
+  void _traceGaps(NavigationCuePlanner planner, List<NavigationCue> cues) {
+    final trace = this.trace, last = planner.lastComparison;
+    if (trace == null || last == null) return;
+    for (final cue in cues) {
+      final gapMs = cue.gapMs;
+      if (gapMs == null) continue;
+      trace(
+        'gap ${gapMs >= 0 ? '+' : ''}${_seconds(gapMs)} s: '
+        'from ${last.fromM.round()} m to ${last.toM.round()} m, '
+        'rider ${_seconds(last.riderMs)} s, best ${_seconds(last.bestMs)} s',
+      );
+    }
+  }
+
+  static String _seconds(int ms) => (ms / 1000).toStringAsFixed(1);
 
   /// Finds the turns when the direction is first decided and again when it
   /// flips, then speaks them as the rider comes to them (#193).

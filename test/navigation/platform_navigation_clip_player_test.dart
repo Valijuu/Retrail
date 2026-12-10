@@ -98,6 +98,25 @@ void main() {
     verify(() => player.play(any(), volume: 1)).called(1);
   });
 
+  test(
+    'Android with the ringer off skips the clip and logs it (#213)',
+    () async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(audioChannel, (call) async => false);
+      final log = <String>[];
+
+      await PlatformNavigationClipPlayer(
+        language: 'en',
+        player: player,
+        isIos: false,
+        log: log.add,
+      ).play('remaining_500');
+
+      verifyNever(() => player.play(any(), volume: any(named: 'volume')));
+      expect(log, ['skipped remaining_500: ringer not normal']);
+    },
+  );
+
   test('a cache that fails does not stop the clip', () async {
     when(() => cache.loadAll(any())).thenThrow(Exception('disk'));
 

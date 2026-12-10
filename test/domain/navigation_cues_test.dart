@@ -416,6 +416,19 @@ void main() {
       },
     );
 
+    test('the last comparison is kept for the trace (#212, #213)', () {
+      final rig = _Rig(6000, best: true)..at(900);
+
+      expect(rig.planner.lastComparison, isNull);
+      rig.at(1000, atMs: 100000, routeTimeMs: 112000);
+
+      final last = rig.planner.lastComparison!;
+      expect(last.fromM, 900);
+      expect(last.toM, 1000);
+      expect(last.riderMs, 22000);
+      expect(last.bestMs, 10000);
+    });
+
     test('a pause in the best ride does not silence the rest (#211)', () {
       // The best ride rides 10 m/s but stands 120 s between 2000 and 2500 m.
       final best = bestSplitsFor(

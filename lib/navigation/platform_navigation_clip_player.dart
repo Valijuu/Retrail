@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter/services.dart';
 
 import '../domain/turn_cues.dart' show turnClipIds;
@@ -29,7 +30,9 @@ class PlatformNavigationClipPlayer implements NavigationClipPlayer {
     AudioPlayer Function()? playerFactory,
     this.channel = audioChannel,
     bool? isIos,
-  }) : _newPlayer = playerFactory ?? AudioPlayer.new,
+    void Function(String message)? log,
+  }) : log = log ?? _debugLog,
+       _newPlayer = playerFactory ?? AudioPlayer.new,
        _player = player ?? (playerFactory ?? AudioPlayer.new)(),
        _isIos = isIos ?? Platform.isIOS;
 
@@ -39,6 +42,9 @@ class PlatformNavigationClipPlayer implements NavigationClipPlayer {
   /// Whether the turn clips are copied out of the bundle in [prepare] too.
   final bool turnHints;
   final MethodChannel channel;
+
+  /// The app log; a clip skipped for the ringer goes there too (#213).
+  final void Function(String message) log;
   final AudioPlayer Function() _newPlayer;
   AudioPlayer _player;
   final bool _isIos;
@@ -71,7 +77,10 @@ class PlatformNavigationClipPlayer implements NavigationClipPlayer {
   @override
   Future<void> play(String clip) async {
     final stops = _stops;
-    if (!await _maySpeak()) return;
+    if (!await _maySpeak()) {
+      log('skipped $clip: ringer not normal');
+      return;
+    }
     final player = _player;
     if (!_prepared) {
       try {
@@ -146,3 +155,5 @@ class PlatformNavigationClipPlayer implements NavigationClipPlayer {
     }
   }
 }
+
+void _debugLog(String message) => debugPrint('navigation: $message');
