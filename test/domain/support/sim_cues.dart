@@ -269,6 +269,7 @@ CueRun runCues({
         isLoop: route.isLoop && !loopCompared,
         lapFromStart: loopCompared,
         best: bestSplitsFor(
+          activity: null,
           direction: direction,
           routeLengthM: lengthM,
           candidates: candidates,

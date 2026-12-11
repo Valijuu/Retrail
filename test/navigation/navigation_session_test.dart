@@ -203,6 +203,56 @@ void main() {
     );
   });
 
+  group('no comparison only because of another activity (#212)', () {
+    NavigationSession session(List<BestCandidate> candidates) =>
+        NavigationSession(
+          routeLengthM: _length,
+          isLoop: false,
+          announcer: NavigationAnnouncer(player: player, nowMs: () => 0),
+          candidates: Future.value(candidates),
+          activity: ActivityType.longboard,
+        );
+    final scooterOriginal = BestCandidate(
+      ride: const RouteGroupRide(rideId: 1, timestampMs: 0, durationMs: 600000),
+      isOriginal: true,
+      samples: _bestRide().samples,
+      activity: ActivityType.scooter,
+    );
+
+    test(
+      'only rides of another activity — the reason is other activity',
+      () async {
+        final s = session([scooterOriginal]);
+        await s.loaded;
+
+        fix(s, 950);
+
+        expect(s.timeComparison, TimeComparison.unavailable);
+        expect(s.otherActivityOnly, isTrue);
+      },
+    );
+
+    test('no ride at all — not the other-activity reason', () async {
+      final s = session(const []);
+      await s.loaded;
+
+      fix(s, 950);
+
+      expect(s.timeComparison, TimeComparison.unavailable);
+      expect(s.otherActivityOnly, isFalse);
+    });
+
+    test('a best ride of the same activity — not the reason either', () async {
+      final s = session([_bestRide()]);
+      await s.loaded;
+
+      fix(s, 950);
+
+      expect(s.timeComparison, TimeComparison.running);
+      expect(s.otherActivityOnly, isFalse);
+    });
+  });
+
   test('without full detail the fix trace rounds route metres to 100 m '
       '(#213 privacy)', () async {
     final trace = <String>[];

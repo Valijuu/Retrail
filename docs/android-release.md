@@ -159,7 +159,9 @@ Checks to add later (TODO):
 - the best-time switch off: distance cues only, chip "Ohne Zeitvergleich"
 - a turnaround during the ride ends the comparison ("Richtung gewechselt")
 - a pause during the ride: nothing announced while paused, the next fix is a jump
-- #212 with a mix of activities: a best ride of another activity type is not compared
+- #212 with a mix of activities: a follow with another activity than ride A is not compared and shows the chip
+  "Zeitvergleich aus: andere Aktivität" (needs the activity picked in the start flow, which the script does not
+  drive yet)
 - a loop joined at its start and joined mid-way
 
 ## Play Console state

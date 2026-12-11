@@ -50,7 +50,7 @@ Must:
 Must not:
   Read the database or the clock; the rides and their trackpoints come in as arguments.
   Take part in the time comparison without being the same direction as the follow.
-  Take part in the time comparison with an activity of its own other than the follow's (#212).
+  Take part in the time comparison with an activity of its own other than the follow's known activity (#212).
 
 Scenario: faster ride in the other direction
   Given two earlier follows of one route, the faster ridden in reverse
@@ -65,7 +65,7 @@ Scenario: faster ride of another activity
 Scenario: no ride of the same activity
   Given a skateboard original and only skateboard follows
   When a longboard follow starts
-  Then there is no best ride, and the follow screen says "no time comparison"
+  Then there is no best ride, and the follow screen says "no time comparison: other activity"
 
 Scenario: original without an activity
   Given an original with no activity stored and a slower complete longboard follow

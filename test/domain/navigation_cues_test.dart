@@ -12,6 +12,7 @@ BestSplits _bestRide(double lengthM) {
       (alongM: m, atMs: (m * 100).round()),
   ];
   return bestSplitsFor(
+    activity: null,
     isLoop: false,
     direction: FollowDirection.forward,
     routeLengthM: lengthM,
@@ -31,6 +32,7 @@ BestSplits _bestRide(double lengthM) {
 
 /// A best ride that ends after 800 m: it has no split further on.
 BestSplits _shortBestRide() => bestSplitsFor(
+  activity: null,
   isLoop: false,
   direction: FollowDirection.forward,
   routeLengthM: 6000,
@@ -449,6 +451,7 @@ void main() {
     test('a pause in the best ride does not silence the rest (#211)', () {
       // The best ride rides 10 m/s but stands 120 s between 2000 and 2500 m.
       final best = bestSplitsFor(
+        activity: null,
         isLoop: false,
         direction: FollowDirection.forward,
         routeLengthM: 6000,
@@ -638,6 +641,7 @@ void main() {
         final rig = _Rig(
           6000,
           bestSplits: bestSplitsFor(
+            activity: null,
             direction: FollowDirection.forward,
             routeLengthM: 6000,
             isLoop: false,
@@ -867,6 +871,7 @@ void main() {
 
     test('the rider joins before the best ride\'s first sample', () {
       final late = bestSplitsFor(
+        activity: null,
         isLoop: false,
         direction: FollowDirection.forward,
         routeLengthM: 6000,

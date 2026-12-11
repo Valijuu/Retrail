@@ -224,6 +224,7 @@ void main() {
           c.read(navigationControllerProvider).comparison,
           TimeComparison.unavailable,
         );
+        expect(c.read(navigationControllerProvider).otherActivityOnly, isTrue);
       },
     );
 

@@ -97,6 +97,37 @@ void main() {
     expect(find.text('Keine Abbiegehinweise: Strecke zu grob'), findsOneWidget);
   });
 
+  testWidgets('no comparison only because of another activity: its own, more '
+      'specific chip instead of "No time comparison" (#212)', (tester) async {
+    final c = await pump(tester);
+
+    c.set(
+      const NavigationState(
+        comparison: TimeComparison.unavailable,
+        otherActivityOnly: true,
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('No time comparison: other activity'), findsOneWidget);
+    expect(find.text('No time comparison'), findsNothing);
+  });
+
+  testWidgets('the other-activity chip in German (#212)', (tester) async {
+    final c = await pump(tester, locale: const Locale('de'));
+
+    c.set(
+      const NavigationState(
+        comparison: TimeComparison.unavailable,
+        otherActivityOnly: true,
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Zeitvergleich aus: andere Aktivität'), findsOneWidget);
+    expect(find.text('Ohne Zeitvergleich'), findsNothing);
+  });
+
   testWidgets('"No time comparison" when there is none (#214)', (tester) async {
     final c = await pump(tester);
 

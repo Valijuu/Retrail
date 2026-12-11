@@ -16,7 +16,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions as in
 - Voice navigation and countdown on iPhone: a podcast or audiobook pauses briefly during an announcement and then goes on by itself, so you do not hear two voices at once. Music is still only turned down (#217).
 
 ### Fixed
-- Voice navigation: the time comparison now uses your best ride of the same activity only. A faster ride on a scooter or skis no longer makes every gap "more than a minute"; without a ride of the same activity you hear distances and turns only (#212).
+- Voice navigation: the time comparison now uses your best ride of the same activity only. A faster ride on a scooter or skis no longer makes every gap "more than a minute"; without a ride of the same activity you hear distances and turns only, and a chip says "No time comparison: other activity" (#212).
 - Voice navigation and countdown on iPhone: your music comes back to full volume after an announcement instead of staying quiet (#209).
 - Voice navigation: "time comparison ended" is no longer cut off after "finish reached" when you stop the recording right at the finish (#210).
 - Voice navigation: a pause in your best ride no longer silences the time comparison for the rest of the ride. The pause is not counted (#211).

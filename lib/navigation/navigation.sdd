@@ -67,8 +67,10 @@ Must:
     A clip cut otherwise (a pause, a jump) releases it half a second later, as above.
   Resuming the ride after a pause is reported to the planner.
   The best ride and its splits are computed once when the follow's direction is decided, from rides and trackpoints read through
-    a repository. Only rides of the activity the recorder started with compete (@bestSplitsFor, #212); each candidate
-    carries the activity stored with its ride.
+    a repository. Only rides of the activity the recorder started with compete, and an original without an activity of
+    its own (the exact rule is @bestSplitsFor's, #212); each candidate carries the activity stored with its ride. When that leaves no best ride but the unfiltered candidates would
+    have given one, the session reports "other activity only" and the follow screen shows the chip "no time
+    comparison: other activity" instead of "no time comparison" (chip only, nothing spoken).
   On Android the announcer is silent while the notification permission is refused; on iOS it needs nothing.
     While a recorded follow with the switch on gets no announcements for that reason, the follow screen shows the
     chip "announcements off: notifications not allowed" (#214).
@@ -117,6 +119,12 @@ Scenario: stale cue
   When its turn comes
   Then it is dropped
 
+Scenario: only rides of another activity
+  Given a route whose earlier rides were all done on a skateboard
+  When the rider follows it recorded on a longboard
+  Then distance and turn cues are spoken, no gap, and the follow screen shows "no time comparison: other
+    activity", never together with "no time comparison"
+
 Scenario: just follow
   Given the rider chose Just follow with the switch on
   When the rider passes a mark
@@ -148,7 +156,10 @@ Tasks:
 
   [x] #197 A clip start or play that hangs does not silence the cues after it (5 s start limit with a new player,
     25 s limit in the queue). [!] Device check on an iPhone: screen locked, 30 min, cues of several clips in a row.
-  [x] #212 The best ride only from rides of the follow's activity; the trace says how many were left out.
+  [x] #212 The best ride only from rides of the follow's activity; the trace says how many were left out; the
+    chip "no time comparison: other activity" when only rides of another activity exist.
+  [!] #212 Device check of that chip: `tool/android_navigation_check.py` has no ride with another activity yet
+    (it needs the activity picked in the start flow); check it by hand on a phone.
   [x] #217 iOS: spoken audio of other apps pauses for a clip, music still ducks (shared speech context).
   [!] #217 Device check on an iPhone: a podcast pauses during a clip and resumes after; music ducks and returns.
   [x] #216 The clips play in every Android ringer mode; the ringer chip, its polling and strings are gone.

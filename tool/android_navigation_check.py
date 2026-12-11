@@ -610,7 +610,7 @@ class App:
     def chips(self) -> list[str]:
         """The chips and hints of the follow screen; needs the map to stand still."""
         return [t.strip("|") for t, _, _ in self.dev.labelled()
-                if re.search(r"Ansagen|Zeitvergleich|Gegenrichtung", t)]
+                if re.search(r"Ansagen|Zeitvergleich|Gegenrichtung|Klingelton", t)]
 
 
 # --------------------------------------------------------------------------- judging

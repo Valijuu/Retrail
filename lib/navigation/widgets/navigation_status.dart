@@ -10,7 +10,9 @@ import '../navigation_providers.dart';
 
 /// The chips under the ride map while announcements run: "Time comparison off"
 /// once it ended, "No time comparison" when there is none (a loop joined
-/// mid-way or no best ride in this direction); nothing while it runs, before
+/// mid-way or no best ride in this direction), or the more specific "No time
+/// comparison: other activity" when only rides of another activity exist
+/// (#212); nothing while it runs, before
 /// the direction is decided, or when the rider switched the best-ride
 /// comparison off (the controller then publishes no comparison, #215). Further
 /// chips say the route is too coarse for turn hints (#193), or that a recorded
@@ -29,9 +31,14 @@ class NavigationStatusChip extends ConsumerWidget {
     final refused = ref.watch(
       navigationControllerProvider.select((s) => s.notificationsRefused),
     );
+    final otherActivity = ref.watch(
+      navigationControllerProvider.select((s) => s.otherActivityOnly),
+    );
     final l10n = AppLocalizations.of(context);
     final label = switch (comparison) {
       TimeComparison.off => l10n.navigationChipTimeOff,
+      TimeComparison.unavailable when otherActivity =>
+        l10n.navigationChipOtherActivity,
       TimeComparison.unavailable => l10n.navigationChipDistanceOnly,
       _ => null,
     };

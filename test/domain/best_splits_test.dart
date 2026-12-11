@@ -280,6 +280,7 @@ void main() {
     test('a loop gives no splits', () {
       expect(
         bestSplitsFor(
+          activity: null,
           isLoop: true,
           direction: FollowDirection.forward,
           routeLengthM: _routeLengthM,
@@ -432,6 +433,7 @@ void main() {
 
   group('bestSplitsFor — a loop compared from its start (#166)', () {
     BestSplits? fromStart(List<AlongSample> samples) => bestSplitsFor(
+      activity: null,
       isLoop: false,
       fromStart: true,
       direction: FollowDirection.forward,

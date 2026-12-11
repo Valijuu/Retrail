@@ -266,6 +266,7 @@
   "permissionNotificationsRefusedBody": "Without them, navigation announcements won't work. You can allow them later in Settings.",
   "navigationChipTimeOff": "Time comparison off",
   "navigationChipDistanceOnly": "No time comparison",
+  "navigationChipOtherActivity": "No time comparison: other activity",
   "navigationChipNotificationsRefused": "Announcements off: notifications not allowed",
   "navigationChipTurnsCoarse": "No turn hints: route too coarse",
   "navigationTimeOffLeftRoute": "Time comparison ended: off route",

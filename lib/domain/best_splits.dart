@@ -155,7 +155,9 @@ BestSplits? bestSplitsFor({
   required List<BestCandidate> candidates,
   required bool isLoop,
   bool fromStart = false,
-  ActivityType? activity,
+  // Required, so no caller forgets the follow's activity (#212); null only
+  // when it is unknown.
+  required ActivityType? activity,
 }) {
   if (isLoop || direction == FollowDirection.undecided) return null;
   final ranked =

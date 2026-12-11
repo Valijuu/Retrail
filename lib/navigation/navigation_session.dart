@@ -80,6 +80,10 @@ class NavigationSession {
   /// direction.
   TimeComparison? get timeComparison => _planner?.timeComparison;
 
+  /// There is no time comparison only because the rides that would have been
+  /// the best one were done with another activity (#212).
+  bool otherActivityOnly = false;
+
   /// Why the time comparison ended, if it did.
   TimeOffReason? get timeOffReason => _planner?.timeOffReason;
 
@@ -108,18 +112,23 @@ class NavigationSession {
       // start); joined anywhere else it gets distance cues only.
       final joinM = _joinFromStartM;
       final fromStart = isLoop && joinM != null && joinM <= followFinishRadiusM;
+      BestSplits? bestOf(ActivityType? activity) => bestSplitsFor(
+        direction: direction,
+        routeLengthM: routeLengthM,
+        candidates: candidates,
+        isLoop: isLoop && !fromStart,
+        fromStart: fromStart,
+        activity: activity,
+      );
+      final best = bestOf(activity);
+      // Without the activity filter there would be one: the screen says so.
+      otherActivityOnly =
+          best == null && activity != null && bestOf(null) != null;
       planner = _planner = NavigationCuePlanner(
         routeLengthM: routeLengthM,
         isLoop: isLoop && !fromStart,
         lapFromStart: fromStart,
-        best: bestSplitsFor(
-          direction: direction,
-          routeLengthM: routeLengthM,
-          candidates: candidates,
-          isLoop: isLoop && !fromStart,
-          fromStart: fromStart,
-          activity: activity,
-        ),
+        best: best,
       );
       trace?.call(
         'planner: direction ${direction.name}, best ride '

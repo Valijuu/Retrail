@@ -29,6 +29,7 @@ class NavigationState {
     this.endedCount = 0,
     this.turnsTooCoarse = false,
     this.notificationsRefused = false,
+    this.otherActivityOnly = false,
   });
 
   /// The time comparison's state; null while no announcements run or the
@@ -48,6 +49,10 @@ class NavigationState {
   /// A recorded follow with the switch on gets no announcements because the
   /// notification permission is refused (#214).
   final bool notificationsRefused;
+
+  /// There is no time comparison only because the earlier rides on the route
+  /// were done with another activity (#212).
+  final bool otherActivityOnly;
 }
 
 /// The player of one language's clips; overridden in tests.
@@ -271,6 +276,7 @@ class NavigationController extends Notifier<NavigationState> {
       offReason: reason,
       endedCount: state.endedCount + (endedNow ? 1 : 0),
       turnsTooCoarse: session.turnsTooCoarse,
+      otherActivityOnly: session.otherActivityOnly,
     );
   }
 

@@ -143,6 +143,7 @@ void main() {
     await points(follow, [(0, 0), (500, 45000), (1000, 90000)]);
 
     final best = bestSplitsFor(
+      activity: null,
       direction: FollowDirection.forward,
       routeLengthM: track.lengthM,
       isLoop: false,
