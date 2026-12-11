@@ -108,6 +108,60 @@ Not covered by the script, check by hand: the pin drag keeps its grab point, a t
 "My location", the empty history (move the app's `retrail.sqlite` aside with `run-as`, start the app, move it
 back, compare the md5), the start frame after the first ride, a dialog (not only a sheet) over the map.
 
+## Device check of the navigation announcements
+
+Before a release that touches the announcements (`/lib/navigation`, `navigation_cues`, `turn_cues`, the clips),
+run `tool/android_navigation_check.py` against an Android phone with the debug app (`.debug`) installed, started
+once, unlocked and on USB power. `--dry-run` checks the route, the patch anchors and the device without changing
+anything. A full run takes about 35 minutes plus the build and plays the clips aloud.
+
+It builds its own debug APK from a `git worktree` of HEAD in a temp folder with two changes that must never ship:
+`forceLocationManager: true` (Google's fused provider ignores adb mock locations) and no detailed trace (a debug
+build traces metres exactly, the release trace rounds them). Uncommitted changes are therefore not in the build;
+`--apk <file>` installs a patched APK built earlier and `--no-install` uses what is installed (then the trace check
+is a SKIP and the mock fixes may not arrive). At the end the APK found on the phone is installed again.
+
+Rides on an invented 3.4 km route with four turns: A records the best ride with a 70 s gap, B follows it and stops
+at the finish, C follows it in reverse and toggles the ringer, then rides to the finish with music from the Files
+app's audio preview in front (the app in the background, as in a pocket; the music check is a SKIP without that
+app), D leaves the route, E cuts a corner, N refuses notifications. `--rides BC` runs only some of them (A, the
+best ride, always runs).
+
+The app's database and settings are backed up inside its sandbox (`files/navcheck_backup`) and restored with an md5 check. The snapshot
+of the phone and the APK found on it are kept in `~/.cache/retrail-navcheck/` until the phone is restored; if a
+run loses the phone (cable pulled), connect it again and run `tool/android_navigation_check.py --restore`. A new
+run refuses to start while that state is there.
+
+Checks (status of 2026-12-10/11 on a Pixel 7):
+1. B: distance marks 3 km to 50 m and the finish, all played: passing.
+2. B: turn hints on the right side (left, right, right, left): passing.
+3. #210: stopped at the finish, the finish ends and "Zeitvergleich beendet" follows: passing.
+4. #211/#212: the comparison at every km in 5 s steps, the best ride's 70 s pause not counted: passing.
+5. B: the audio focus is released after each group of clips and after the ride: passing.
+6. C: reverse direction without a best ride shows "Gegenrichtung" and "Ohne Zeitvergleich": passing.
+7. #214: ringer on vibrate shows "Ansagen stumm: Klingelton aus", normal hides it: passing.
+8. C: distance marks in the reverse direction, app in the background: passing.
+9. C: turn hints in the reverse direction (right, left, left, right): passing.
+10. C: the audio focus is released, app in the background: passing.
+11. C: music of another app is ducked during a clip and back afterwards, volume unchanged: passing.
+12. #213: the trace has no coordinate and its metres are in 100 m steps: passing.
+13. D: leaving the route ends the comparison (clip `route_left+time_off`, chip "Zeitvergleich aus"): passing.
+14. E: cutting a corner ends the comparison as a shortcut: passing.
+15. N: refused notifications show "Ansagen aus: Benachrichtigungen nicht erlaubt": implemented, not yet
+    confirmed (the only run lost the phone).
+
+Not covered: the iPhone, real GPS (speed, accuracy and drop-outs are ideal here, the mock fixes carry no speed),
+real headphones and Bluetooth, the Release build itself (the patched debug build stands in for its trace), and
+the audio focus the app holds for about 8 s when a recorded follow starts (seen once, probably the countdown;
+not judged). The location permissions it grants stay granted.
+
+Checks to add later (TODO):
+- the best-time switch off: distance cues only, chip "Ohne Zeitvergleich"
+- a turnaround during the ride ends the comparison ("Richtung gewechselt")
+- a pause during the ride: nothing announced while paused, the next fix is a jump
+- #212 with a mix of activities: a best ride of another activity type is not compared
+- a loop joined at its start and joined mid-way
+
 ## Play Console state
 
 Store texts, graphics, screenshots and all form answers: `docs/play-store.md`.

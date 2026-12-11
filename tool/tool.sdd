@@ -20,6 +20,7 @@ Owns:
   ./render_ios_store_graphics.sh
   ./check_raw_sql.py
   ./android_device_check.py
+  ./android_navigation_check.py
   ./integration_test_on_device.sh
   ./generate_navigation_clips.sh
   ./demo_rides
@@ -62,6 +63,20 @@ Must:
     no screenshot or position (a snack bar without an action is read from a frame kept in memory only), restores
     location services, Wi-Fi and mobile data, prints PASS, FAIL or SKIP per check and exits `1` on a FAIL.
     A missing stream-error hint is a SKIP: the system does not always send one.
+  `android_navigation_check.py` rides a synthetic route (open South Pacific, no real place) with adb mock GPS
+    through the installed debug app and judges the navigation announcements of a recorded follow: distance
+    marks and turn hints, the finish then "time comparison ended" after a stop at the finish (#210), the
+    comparison every km in 5 s steps across a pause of the best ride (#211, #212), the ringer and the
+    distance-only chip (#214), the audio focus released after each clip and music ducked and back, a release
+    trace without coordinates and with metres in 100 m steps (#213), route left and shortcut ending the
+    comparison and the chip for refused notifications. It refuses any package that is not a debuggable
+    `.debug` one. The two changes mock GPS needs (`forceLocationManager`, no detailed trace) are applied only
+    to a `git worktree` of HEAD in a temp folder that it builds from and removes; they never reach `/lib`.
+    It backs up the app's database and settings inside the app's sandbox and restores them, puts back
+    location services, the shell's mock-location mode, test providers, ringer, stay-awake, the notification
+    permission and the APK it found, saves no screenshot or position, prints PASS, FAIL or SKIP per check
+    and exits `1` on a FAIL. Its snapshot and the original APK stay in `~/.cache/retrail-navcheck/` until the
+    phone is restored; `--restore` finishes a run that lost the phone, and a new run refuses to start before.
   Demo rides contain invented routes only.
   `check_raw_sql.py` fails when a Drift `custom*` call (`customSelect`, `customStatement`, `customUpdate`,
     `customInsert`, `customWriteReturning`) gets SQL that is not a plain literal (`$`, `+`, a variable).
