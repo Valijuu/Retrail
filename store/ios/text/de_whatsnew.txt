@@ -4,5 +4,5 @@ Neu:
 • Strecken als GPX teilen und öffnen, im Verlauf unter „Strecken“
 • Karte: Pin setzen und durch Strecken im Umkreis wischen
 • Ansagen beim Nachfahren: Restdistanz, Abbiegehinweise, Zeit gegen Bestzeit
-Geändert: neue Datumsauswahl
-Behoben: Start nach einem Update wird automatisch wiederholt; Fehler lässt sich kopieren.
+Geändert: Podcasts pausieren kurz während einer Ansage; neue Datumsauswahl
+Behoben: Musik wird nach einer Ansage wieder laut; Zeitvergleich nur mit Fahrten derselben Aktivität und auch nach einer Pause in der Bestfahrt; Start nach einem Update wird automatisch wiederholt.
