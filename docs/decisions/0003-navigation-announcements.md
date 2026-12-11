@@ -129,3 +129,12 @@ so (#214).
   which is when it is often on vibrate. The ringer chip and the ringer polling are gone.
 - **The countdown keeps its rule:** silent in silent and vibrate mode (#81). It is on by default and short, and a
   phone on vibrate at the start of a ride usually means "no sound now".
+
+## Follow-up 2026-12-11: podcasts pause, music ducks (#217)
+
+- **Decision (owner):** on iOS a podcast or audiobook pauses for a clip and resumes by itself; music is still only
+  ducked. Two voices at once are hard to understand, music under a voice is not.
+- **How:** the shared speech context (countdown and navigation) sets `duckOthers` and
+  `interruptSpokenAudioAndMixWithOthers` together, as Apple advises for turn-by-turn and exercise apps. The release
+  with `notifyOthersOnDeactivation` (#209) makes the paused podcast resume.
+- **Android stays as is:** a ducking audio focus; whether a podcast app pauses or ducks is that app's choice.

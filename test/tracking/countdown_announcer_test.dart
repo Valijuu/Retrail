@@ -95,6 +95,19 @@ void main() {
     verify(() => player.setAudioContext(any())).called(1);
   });
 
+  test('the speech context ducks music and pauses spoken audio on iOS, and '
+      'only ducks on Android (#217)', () {
+    expect(speechAudioContext.iOS.category, AVAudioSessionCategory.playback);
+    expect(speechAudioContext.iOS.options, {
+      AVAudioSessionOptions.duckOthers,
+      AVAudioSessionOptions.interruptSpokenAudioAndMixWithOthers,
+    });
+    expect(
+      speechAudioContext.android.audioFocus,
+      AndroidAudioFocus.gainTransientMayDuck,
+    );
+  });
+
   test('Android silent / vibrate ringer: buzz only, no clip', () async {
     ringerNormal = false;
     final a = announcer();

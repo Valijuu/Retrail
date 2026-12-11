@@ -39,17 +39,24 @@ const _releaseMaxWait = Duration(seconds: 1);
 /// `assets/audio/countdown/README.md`), so every device plays the same clip.
 const _clipFolder = 'audio/countdown';
 
-/// Ducks other audio (music, podcasts) while a clip plays, on both platforms;
-/// nothing is paused, so nothing has to resume. On iOS the ducking ends only
-/// when the session is deactivated, which [AudioSessionRelease] does (#209). The `playback` category keeps
-/// the clip audible with the mute switch on and the screen locked (`audio`
-/// background mode, see iOS). Android plays on the media stream, so the clip
-/// follows the volume the rider uses for music. Shared by the countdown and the
-/// navigation announcements.
+/// Speech over other apps' audio, shared by the countdown and the navigation
+/// announcements. iOS: music ducks (`duckOthers`) and spoken audio (podcasts,
+/// audiobooks, sessions in the `spokenAudio` mode) pauses
+/// (`interruptSpokenAudioAndMixWithOthers`), as Apple advises for turn-by-turn
+/// and exercise apps (#217). Both end when [AudioSessionRelease] deactivates
+/// the session with `notifyOthersOnDeactivation` (#209), which also lets a
+/// paused podcast resume by itself. The `playback` category keeps the clip
+/// audible with the mute switch on and the screen locked (`audio` background
+/// mode). Android plays on the media stream, so the clip follows the volume
+/// the rider uses for music, and asks for a ducking focus: music ducks, and a
+/// podcast app decides itself whether it pauses instead.
 final speechAudioContext = AudioContext(
   iOS: AudioContextIOS(
     category: AVAudioSessionCategory.playback,
-    options: const {AVAudioSessionOptions.duckOthers},
+    options: const {
+      AVAudioSessionOptions.duckOthers,
+      AVAudioSessionOptions.interruptSpokenAudioAndMixWithOthers,
+    },
   ),
   android: const AudioContextAndroid(
     contentType: AndroidContentType.speech,

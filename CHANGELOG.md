@@ -13,6 +13,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions as in
 - Voice navigation: the chip "Distance only" is now called "No time comparison", since turn hints are still spoken. On Android, a chip says when announcements are off because notifications are not allowed (#214).
 - Voice navigation on Android: announcements now speak in silent and vibrate mode too, at the media volume. You switched them on, so they are not muted by the ringer. The countdown stays silent in these modes (#216).
 
+- Voice navigation and countdown on iPhone: a podcast or audiobook pauses briefly during an announcement and then goes on by itself, so you do not hear two voices at once. Music is still only turned down (#217).
+
 ### Fixed
 - Voice navigation and countdown on iPhone: your music comes back to full volume after an announcement instead of staying quiet (#209).
 - Voice navigation: "time comparison ended" is no longer cut off after "finish reached" when you stop the recording right at the finish (#210).

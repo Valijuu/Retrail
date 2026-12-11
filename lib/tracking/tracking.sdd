@@ -95,8 +95,12 @@ Must:
     (`/assets/audio/countdown`, de or en) and is silent on Android when the ringer is not normal. Preparing
     readies the first clip (the 5) as the player's source and a cue waits for it, so the first number is not
     later than the others (#191).
-  Spoken clips duck other audio; on iOS the ducking ends only when the audio session is deactivated, which
-    audioplayers_darwin never does. @AudioSessionRelease, shared by the countdown and the navigation clips, asks the
+  Spoken clips use one audio context, shared by the countdown and the navigation clips: on iOS the `playback`
+    category with `duckOthers` and `interruptSpokenAudioAndMixWithOthers`, so music ducks and spoken audio of other
+    apps (podcasts, audiobooks) pauses and resumes after the release, as Apple advises for occasional spoken audio
+    (#217); on Android the media stream with a `gainTransientMayDuck` focus, so music ducks and a spoken-audio app
+    decides itself whether it pauses. On iOS the ducking and the pause end only when the audio session is
+    deactivated, which audioplayers_darwin never does. @AudioSessionRelease, shared by the countdown and the navigation clips, asks the
     host (`retrail/audio` `releaseAudioSession`, with `notifyOthersOnDeactivation`) half a second after the last
     clip ended or was stopped; a clip that starts meanwhile calls it off. It never releases while a clip of any
     player plays (a late end of a stopped clip or a player going away does not cut a newer clip), and a clip whose

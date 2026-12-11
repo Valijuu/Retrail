@@ -53,8 +53,10 @@ Must:
     logged like a failing clip, and the next cue plays.
   Cues wait in a queue and play one after the other. A distance cue plays before a time cue; a cue older than
     `10` s is dropped, and a newer cue of the same kind replaces an older one still waiting.
-  Playback uses the countdown's audio settings: music ducks for one sentence and the clip plays at the media
-    volume; there is no volume setting of its own. Half a second after the last clip of a cue has ended or was
+  Playback uses the countdown's audio settings (one shared context, so a change applies to both): music ducks for
+    one sentence and the clip plays at the media volume; there is no volume setting of its own. On iOS spoken audio
+    of other apps (podcasts, audiobooks) pauses for the clip instead and resumes by itself when the session is
+    released (#217); on Android a podcast app decides itself whether it pauses or ducks. Half a second after the last clip of a cue has ended or was
     stopped, the iOS audio session is released through @AudioSessionRelease, so the music comes back (#209); a
     clip that starts within that time calls the release off, so a cue of several clips ducks once. A clip waits at
     most `5` s for a release still on its way to the host, and a clip cut during that wait never starts.
@@ -145,6 +147,8 @@ Tasks:
 
   [x] #197 A clip start or play that hangs does not silence the cues after it (5 s start limit with a new player,
     25 s limit in the queue). [!] Device check on an iPhone: screen locked, 30 min, cues of several clips in a row.
+  [x] #217 iOS: spoken audio of other apps pauses for a clip, music still ducks (shared speech context).
+  [!] #217 Device check on an iPhone: a podcast pauses during a clip and resumes after; music ducks and returns.
   [x] #216 The clips play in every Android ringer mode; the ringer chip, its polling and strings are gone.
 
 Done when:

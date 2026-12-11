@@ -31,7 +31,8 @@ Must:
   The `retrail/audio` channel offers `releaseAudioSession`: deactivates the shared audio session with
     @AVAudioSession.SetActiveOptions.notifyOthersOnDeactivation, off the main thread (#209). Deactivating stops
     audio that still runs (and reports busy), so it must never be called while a clip plays; @AudioSessionRelease
-    makes sure of that on the Dart side.
+    makes sure of that on the Dart side. `notifyOthersOnDeactivation` is what lets a podcast paused by a spoken
+    clip (`interruptSpokenAudioAndMixWithOthers`, set from Dart through audioplayers, #217) resume by itself.
   The `retrail/live_activity` channel offers `isSupported`, `start`, `update` and `end`, and sends
     `action` with `ride_pause`, `ride_resume`, `ride_stop` or `ride_open` back.
   Starting ends any existing Retrail activity first; app launch ends leftovers; every push sets a
