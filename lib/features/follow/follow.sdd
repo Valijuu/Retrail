@@ -38,8 +38,9 @@ Must:
   While announcements run, the follow screen shows a chip "time comparison off" once the
     comparison ended, or "no time comparison" when there is none (a loop joined mid-way, no best ride; distance and
     turn hints are still spoken, #214), and a snack bar with the reason once when it ends; with the announcements
-    off, or the best-ride comparison switched off, it shows no comparison chip. The chips "announcements muted:
-    ringer off" and "announcements off: notifications not allowed" come from @navigationControllerProvider (#214).
+    off, or the best-ride comparison switched off, it shows no comparison chip. The chip "announcements off:
+    notifications not allowed" comes from @navigationControllerProvider (#214); there is no ringer chip, since the
+    announcements speak in every ringer mode (#216).
 
 Must not:
   Change @RideTracker or the recorded track.

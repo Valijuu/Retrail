@@ -47,11 +47,7 @@ void main() {
   });
 
   PlatformNavigationClipPlayer build(String language) =>
-      PlatformNavigationClipPlayer(
-        language: language,
-        player: player,
-        isIos: false,
-      );
+      PlatformNavigationClipPlayer(language: language, player: player);
 
   test('prepare sets the audio context and caches the clips of the language, '
       'without the turn clips', () async {
@@ -71,7 +67,6 @@ void main() {
       language: 'en',
       turnHints: true,
       player: player,
-      isIos: false,
     ).prepare();
 
     final paths =
@@ -98,24 +93,15 @@ void main() {
     verify(() => player.play(any(), volume: 1)).called(1);
   });
 
-  test(
-    'Android with the ringer off skips the clip and logs it (#213)',
-    () async {
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(audioChannel, (call) async => false);
-      final log = <String>[];
+  test('Android with the ringer on silent or vibrate still speaks: the rider '
+      'switched the announcements on (#216)', () async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(audioChannel, (call) async => false);
 
-      await PlatformNavigationClipPlayer(
-        language: 'en',
-        player: player,
-        isIos: false,
-        log: log.add,
-      ).play('remaining_500');
+    await build('en').play('remaining_500');
 
-      verifyNever(() => player.play(any(), volume: any(named: 'volume')));
-      expect(log, ['skipped remaining_500: ringer not normal']);
-    },
-  );
+    verify(() => player.play(any(), volume: 1)).called(1);
+  });
 
   group('the audio session is released after the clips (#209)', () {
     late _FakeRelease release;
@@ -123,7 +109,6 @@ void main() {
     PlatformNavigationClipPlayer ios() => PlatformNavigationClipPlayer(
       language: 'en',
       player: player,
-      isIos: true,
       release: release,
     );
 
@@ -207,7 +192,6 @@ void main() {
         language: 'en',
         player: player,
         playerFactory: () => fresh,
-        isIos: false,
       );
 
       Object? error;
@@ -240,7 +224,6 @@ void main() {
         language: 'en',
         player: player,
         playerFactory: () => fresh,
-        isIos: false,
       );
 
       Object? error;

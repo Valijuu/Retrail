@@ -264,7 +264,6 @@
   "permissionNotificationsRefusedBody": "Ohne sie funktionieren die Navigationsansagen nicht. Du kannst sie später in den Einstellungen erlauben.",
   "navigationChipTimeOff": "Zeitvergleich aus",
   "navigationChipDistanceOnly": "Ohne Zeitvergleich",
-  "navigationChipRingerMuted": "Ansagen stumm: Klingelton aus",
   "navigationChipNotificationsRefused": "Ansagen aus: Benachrichtigungen nicht erlaubt",
   "navigationChipTurnsCoarse": "Keine Abbiegehinweise: Strecke zu grob",
   "navigationTimeOffLeftRoute": "Zeitvergleich beendet: Strecke verlassen",

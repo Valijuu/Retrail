@@ -87,7 +87,6 @@ void main() {
     bool bestTime = true,
     String language = 'en',
     bool permitted = true,
-    bool Function()? ringerNormal,
   }) async {
     SharedPreferences.setMockInitialValues({
       'navigation_announcements_enabled': announcements,
@@ -108,9 +107,6 @@ void main() {
         followNowNanosProvider.overrideWithValue(() => fixAtMs * 1000000),
         navigationNowMsProvider.overrideWithValue(() => 0),
         navigationPermittedProvider.overrideWithValue(permitted),
-        navigationRingerNormalProvider.overrideWithValue(
-          () async => ringerNormal?.call() ?? true,
-        ),
         navigationClipPlayerFactoryProvider.overrideWithValue((lang) {
           final p = _Player(lang);
           players.add(p);
@@ -234,49 +230,6 @@ void main() {
     await feed(950);
 
     expect(c.read(navigationControllerProvider).notificationsRefused, isFalse);
-  });
-
-  test('the ringer off on Android — the screen is told, and again when it '
-      'is back on (#214)', () async {
-    var normal = false;
-    await build(ringerNormal: () => normal);
-
-    await feed(900);
-    await settle();
-    expect(c.read(navigationControllerProvider).ringerMuted, isTrue);
-
-    normal = true;
-    await feed(950, secs: 6);
-    await settle();
-    expect(c.read(navigationControllerProvider).ringerMuted, isFalse);
-  });
-
-  test('the ringer is read at most every 5 s', () async {
-    var reads = 0;
-    await build(
-      ringerNormal: () {
-        reads++;
-        return true;
-      },
-    );
-
-    await feed(900, secs: 1);
-    await feed(910, secs: 1);
-    await feed(920, secs: 1);
-    await feed(930, secs: 5);
-
-    expect(reads, 2);
-  });
-
-  test('no chip state after the recording stops', () async {
-    await build(ringerNormal: () => false);
-    await feed(900);
-    await settle();
-
-    recorder.add(const RideTrackingState(isTracking: false));
-    await settle();
-
-    expect(c.read(navigationControllerProvider).ringerMuted, isFalse);
   });
 
   test('the clips are in the app language, German here', () async {

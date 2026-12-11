@@ -1,17 +1,12 @@
 import 'dart:async';
-import 'dart:io' show Platform;
 
 import 'package:audioplayers/audioplayers.dart';
-import 'package:flutter/foundation.dart' show debugPrint;
-import 'package:flutter/services.dart';
 
 import '../domain/turn_cues.dart' show turnClipIds;
 import '../tracking/audio_session_release.dart';
-import '../tracking/countdown_announcer.dart'
-    show audioChannel, speechAudioContext;
+import '../tracking/countdown_announcer.dart' show speechAudioContext;
 import 'navigation_announcer.dart';
 import 'navigation_clip.dart';
-import 'ringer_mode.dart';
 
 /// A clip that has not ended after this is given up on.
 const Duration navigationClipMaxLength = Duration(seconds: 15);
@@ -22,38 +17,28 @@ const Duration navigationClipMaxLength = Duration(seconds: 15);
 const Duration navigationClipStartMaxLength = Duration(seconds: 5);
 
 /// Plays the bundled navigation clips of one language through the countdown's
-/// audio settings (music ducks for one sentence, media volume). Like the
-/// countdown, Android speaks only with the ringer on; iOS plays either way.
-/// After the last clip the audio session is released, so the music comes back
-/// (#209).
+/// audio settings (media volume; music ducks for one sentence). Unlike the
+/// countdown it speaks in Android's silent and vibrate mode too: the rider
+/// switched the announcements on (#216). After the last clip the audio
+/// session is released, so the music comes back (#209).
 class PlatformNavigationClipPlayer implements NavigationClipPlayer {
   PlatformNavigationClipPlayer({
     required this.language,
     this.turnHints = false,
     AudioPlayer? player,
     AudioPlayer Function()? playerFactory,
-    this.channel = audioChannel,
-    bool? isIos,
-    void Function(String message)? log,
     AudioSessionRelease? release,
-  }) : log = log ?? _debugLog,
-       _release = release ?? sharedAudioSessionRelease,
+  }) : _release = release ?? sharedAudioSessionRelease,
        _newPlayer = playerFactory ?? AudioPlayer.new,
-       _player = player ?? (playerFactory ?? AudioPlayer.new)(),
-       _isIos = isIos ?? Platform.isIOS;
+       _player = player ?? (playerFactory ?? AudioPlayer.new)();
 
   /// `de` or `en`, fixed for the ride.
   final String language;
 
   /// Whether the turn clips are copied out of the bundle in [prepare] too.
   final bool turnHints;
-  final MethodChannel channel;
-
-  /// The app log; a clip skipped for the ringer goes there too (#213).
-  final void Function(String message) log;
   final AudioPlayer Function() _newPlayer;
   AudioPlayer _player;
-  final bool _isIos;
   final AudioSessionRelease _release;
   bool _prepared = false;
 
@@ -84,10 +69,6 @@ class PlatformNavigationClipPlayer implements NavigationClipPlayer {
   @override
   Future<void> play(String clip) async {
     final stops = _stops;
-    if (!await _maySpeak()) {
-      log('skipped $clip: ringer not normal');
-      return;
-    }
     final player = _player;
     if (!_prepared) {
       try {
@@ -167,8 +148,4 @@ class PlatformNavigationClipPlayer implements NavigationClipPlayer {
       await _release.releaseNow();
     }
   }
-
-  Future<bool> _maySpeak() => isRingerNormal(channel: channel, isIos: _isIos);
 }
-
-void _debugLog(String message) => debugPrint('navigation: $message');

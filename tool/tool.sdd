@@ -66,8 +66,9 @@ Must:
   `android_navigation_check.py` rides a synthetic route (open South Pacific, no real place) with adb mock GPS
     through the installed debug app and judges the navigation announcements of a recorded follow: distance
     marks and turn hints, the finish then "time comparison ended" after a stop at the finish (#210), the
-    comparison every km in 5 s steps across a pause of the best ride (#211, #212), the ringer and the
-    distance-only chip (#214), the audio focus released after each clip and music ducked and back, a release
+    comparison every km in 5 s steps across a pause of the best ride (#211, #212), the distance-only chip
+    (#214), clips spoken in vibrate mode without a ringer chip (#216), the audio focus released after each
+    clip and music ducked and back, a release
     trace without coordinates and with metres in 100 m steps (#213), route left and shortcut ending the
     comparison and the chip for refused notifications. It refuses any package that is not a debuggable
     `.debug` one. The two changes mock GPS needs (`forceLocationManager`, no detailed trace) are applied only

@@ -118,3 +118,14 @@ across such a gap, so every later mark had no gap to speak.
 - **Rejected:** starting a fresh origin after the gap (the time before the gap would be lost and the first mark
   after it silent), and preferring a gap-free best ride (it would no longer be the ride the History map calls the best).
 
+
+## Follow-up 2026-12-11: the ringer mode (#216)
+
+Until now the clips were silent on Android in silent and vibrate mode, as the countdown's (#81), and a chip said
+so (#214).
+
+- **Decision (owner):** the navigation announcements speak in every ringer mode. The rider switched them on on
+  purpose, listens on the media volume (often through headphones) and needs them most with the phone in a pocket,
+  which is when it is often on vibrate. The ringer chip and the ringer polling are gone.
+- **The countdown keeps its rule:** silent in silent and vibrate mode (#81). It is on by default and short, and a
+  phone on vibrate at the start of a ride usually means "no sound now".

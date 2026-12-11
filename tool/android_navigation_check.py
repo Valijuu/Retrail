@@ -65,7 +65,7 @@ BTN_SKIP_NOTE = r"^\|Überspringen$"
 BTN_DISCARD = r"^\|Fahrt verwerfen$"
 BTN_FOLLOW = r"Strecke nachfahren$"
 BTN_RECORD = r"^\|Aufzeichnen$"
-CHIP_RINGER = r"Ansagen stumm: Klingelton aus"
+CHIP_RINGER = r"Klingelton"  # the chip of #214, gone since #216: it must not come back
 CHIP_DISTANCE_ONLY = r"Ohne Zeitvergleich"
 CHIP_TIME_OFF = r"Zeitvergleich aus"
 CHIP_NOTIFICATIONS = r"Ansagen aus: Benachrichtigungen nicht erlaubt"
@@ -825,16 +825,10 @@ class Run:
         distance_only = any(re.search(CHIP_DISTANCE_ONLY, c) for c in chips)
         self.report.add("PASS" if reverse and distance_only else "FAIL",
                         "C reverse without best ride: chip", f"{chips}")
+        # The ride runs in vibrate mode: the announcements speak anyway (#216).
         self.dev.shell("cmd audio set-ringer-mode VIBRATE")
-        shown = self.dev.wait_for(CHIP_RINGER, 20)
-        self.dev.shell("cmd audio set-ringer-mode NORMAL")
-        start = time.monotonic()
-        while time.monotonic() - start < 20 and self.dev.has(CHIP_RINGER):
-            pass
-        gone = not self.dev.has(CHIP_RINGER)
-        self.report.add("PASS" if shown is not None and gone else "FAIL", "#214 ringer chip",
-                        f"vibrate: shown after {shown and round(shown, 1)} s; normal: "
-                        f"{'gone' if gone else 'still shown'} after {round(time.monotonic() - start, 1)} s")
+        time.sleep(6)
+        ringer_chip = [c for c in self.app.chips() if re.search(CHIP_RINGER, c)]
         music_uid = self.start_music() if self.music else None
         if self.music and music_uid is None:
             self.report.add("SKIP", "C: music ducked and back", "no Files app (audio preview) or its uid on this phone")
@@ -848,6 +842,10 @@ class Run:
         music_until = time.monotonic()
         self.app.to_front()  # the preview stops here
         self.app.end_ride()
+        self.dev.shell("cmd audio set-ringer-mode NORMAL")
+        played = clips(self.logs.of("C"))
+        self.report.add("PASS" if played and not ringer_chip else "FAIL", "#216 vibrate mode: speaks, no chip",
+                        f"{len(played)} clips played in vibrate mode; ringer chip: {ringer_chip or 'none'}")
         check_announcements(self.report, self.logs, "C", TURNS_REVERSE, "C reverse")
         check_focus(self.report, self.audio, self.logs, "C", self.package, music_uid, music_until)
 
@@ -1020,7 +1018,7 @@ def main() -> int:
         for provider in ("gps", "network", "fused"):
             dev.shell(f"cmd location providers add-test-provider {provider}")
             dev.shell(f"cmd location providers set-test-provider-enabled {provider} true")
-        dev.shell("cmd audio set-ringer-mode NORMAL")  # clips are silent otherwise (#81)
+        dev.shell("cmd audio set-ringer-mode NORMAL")  # ride C sets vibrate itself (#216)
         feeder.start(), logs.start(), audio.start()
         run = Run(dev, args.package, report, feeder, logs, audio, App(dev, args.package, feeder),
                   music=not args.no_music)

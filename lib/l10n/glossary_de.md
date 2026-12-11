@@ -86,7 +86,6 @@ English is the default and should read naturally (not a literal back-translation
 | Needs notifications | Braucht Benachrichtigungen. Tippen zum Erlauben. |
 | Notifications refused | Benachrichtigungen sind aus: Ohne sie funktionieren die Navigationsansagen nicht. |
 | Chip off / no time comparison | Zeitvergleich aus / Ohne Zeitvergleich (not "Nur Entfernung": turn hints are spoken too, #214) |
-| Chip ringer off (Android) | Ansagen stumm: Klingelton aus |
 | Chip notifications refused | Ansagen aus: Benachrichtigungen nicht erlaubt |
 | Time comparison ended | Zeitvergleich beendet: Strecke verlassen / Abkürzung / Richtung gewechselt |
 

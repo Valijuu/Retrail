@@ -106,26 +106,6 @@ void main() {
     expect(find.text('No time comparison'), findsOneWidget);
   });
 
-  testWidgets('the ringer off on Android shows why nothing is spoken (#214)', (
-    tester,
-  ) async {
-    final c = await pump(tester, locale: const Locale('de'));
-
-    c.set(
-      const NavigationState(
-        comparison: TimeComparison.running,
-        ringerMuted: true,
-      ),
-    );
-    await tester.pump();
-
-    expect(
-      find.byKey(const ValueKey('navigation-ringer-chip')),
-      findsOneWidget,
-    );
-    expect(find.text('Ansagen stumm: Klingelton aus'), findsOneWidget);
-  });
-
   testWidgets('refused notifications show why nothing is spoken (#214)', (
     tester,
   ) async {

@@ -10,7 +10,6 @@ Owns:
   ./navigation_session.dart
   ./best_ride_loader.dart
   ./platform_navigation_clip_player.dart
-  ./ringer_mode.dart
   ./notification_permission.dart
   ./navigation_providers.dart
   ./widgets/*.dart
@@ -39,7 +38,7 @@ Must:
   Clips are the bundled files under `/assets/audio/navigation` in `de` or `en`; the language is fixed when the ride
     starts and a change during the ride applies from the next one.
   A cue without a clip, or a clip that fails to play, is silent and goes to the app log; it never throws into the
-    ride and never delays a fix. A clip skipped because the Android ringer is not normal goes to the app log too.
+    ride and never delays a fix.
   The ride's trace goes to the app log in release builds too (#213): the session start, the planner with the best
     ride's id and its number of gaps, each fix, each cue queued, played or dropped, and each gap with the stretch
     from its origin and both times over it (#212). It holds route metres and times, never a coordinate. Route metres
@@ -70,10 +69,9 @@ Must:
   On Android the announcer is silent while the notification permission is refused; on iOS it needs nothing.
     While a recorded follow with the switch on gets no announcements for that reason, the follow screen shows the
     chip "announcements off: notifications not allowed" (#214).
-  On Android the clips are silent while the ringer is not normal (silent or vibrate), as the countdown's; the
-    controller reads the ringer when a session starts and then at most every `5` s, and while it is not normal the
-    follow screen shows the chip "announcements muted: ringer off" (#214). Whether navigation should ignore the
-    ringer is an open owner decision.
+  The clips play whatever the Android ringer mode is (silent and vibrate too): the rider switched the
+    announcements on on purpose and hears them at the media volume (owner decision, #216). The countdown keeps its
+    own rule (silent in silent and vibrate mode, #81). The follow screen shows no ringer chip.
   Fix age and accuracy are handed to the planner, which decides to stay silent (see @NavigationCuePlanner); the
     announcer adds no rule of its own about them.
   When the follow ends while a finish sentence ("Ziel erreicht", the gap, "Zeitvergleich beendet") is queued or being
@@ -127,11 +125,10 @@ Scenario: refused notifications on Android
   Then no cue is spoken, the ride records as usual and the follow screen shows "announcements off: notifications
     not allowed"
 
-Scenario: ringer off on Android
+Scenario: ringer on vibrate on Android
   Given announcements run and the ringer is on silent or vibrate
   When a cue is due
-  Then its clip is skipped and logged, and the follow screen shows "announcements muted: ringer off" until the
-    ringer is normal again
+  Then its clip plays at the media volume and the follow screen shows no ringer chip
 
 Tasks:
   [x] #166 Follow screen: a chip while the time comparison is off or unavailable ("no time comparison", #214), and a
@@ -148,6 +145,7 @@ Tasks:
 
   [x] #197 A clip start or play that hangs does not silence the cues after it (5 s start limit with a new player,
     25 s limit in the queue). [!] Device check on an iPhone: screen locked, 30 min, cues of several clips in a row.
+  [x] #216 The clips play in every Android ringer mode; the ringer chip, its polling and strings are gone.
 
 Done when:
   `flutter analyze` is clean, `flutter test` passes and `specdd lint` passes.

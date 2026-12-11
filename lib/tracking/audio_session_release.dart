@@ -4,8 +4,8 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter/services.dart';
 
-/// Channel to the host apps: `isRingerNormal` (Android, `MainActivity.kt`) and
-/// `releaseAudioSession` (iOS, `AppDelegate.swift`).
+/// Channel to the host apps: `isRingerNormal` (Android, `MainActivity.kt`, read
+/// by the countdown only) and `releaseAudioSession` (iOS, `AppDelegate.swift`).
 const audioChannel = MethodChannel('retrail/audio');
 
 /// How long after the last clip ended the iOS audio session is released. A

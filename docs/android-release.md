@@ -122,7 +122,7 @@ build traces metres exactly, the release trace rounds them). Uncommitted changes
 is a SKIP and the mock fixes may not arrive). At the end the APK found on the phone is installed again.
 
 Rides on an invented 3.4 km route with four turns: A records the best ride with a 70 s gap, B follows it and stops
-at the finish, C follows it in reverse and toggles the ringer, then rides to the finish with music from the Files
+at the finish, C follows it in reverse in vibrate mode, then rides to the finish with music from the Files
 app's audio preview in front (the app in the background, as in a pocket; the music check is a SKIP without that
 app), D leaves the route, E cuts a corner, N refuses notifications. `--rides BC` runs only some of them (A, the
 best ride, always runs).
@@ -139,7 +139,7 @@ Checks (status of 2026-12-10/11 on a Pixel 7):
 4. #211/#212: the comparison at every km in 5 s steps, the best ride's 70 s pause not counted: passing.
 5. B: the audio focus is released after each group of clips and after the ride: passing.
 6. C: reverse direction without a best ride shows "Gegenrichtung" and "Ohne Zeitvergleich": passing.
-7. #214: ringer on vibrate shows "Ansagen stumm: Klingelton aus", normal hides it: passing.
+7. #216: in vibrate mode the clips still play and no ringer chip is shown (the ringer is set back to normal after C): new, not yet run on the phone.
 8. C: distance marks in the reverse direction, app in the background: passing.
 9. C: turn hints in the reverse direction (right, left, left, right): passing.
 10. C: the audio focus is released, app in the background: passing.
