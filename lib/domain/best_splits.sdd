@@ -18,7 +18,13 @@ Must:
   @samplesAlong projects a ride's trackpoints onto the route: a point within `30` m goes to the pass nearest the
     previous sample (the first point to its closest pass); points off the route are left out.
   The candidates are the ones @fastestFirst ranks (the original and the complete follows, coverage `0.9` or
-    more), so the best ride is the one the History map calls the best; a ride's direction is read from its own
+    more) of the follow's own activity type (#212): a candidate counts when its activity is exactly the follow's
+    (a longboard is not compared with a skateboard; the wheels and snow groups of @ActivityGroup are too wide for a
+    time); the original counts for any activity when it has none of its own, otherwise like any other candidate; a
+    follow whose activity is unknown keeps every candidate (a fallback: a recording always starts with an
+    activity). Rides of another activity are left out of the
+    announcements only: the History map's best time still ranks them all, so the two may differ on purpose. A
+    ride's direction is read from its own
     trackpoints, as it is not stored: the direction whose plausible chain covers more of the route.
   A chain keeps only samples that get ahead at no more than `50` m/s; a first sample that the next one lies
     behind is replaced (an outlier at the start), and a kept sample more than `30` m ahead of the next one,
@@ -38,15 +44,33 @@ Must:
   The finish split is the last sample's time when that sample lies within `30` m of the route end; otherwise
     there is none.
   No ride qualifies, or the splits cannot be computed, gives no best ride.
+  @countsForActivity tells whether a candidate counts for the follow's activity, so the session can trace how many
+    rides of the group (also partial follows) are of another activity.
 
 Must not:
   Read the database or the clock; the rides and their trackpoints come in as arguments.
   Take part in the time comparison without being the same direction as the follow.
+  Take part in the time comparison with an activity of its own other than the follow's (#212).
 
 Scenario: faster ride in the other direction
   Given two earlier follows of one route, the faster ridden in reverse
   When the follow starts forward
   Then the slower forward ride is the best ride
+
+Scenario: faster ride of another activity
+  Given a longboard original and a faster complete follow ridden on a scooter
+  When a longboard follow starts in the same direction
+  Then the original is the best ride
+
+Scenario: no ride of the same activity
+  Given a skateboard original and only skateboard follows
+  When a longboard follow starts
+  Then there is no best ride, and the follow screen says "no time comparison"
+
+Scenario: original without an activity
+  Given an original with no activity stored and a slower complete longboard follow
+  When a longboard follow starts in the same direction
+  Then the original is the best ride
 
 Scenario: ride that skipped part of the route
   Given an earlier follow that covered `85` % of the route
@@ -62,3 +86,7 @@ Scenario: pause in the best ride
   Given a best ride at `10` m/s that stood `90` s between `300` and `600` m
   When the elapsed time from `100` to `800` m is asked for
   Then it is `70` s: the `300` m of the gap count `30` s at the ride's moving pace
+
+Tasks:
+  [x] #212 Best ride only from rides of the follow's activity type (exact match), the original without an
+    activity for any; the session traces how many candidates another activity left out.

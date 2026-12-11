@@ -5,9 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:retrail/data/repositories/data_providers.dart';
 import 'package:retrail/data/repositories/preferences_repository.dart';
+import 'package:retrail/domain/activity_type.dart';
+import 'package:retrail/domain/best_splits.dart';
 import 'package:retrail/domain/follow_direction.dart';
 import 'package:retrail/domain/heading.dart' show LatLng;
 import 'package:retrail/domain/navigation_cues.dart';
+import 'package:retrail/domain/route_group.dart';
 import 'package:retrail/domain/route_progress.dart';
 import 'package:retrail/features/follow/route_follow_providers.dart';
 import 'package:retrail/features/settings/settings_providers.dart';
@@ -81,12 +84,14 @@ void main() {
   late List<int> candidateReads;
   var elapsed = 0;
   var fixAtMs = 0;
+  ActivityType? activity;
 
   Future<void> build({
     bool announcements = true,
     bool bestTime = true,
     String language = 'en',
     bool permitted = true,
+    List<BestCandidate> candidates = const [],
   }) async {
     SharedPreferences.setMockInitialValues({
       'navigation_announcements_enabled': announcements,
@@ -98,6 +103,7 @@ void main() {
     candidateReads = [];
     elapsed = 0;
     fixAtMs = 0;
+    activity = null;
     c = ProviderContainer(
       overrides: [
         preferencesRepositoryProvider.overrideWithValue(prefs),
@@ -114,7 +120,7 @@ void main() {
         }),
         navigationCandidatesProvider.overrideWithValue((id, track) async {
           candidateReads.add(id);
-          return const [];
+          return candidates;
         }),
       ],
     );
@@ -159,7 +165,13 @@ void main() {
   }) async {
     elapsed += secs;
     fixAtMs += fixMs ?? secs * 1000;
-    recorder.add(RideTrackingState(isTracking: true, elapsedSeconds: elapsed));
+    recorder.add(
+      RideTrackingState(
+        isTracking: true,
+        elapsedSeconds: elapsed,
+        activityType: activity,
+      ),
+    );
     await settle();
     follow().set(
       state(along, recording: recording, sourceRideId: sourceRideId),
@@ -186,6 +198,47 @@ void main() {
     await feed(1002, secs: 0, fixMs: 600);
 
     expect(players.single.played, ['remaining_5000']);
+  });
+
+  group('the best ride comes from the follow\'s own activity (#212)', () {
+    final skated = BestCandidate(
+      ride: const RouteGroupRide(rideId: 7, timestampMs: 0, durationMs: 600000),
+      isOriginal: true,
+      samples: [
+        for (var m = 0.0; m <= 6000; m += 500)
+          (alongM: m, atMs: (m * 100).round()),
+      ],
+      activity: ActivityType.skateboard,
+    );
+
+    test(
+      'a longboard follow of a skated route has no time comparison',
+      () async {
+        await build(candidates: [skated]);
+        activity = ActivityType.longboard;
+
+        await feed(900);
+        await feed(950);
+
+        expect(
+          c.read(navigationControllerProvider).comparison,
+          TimeComparison.unavailable,
+        );
+      },
+    );
+
+    test('a skateboard follow of it compares', () async {
+      await build(candidates: [skated]);
+      activity = ActivityType.skateboard;
+
+      await feed(900);
+      await feed(950);
+
+      expect(
+        c.read(navigationControllerProvider).comparison,
+        TimeComparison.running,
+      );
+    });
   });
 
   test('the switch off — no session, no player', () async {

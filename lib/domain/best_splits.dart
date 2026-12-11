@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'activity_type.dart';
 import 'follow_direction.dart';
 import 'route_group.dart';
 import 'heading.dart' show LatLng;
@@ -53,11 +54,15 @@ class BestCandidate {
     required this.ride,
     required this.isOriginal,
     required this.samples,
+    this.activity,
   });
 
   final RouteGroupRide ride;
   final bool isOriginal;
   final List<AlongSample> samples;
+
+  /// The activity the ride was recorded as; null when none is stored.
+  final ActivityType? activity;
 }
 
 /// The elapsed time of the best ride at every distance along the route, in the
@@ -142,17 +147,22 @@ class BestSplits {
 ///
 /// The candidates are the original and the follows that count as complete,
 /// ranked by [fastestFirst]. The first one ridden in the follow's own direction
-/// whose splits can be computed wins.
+/// whose splits can be computed wins. A follow recorded as [activity] only
+/// competes against rides of that activity (see [countsForActivity]).
 BestSplits? bestSplitsFor({
   required FollowDirection direction,
   required double routeLengthM,
   required List<BestCandidate> candidates,
   required bool isLoop,
   bool fromStart = false,
+  ActivityType? activity,
 }) {
   if (isLoop || direction == FollowDirection.undecided) return null;
-  final ranked = [...candidates.where(_competes)]
-    ..sort((a, b) => fastestFirst(a.ride, b.ride));
+  final ranked =
+      candidates
+          .where((c) => _competes(c) && countsForActivity(c, activity))
+          .toList()
+        ..sort((a, b) => fastestFirst(a.ride, b.ride));
   for (final candidate in ranked) {
     final splits = _splitsOf(
       candidate,
@@ -164,6 +174,18 @@ BestSplits? bestSplitsFor({
   }
   return null;
 }
+
+/// Whether [candidate] counts for a follow recorded as [activity] (#212).
+///
+/// Everything counts when the follow has no activity. Otherwise the candidate
+/// must have the same activity, or be the original that stores none.
+bool countsForActivity(BestCandidate candidate, ActivityType? activity) =>
+    activity == null ||
+    candidate.activity == activity ||
+    _isOriginalWithoutActivity(candidate);
+
+bool _isOriginalWithoutActivity(BestCandidate candidate) =>
+    candidate.isOriginal && candidate.activity == null;
 
 bool _competes(BestCandidate candidate) {
   final coverage = candidate.ride.coverage;

@@ -241,6 +241,8 @@ class NavigationController extends Notifier<NavigationState> {
       candidates: compare
           ? ref.read(navigationCandidatesProvider)(originalId, track)
           : Future.value(const []),
+      // Only rides of the activity chosen at the start compete (#212).
+      activity: ref.read(rideTrackingStateProvider).asData?.value.activityType,
       turnsFor: prefs.navigationTurnHintsEnabledNow
           ? (direction) => turnsOffIsolate(track.points, direction)
           : null,

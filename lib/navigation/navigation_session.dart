@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show kDebugMode;
 
+import '../domain/activity_type.dart';
 import '../domain/best_splits.dart';
 import '../domain/follow_direction.dart';
 import '../domain/navigation_cues.dart';
@@ -19,6 +20,7 @@ class NavigationSession {
     required this.isLoop,
     required this.announcer,
     required Future<List<BestCandidate>> candidates,
+    this.activity,
     this.turnsFor,
     this.onChanged,
     this.trace,
@@ -35,6 +37,10 @@ class NavigationSession {
 
   final double routeLengthM;
   final bool isLoop;
+
+  /// The activity the follow is recorded as: only rides of it compete for the
+  /// best ride (#212); null keeps every candidate.
+  final ActivityType? activity;
 
   /// Finds the turns of the route in a direction (off the UI isolate), or null
   /// when the route is too coarse; null here means turn hints are off (#193).
@@ -112,13 +118,14 @@ class NavigationSession {
           candidates: candidates,
           isLoop: isLoop && !fromStart,
           fromStart: fromStart,
+          activity: activity,
         ),
       );
       trace?.call(
         'planner: direction ${direction.name}, best ride '
         '${planner.best == null ? 'none' : '#${planner.best!.rideId} '
                   '(${planner.best!.gapCount} gaps)'}, '
-        '${planner.timeComparison.name}',
+        '${planner.timeComparison.name}, ${_activityFilter(candidates)}',
       );
       onChanged?.call();
     }
@@ -150,6 +157,15 @@ class NavigationSession {
       );
       onChanged?.call();
     }
+  }
+
+  /// How many candidates the activity filter left out, for the trace (#212).
+  String _activityFilter(List<BestCandidate> candidates) {
+    if (activity == null) return 'activity unknown: every candidate counts';
+    final left = candidates
+        .where((c) => !countsForActivity(c, activity))
+        .length;
+    return '$left of ${candidates.length} rides of another activity left out';
   }
 
   /// What each spoken gap was computed from (#212): the stretch from the

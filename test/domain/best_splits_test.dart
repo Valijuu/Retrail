@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:retrail/domain/activity_type.dart';
 import 'package:retrail/domain/best_splits.dart';
 import 'package:retrail/domain/follow_direction.dart';
 import 'package:retrail/domain/route_group.dart';
@@ -19,6 +20,7 @@ BestCandidate _ride(
   double? coverage = 1,
   bool original = false,
   int timestampMs = 0,
+  ActivityType? activity,
 }) => BestCandidate(
   ride: RouteGroupRide(
     rideId: id,
@@ -28,12 +30,15 @@ BestCandidate _ride(
   ),
   isOriginal: original,
   samples: samples,
+  activity: activity,
 );
 
 BestSplits? _best(
   List<BestCandidate> candidates, {
   FollowDirection direction = FollowDirection.forward,
+  ActivityType? activity,
 }) => bestSplitsFor(
+  activity: activity,
   isLoop: false,
   direction: direction,
   routeLengthM: _routeLengthM,
@@ -454,6 +459,75 @@ void main() {
         ]),
         isNull,
       );
+    });
+  });
+
+  group('only rides of the follow\'s activity (#212)', () {
+    const longboard = ActivityType.longboard;
+
+    test('a faster ride of another activity is left out: the longboard '
+        'original is the best ride', () {
+      final best = _best(activity: longboard, [
+        _ride(1, _straight, original: true, activity: longboard),
+        _ride(2, _straight, durationMs: 50000, activity: ActivityType.scooter),
+      ]);
+
+      expect(best?.rideId, 1);
+    });
+
+    test('no ride of the same activity — no best ride', () {
+      final best = _best(activity: longboard, [
+        _ride(1, _straight, original: true, activity: ActivityType.skateboard),
+        _ride(2, _straight, activity: ActivityType.skateboard),
+      ]);
+
+      expect(best, isNull);
+    });
+
+    test('an original without an activity counts for any activity', () {
+      final best = _best(activity: longboard, [
+        _ride(1, _straight, original: true),
+        _ride(2, _straight, durationMs: 120000, activity: longboard),
+      ]);
+
+      expect(best?.rideId, 1);
+    });
+
+    test('a follow without an activity does not count', () {
+      final best = _best(activity: longboard, [
+        _ride(2, _straight, durationMs: 50000),
+        _ride(3, _straight, activity: longboard),
+      ]);
+
+      expect(best?.rideId, 3);
+    });
+
+    test('an original of another activity is left out: a follow of the same '
+        'activity wins', () {
+      final best = _best(activity: longboard, [
+        _ride(1, _straight, original: true, activity: ActivityType.ski),
+        _ride(2, _straight, durationMs: 120000, activity: longboard),
+      ]);
+
+      expect(best?.rideId, 2);
+    });
+
+    test('the follow\'s activity unknown — every candidate counts', () {
+      final best = _best([
+        _ride(1, _straight, original: true, activity: longboard),
+        _ride(2, _straight, durationMs: 50000, activity: ActivityType.ski),
+      ]);
+
+      expect(best?.rideId, 2);
+    });
+
+    test('countsForActivity tells which candidates count', () {
+      final original = _ride(1, _straight, original: true);
+      final scooter = _ride(2, _straight, activity: ActivityType.scooter);
+
+      expect(countsForActivity(original, longboard), isTrue);
+      expect(countsForActivity(scooter, longboard), isFalse);
+      expect(countsForActivity(scooter, null), isTrue);
     });
   });
 }

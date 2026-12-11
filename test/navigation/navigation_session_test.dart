@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:retrail/domain/activity_type.dart';
 import 'package:retrail/domain/best_splits.dart';
 import 'package:retrail/domain/follow_direction.dart';
 import 'package:retrail/domain/navigation_cues.dart';
@@ -161,11 +162,44 @@ void main() {
 
     expect(
       trace,
-      contains('planner: direction forward, best ride #1 (0 gaps), running'),
+      contains(
+        'planner: direction forward, best ride #1 (0 gaps), running, '
+        'activity unknown: every candidate counts',
+      ),
     );
     expect(
       trace,
       contains('gap +4.0 s: from=950m to=1000m, rider 9.0 s, best 5.0 s'),
+    );
+  });
+
+  test('only rides of the follow\'s activity compete, and the trace says how '
+      'many another activity left out (#212)', () async {
+    final trace = <String>[];
+    final scooter = BestCandidate(
+      ride: const RouteGroupRide(rideId: 2, timestampMs: 0, durationMs: 1000),
+      isOriginal: false,
+      samples: _bestRide().samples,
+      activity: ActivityType.scooter,
+    );
+    final s = NavigationSession(
+      routeLengthM: _length,
+      isLoop: false,
+      announcer: NavigationAnnouncer(player: player, nowMs: () => 0),
+      candidates: Future.value([_bestRide(), scooter]),
+      activity: ActivityType.longboard,
+      trace: trace.add,
+    );
+    await s.loaded;
+
+    fix(s, 950);
+
+    expect(
+      trace,
+      contains(
+        'planner: direction forward, best ride #1 (0 gaps), running, '
+        '1 of 2 rides of another activity left out',
+      ),
     );
   });
 

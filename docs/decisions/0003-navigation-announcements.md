@@ -116,7 +116,8 @@ across such a gap, so every later mark had no gap to speak.
   pressing pause also counts as a pause of the best ride. The rider's own stop without pause still counts. Riders
   who pause the recording at a stop are compared fairly.
 - **Rejected:** starting a fresh origin after the gap (the time before the gap would be lost and the first mark
-  after it silent), and preferring a gap-free best ride (it would no longer be the ride the History map calls the best).
+  after it silent), and preferring a gap-free best ride (it would no longer be the ride the History map calls the best; since #212 the two differ anyway for
+  rides of another activity, see below).
 
 
 ## Follow-up 2026-12-11: the ringer mode (#216)
@@ -138,3 +139,16 @@ so (#214).
   `interruptSpokenAudioAndMixWithOthers` together, as Apple advises for turn-by-turn and exercise apps. The release
   with `notifyOthersOnDeactivation` (#209) makes the paused podcast resume.
 - **Android stays as is:** a ducking audio focus; whether a podcast app pauses or ducks is that app's choice.
+
+## Follow-up 2026-12-11: the best ride of the same activity (#212)
+
+On a test ride every gap was "more than a minute": the best ride could be any ride on the line, also one of another
+activity, as the History map ranks them all.
+
+- **Decision (owner):** the announcements compare only with rides of the follow's own activity: a rider on a
+  skateboard is not compared with a scooter or a ski run. The match is exact (longboard and skateboard differ); the
+  wheels and snow groups of the statistics are too wide for a time. The original counts for any activity when it
+  has none stored. Without a ride of the same activity there is no comparison ("Ohne Zeitvergleich").
+- **The History map stays as it is:** its best time still ranks every ride on the line. The announcements and the
+  map may now name different best rides, on purpose; this replaces "Best ride is the one the History map already
+  calls the best" above for rides of another activity.

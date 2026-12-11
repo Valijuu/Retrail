@@ -40,7 +40,7 @@ Must:
   A cue without a clip, or a clip that fails to play, is silent and goes to the app log; it never throws into the
     ride and never delays a fix.
   The ride's trace goes to the app log in release builds too (#213): the session start, the planner with the best
-    ride's id and its number of gaps, each fix, each cue queued, played or dropped, and each gap with the stretch
+    ride's id, its number of gaps and how many rides of the group are of another activity (#212), each fix, each cue queued, played or dropped, and each gap with the stretch
     from its origin and both times over it (#212). It holds route metres and times, never a coordinate. Route metres
     with the known route still tell where the rider was, so in release builds a fix's metres are rounded to `100` m
     (debug builds keep the metre), and so are a gap's origin and mark, which are logged per cue only. The app log is the device log: Android's
@@ -67,7 +67,8 @@ Must:
     A clip cut otherwise (a pause, a jump) releases it half a second later, as above.
   Resuming the ride after a pause is reported to the planner.
   The best ride and its splits are computed once when the follow's direction is decided, from rides and trackpoints read through
-    a repository.
+    a repository. Only rides of the activity the recorder started with compete (@bestSplitsFor, #212); each candidate
+    carries the activity stored with its ride.
   On Android the announcer is silent while the notification permission is refused; on iOS it needs nothing.
     While a recorded follow with the switch on gets no announcements for that reason, the follow screen shows the
     chip "announcements off: notifications not allowed" (#214).
@@ -147,6 +148,7 @@ Tasks:
 
   [x] #197 A clip start or play that hangs does not silence the cues after it (5 s start limit with a new player,
     25 s limit in the queue). [!] Device check on an iPhone: screen locked, 30 min, cues of several clips in a row.
+  [x] #212 The best ride only from rides of the follow's activity; the trace says how many were left out.
   [x] #217 iOS: spoken audio of other apps pauses for a clip, music still ducks (shared speech context).
   [!] #217 Device check on an iPhone: a podcast pauses during a clip and resumes after; music ducks and returns.
   [x] #216 The clips play in every Android ringer mode; the ringer chip, its polling and strings are gone.

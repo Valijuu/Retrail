@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:retrail/data/db/app_database.dart';
 import 'package:retrail/data/repositories/ride_repository.dart';
+import 'package:retrail/domain/activity_type.dart';
 import 'package:retrail/domain/best_splits.dart';
 import 'package:retrail/domain/follow_direction.dart';
 import 'package:retrail/domain/heading.dart' show LatLng;
@@ -32,9 +33,14 @@ void main() {
     int? routeMs,
     int? durationMs,
     int date = 1000,
+    String? typ,
   }) async {
     final id = await db.rideDao.insert(
-      RidesCompanion.insert(date: Value(date), durationMs: Value(durationMs)),
+      RidesCompanion.insert(
+        date: Value(date),
+        durationMs: Value(durationMs),
+        typ: Value(typ),
+      ),
     );
     if (followedId != null) {
       await db.rideDao.updateFollowedRide(
@@ -106,6 +112,24 @@ void main() {
       expect(byId[follow]!.samples, hasLength(3));
     },
   );
+
+  test('each candidate carries its stored activity, none when there is none '
+      '(#212)', () async {
+    final original = await ride();
+    final follow = await ride(followedId: original, typ: 'SCOOTER');
+    final unknown = await ride(followedId: original, typ: 'BIKE');
+
+    final candidates = bestCandidatesOf(
+      await repo.routeGroupWithTrackpoints(original),
+      original,
+      track,
+    );
+    final byId = {for (final c in candidates) c.ride.rideId: c};
+
+    expect(byId[original]!.activity, isNull);
+    expect(byId[follow]!.activity, ActivityType.scooter);
+    expect(byId[unknown]!.activity, isNull);
+  });
 
   test('the faster follow gives the best splits', () async {
     final original = await ride(durationMs: 120000);
